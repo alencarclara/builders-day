@@ -62,7 +62,6 @@ export function Validacao() {
           <b className="ponto" />
         </button>
         <nav className="sl-nav">
-          <button onClick={() => ir('comando')}>Comando</button>
           <button onClick={() => ir('sala')}>Sala da gerente</button>
           <button className="ativo">Validação</button>
         </nav>

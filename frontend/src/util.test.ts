@@ -15,7 +15,7 @@ describe('util', () => {
     expect(lerRota('#/validacao')).toBe('validacao')
     expect(lerRota('#/sala')).toBe('sala')
     expect(lerRota('')).toBe('manifesto')
-    expect(lerRota('#/comando')).toBe('comando')
+    expect(lerRota('#/comando')).toBe('manifesto') // a aba Comando virou o passo 06 da página inicial
     expect(lerRota('#/manifesto')).toBe('manifesto')
   })
 

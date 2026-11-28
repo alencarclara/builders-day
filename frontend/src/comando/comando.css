@@ -1535,3 +1535,70 @@
   background: linear-gradient(to bottom, transparent, rgba(0, 0, 0, 0.5));
   pointer-events: none;
 }
+
+/* passo 06 · o panorama (o que era a aba Comando) */
+.dc-panorama {
+  gap: 14px;
+}
+.dc-pn-numeros {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.dc-pn-numeros div {
+  display: grid;
+  gap: 2px;
+}
+.dc-pn-numeros b {
+  font-weight: 600;
+  font-size: 34px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.dc-pn-numeros .destaque b {
+  color: var(--mc-acento);
+}
+.dc-pn-numeros span {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--mc-tinta-2);
+}
+.dc-pn-niveis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.dc-pn-trilho {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+.dc-pn-trilho b {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-right: 6px;
+  border-radius: 50%;
+  border: 1px solid var(--mc-linha);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.dc-pn-trilho small {
+  color: var(--mc-tinta-2);
+  margin-left: 4px;
+}
+.dc-pn-fontes {
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--mc-tinta-2);
+}
+@media (max-width: 720px) {
+  .dc-pn-numeros b {
+    font-size: 26px;
+  }
+}

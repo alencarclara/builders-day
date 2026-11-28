@@ -5,7 +5,7 @@ de teste do Twilio, só é possível ligar para números verificados no painel, 
 aviso da própria Twilio.
 
 O Twilio conduz a ligação chamando as rotas /voz/... do nosso servidor, que respondem em TwiML: o que
-falar (<Say>) e quando ouvir o paciente (<Gather input="speech">).
+falar (<Say>, ou <Play> com o áudio da voz do ElevenLabs) e quando ouvir o paciente (<Gather input="speech">).
 """
 from __future__ import annotations
 
@@ -76,27 +76,33 @@ def ligar(para: str, url_de_voz: str, *, cliente: Any = httpx) -> dict[str, Any]
 
 
 # ------------------------------------------------------------------ TwiML
-def _say(texto: str) -> str:
+def _say(texto: str, audio_url: str | None = None) -> str:
+    """Com o áudio da voz do ElevenLabs, toca o MP3 (<Play>); sem ele, a voz do Twilio diz o texto (<Say>)."""
+    if audio_url:
+        return f"<Play>{html.escape(audio_url)}</Play>"
     voz = os.environ.get("TWILIO_VOZ", "")
     atributo = f' voice="{html.escape(voz, quote=True)}"' if voz else ""
     return f'<Say language="{IDIOMA}"{atributo}>{html.escape(texto)}</Say>'
 
 
-def twiml_falar_e_ouvir(fala: str, url_da_fala: str) -> str:
+def twiml_falar_e_ouvir(fala: str, url_da_fala: str, audio_url: str | None = None) -> str:
     """Diz a fala e fica ouvindo o paciente. Sem resposta, chama a mesma rota com a fala vazia."""
     acao = html.escape(url_da_fala, quote=True)
     return ('<?xml version="1.0" encoding="UTF-8"?><Response>'
             f'<Gather input="speech" language="{IDIOMA}" speechTimeout="auto" timeout="6" action="{acao}" '
-            f'method="POST" actionOnEmptyResult="true">{_say(fala)}</Gather>'
+            f'method="POST" actionOnEmptyResult="true">{_say(fala, audio_url)}</Gather>'
             f'<Redirect method="POST">{acao}</Redirect></Response>')
 
 
-def twiml_falar_e_desligar(fala: str) -> str:
-    return f'<?xml version="1.0" encoding="UTF-8"?><Response>{_say(fala)}<Hangup/></Response>'
+def twiml_falar_e_desligar(fala: str, audio_url: str | None = None) -> str:
+    return f'<?xml version="1.0" encoding="UTF-8"?><Response>{_say(fala, audio_url)}<Hangup/></Response>'
 
 
-def twiml_esperar(url_de_continuacao: str) -> str:
+ESPERE = "Só um instante, por favor."
+
+
+def twiml_esperar(url_de_continuacao: str, audio_url: str | None = None) -> str:
     """O agente ainda está pensando: avisa e volta a perguntar pelo resultado."""
-    return ('<?xml version="1.0" encoding="UTF-8"?><Response>' + _say("Só um instante, por favor.")
+    return ('<?xml version="1.0" encoding="UTF-8"?><Response>' + _say(ESPERE, audio_url)
             + f'<Pause length="2"/><Redirect method="POST">{html.escape(url_de_continuacao, quote=True)}</Redirect>'
             + '</Response>')

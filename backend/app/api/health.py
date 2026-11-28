@@ -26,6 +26,7 @@ _SERVICOS: dict[str, tuple[str, ...]] = {
     "google_maps": ("GOOGLE_MAPS_API_KEY",),
     "email_resend": ("RESEND_API_KEY", "EMAIL_FROM"),
     "sms_twilio": ("TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM"),
+    "voz_elevenlabs": ("ELEVENLABS_API_KEY",),
 }
 
 

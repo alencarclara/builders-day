@@ -1247,3 +1247,140 @@ body:has(.sl) {
   margin: 0;
   font-size: 12px;
 }
+
+/* celular (até 480px): nada transborda a largura, topo em duas linhas no máximo,
+   mapa menor para a lista aparecer, abas rolam sozinhas, alvos de toque com 40px.
+   Só vale no celular; o desktop não muda. */
+@media (max-width: 480px) {
+  /* topo: marca, navegação e tema na 1ª linha; relógio, clínica e ação na 2ª */
+  .sl-topo,
+  .vl .sl-topo {
+    height: auto;
+    min-height: 0;
+    padding: 8px 16px;
+    gap: 6px 8px;
+  }
+  .sl-topo .sl-espaco {
+    display: none;
+  }
+  .sl-marca {
+    min-height: 40px;
+    font-size: 14px;
+  }
+  .sl-nav {
+    gap: 0;
+  }
+  .sl-nav button {
+    height: 40px;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+  .sl-tema {
+    order: 1;
+    margin-left: auto;
+    height: 40px;
+    padding: 0 12px;
+  }
+  .sl-topo > .sl-relogio,
+  .sl-topo > .sl-gerente,
+  .sl-topo > .sl-btn,
+  .sl-topo > .sl-link {
+    order: 2;
+  }
+  .sl-relogio span {
+    font-size: 16px;
+  }
+  .sl-relogio small {
+    display: none;
+  }
+  .sl-gerente {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .sl-gerente > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .sl-gerente select {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    height: 40px;
+    padding: 0 8px;
+  }
+  .sl-topo > .sl-btn {
+    padding: 0 12px;
+  }
+  .sl-topo > .sl-link {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* mapa: um pedaço da tela, não ela inteira */
+  .sl-palco {
+    height: 40vh;
+  }
+  .sl-kpis {
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .sl-kpis div {
+    min-width: 0;
+    padding: 8px 10px;
+  }
+  .sl-kpis b {
+    font-size: 22px;
+  }
+  .sl-kpis span {
+    font-size: 10px;
+  }
+
+  /* painel: as abas rolam de lado sozinhas; a página não */
+  .sl-painel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sl-abas {
+    gap: 16px;
+    padding: 0 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .sl-abas button {
+    flex: none;
+    white-space: nowrap;
+  }
+  .sl-lista {
+    padding: 16px 16px 32px;
+  }
+  .sl-cartao {
+    padding: 16px;
+  }
+
+  /* alvos de toque */
+  .sl-btn,
+  .sl-escolha button,
+  .sl-lig .sl-btn,
+  .sl-lig-form input[type='time'] {
+    height: 40px;
+  }
+  .sl-lista .sl-link {
+    min-height: 40px;
+    min-width: 40px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* validação: a tabela rola de lado dentro da própria seção (.vl-tabela) */
+  .vl-corpo {
+    padding: 24px 16px 64px;
+  }
+}

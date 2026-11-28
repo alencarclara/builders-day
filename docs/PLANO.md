@@ -57,7 +57,7 @@ Onde não houve resposta explícita na entrevista, vale a recomendação. Quem d
 - [ ] **Gerente real com nome** e como decide hoje, até 13h. Sustenta os 30 pontos de Impacto
 - [ ] Quem faz o **front** e quem faz os **dados** (CNES, gabarito)
 - [ ] **Railway:** projeto criado, ligado ao repo, com as variáveis e o volume
-- [ ] **Permissão de escrita** no repo para quem faz o backend
+- [x] **Permissão de escrita** no repo para quem faz o backend (push funcionou às 11h55)
 - [ ] Contas e chaves: **Google Cloud** (rotas), **Resend** (DNS do lepv.org), **Twilio** (com ou sem crédito)
 - [ ] **Repo público** antes das 17h30
 - [ ] Conferir se "adiou a abertura = alto" e "suspendeu visitas = médio" batem com o uso da SMS

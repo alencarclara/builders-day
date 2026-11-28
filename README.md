@@ -13,6 +13,19 @@ Bibliotecas e serviços de terceiros usados (o restante do código foi escrito n
 - [PyYAML](https://pypi.org/project/PyYAML/): leitura dos limites da regra-guarda (`regra.yaml`).
 - [tzdata](https://pypi.org/project/tzdata/): fuso horário de Brasília.
 - [pytest](https://pypi.org/project/pytest/): testes.
+- [React](https://react.dev) e [React DOM](https://www.npmjs.com/package/react-dom): interface da tela do gerente (`frontend/`).
+- [Vite](https://vite.dev) com [@vitejs/plugin-react](https://www.npmjs.com/package/@vitejs/plugin-react): build do front para `frontend/dist`, servido pelo FastAPI.
+- [TypeScript](https://www.typescriptlang.org): tipos do front e do acordo de campos com a API (`frontend/src/api.ts`).
+- [MapLibre GL JS](https://maplibre.org): mapa das unidades coloridas pelo nível vigente.
+- [OpenFreeMap](https://openfreemap.org) (estilo positron, dados do OpenStreetMap): mapa-base, sem chave.
+- [IBM Plex](https://fonts.google.com/?query=IBM+Plex), [Inter Tight](https://fonts.google.com/specimen/Inter+Tight), [Newsreader](https://fonts.google.com/specimen/Newsreader) e [JetBrains Mono](https://fonts.google.com/specimen/JetBrains+Mono) pelo Google Fonts: tipografia do front.
+- [OpenFreeMap](https://openfreemap.org) (tiles vetoriais OpenMapTiles, dados © OpenStreetMap): base do mapa do comando, do discovery e da sala, com estilo próprio do time.
+- Limites de bairros do [Instituto Pereira Passos / Prefeitura do Rio](https://pgeo3.rio.rj.gov.br/arcgis/rest/services/Cartografia/Limites_administrativos/MapServer/4): `frontend/public/bairros.geojson`, só a geometria (sem nome de bairro), para o desenho do mapa.
+- Foto da capa do discovery (`frontend/public/fotos/capa-penha.jpg`): imagem ilustrativa gerada por IA no Canva, marcada assim na tela.
+- Fotos do discovery em `frontend/public/fotos/`, com licença livre e crédito na tela (`frontend/src/comando/fotos.ts`): Sebástian Freire / Flickr (CC BY-SA 2.0), Agência Brasil / Wikimedia Commons (domínio público), Paulo H. Carvalho / Agência Brasília (CC BY 2.0) e Passarinho / Prefeitura de Olinda (CC BY 2.0).
+- [Vitest](https://vitest.dev): testes do front (`npm test`).
+- [oxlint](https://oxc.rs): lint do front (`npm run lint`).
+- [CNES](https://cnes.datasus.gov.br): nome e coordenadas das unidades usadas no modo de exemplo do front (`frontend/src/mock.ts`).
 - [CNES, dados abertos do Ministério da Saúde](https://apidadosabertos.saude.gov.br/cnes/estabelecimentos): unidades públicas de saúde do Rio em `data/unidades.csv` (cópia em `data/fontes/`, gerada por `scripts/preparar_dados.py`). Horário de abertura e serviços por tipo são suposições do time.
 - [Fogo Cruzado, API v2](https://api.fogocruzado.org.br/docs): os 18 tiroteios de 24/01/2025 em `data/tiroteios_2025-01-24.json`, convertidos para UTC.
 - Gabarito de 24/01/2025 em `data/gabarito_2025-01-24.csv`: digitado à mão da matéria da CNN Brasil do dia; a equivalência com os níveis é inferência do time.

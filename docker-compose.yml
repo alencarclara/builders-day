@@ -11,7 +11,7 @@ services:
       - "8000:8000"
     volumes:
       - ./backend:/app/backend
-      - ./frontend:/app/frontend
+      - ./frontend:/app/frontend   # serve frontend/dist: rode npm --prefix frontend run build antes
       - ./data:/app/data   # dados fixos gerados pelos scripts
       - ./data:/data       # SQLite (data/*.db fica fora do git), mesmo caminho do volume do Railway
       - ./scripts:/app/scripts

@@ -1,0 +1,994 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  acompanhar,
+  api,
+  type AgendaUnidade,
+  NIVEIS,
+  type Aviso,
+  type Decisao,
+  type DecisaoDetalhe,
+  type Oferta,
+  type EventoStream,
+  type Nivel,
+  type Painel,
+  type PainelUnidade,
+  type Passo,
+  type Pendencia,
+  type StatusExecucao,
+} from './api'
+import { MapaComando } from './comando/Comando'
+import { dados, type RiscoUnidade, type RotaMapa, type TiroteioMapa, type UnidadeMapa } from './comando/dados'
+import { useTema } from './comando/tema'
+import './sala.css'
+import { distanciaM, gravarGerente, hora, ir, lerGerente, NIVEL_EFEITO, NIVEL_ROTULO, nomeCurto, ROTULO_ORIGEM, temCoordenada } from './util'
+
+type Aba = 'decisoes' | 'pendencias' | 'agenda' | 'relato' | 'avisos'
+
+interface ExecucaoAoVivo {
+  id: string
+  passos: Passo[]
+  status: StatusExecucao
+  resumo?: string
+}
+
+/** Minutos desde a meia-noite de um ISO com fuso, na hora local do Rio. */
+function minutoDe(iso: string): number {
+  const [h, m] = hora(iso).split(':').map(Number)
+  return (h || 0) * 60 + (m || 0)
+}
+
+export function Sala() {
+  const { tema, alternar } = useTema()
+  const [painel, setPainel] = useState<Painel | null>(null)
+  const [pendencias, setPendencias] = useState<Pendencia[]>([])
+  const [avisos, setAvisos] = useState<Aviso[]>([])
+  const [erro, setErro] = useState<string | null>(null)
+  const [gerente, setGerente] = useState(lerGerente)
+  const [aba, setAba] = useState<Aba>('decisoes')
+  const [selecionada, setSelecionada] = useState<string | undefined>()
+  const [exec, setExec] = useState<ExecucaoAoVivo | null>(null)
+  const [celular, setCelular] = useState<Aviso | null>(null)
+  const [relogio, setRelogio] = useState<string>(() => new Date().toISOString())
+
+  const recarregar = useCallback(async () => {
+    try {
+      const [p, pe, av] = await Promise.all([api.painel(), api.pendencias(), api.avisos()])
+      setPainel(p)
+      setPendencias(pe.filter((x) => !x.resposta))
+      setAvisos(av)
+      return av
+    } catch (e) {
+      setErro((e as Error).message)
+      return null
+    }
+  }, [])
+
+  useEffect(() => {
+    void recarregar()
+    const t = setInterval(() => void recarregar(), 8000)
+    return () => clearInterval(t)
+  }, [recarregar])
+
+  useEffect(() => {
+    const ler = () =>
+      api
+        .saude()
+        .then((s) => setRelogio(s.relogio.agora_local))
+        .catch(() => setRelogio(new Date().toISOString()))
+    ler()
+    const t = setInterval(ler, 30000)
+    return () => clearInterval(t)
+  }, [])
+
+  // trilha ao vivo da execução atual
+  const fechar = useRef<() => void>(() => {})
+  const seguir = useCallback(
+    (id: string) => {
+      fechar.current()
+      setExec({ id, passos: [], status: 'rodando' })
+      fechar.current = acompanhar(
+        id,
+        (ev: EventoStream) => {
+          if (ev.tipo === 'passo') {
+            setExec((e) => (e && e.id === id ? { ...e, passos: [...e.passos.filter((p) => p.ordem !== ev.passo.ordem), ev.passo] } : e))
+            return
+          }
+          setExec((e) => (e && e.id === id ? { ...e, status: ev.status, resumo: ev.resumo } : e))
+          void recarregar().then((av) => {
+            if (ev.tipo !== 'fim' || !av) return
+            const doPaciente = av.find((a) => a.execucao_id === id && a.publico === 'paciente')
+            if (doPaciente) setCelular(doPaciente)
+          })
+          if (ev.status === 'aguardando_humano') setAba('pendencias')
+        },
+        (msg) => setErro(msg),
+      )
+    },
+    [recarregar],
+  )
+  useEffect(() => () => fechar.current(), [])
+
+  const [base, setBase] = useState<UnidadeMapa[]>([])
+  useEffect(() => {
+    dados
+      .unidades()
+      .then((r) => setBase(r.unidades))
+      .catch(() => {})
+  }, [])
+  const coordPorId = useMemo(() => new Map(base.map((u) => [u.id, u])), [base])
+  // O /painel pode vir sem coordenadas: completa com a base do mapa.
+  const unidades = useMemo<PainelUnidade[]>(
+    () =>
+      (painel?.unidades ?? []).map((u) => {
+        const c = coordPorId.get(u.id)
+        return temCoordenada(u) || !c ? u : { ...u, lat: c.lat, lon: c.lon }
+      }),
+    [painel, coordPorId],
+  )
+  const porId = useMemo(() => {
+    const m = new Map<string, PainelUnidade>()
+    for (const b of base) m.set(b.id, { id: b.id, nome: b.nome, lat: b.lat, lon: b.lon, hora_abertura: b.hora_abertura, servicos: b.servicos, nivel: null, status: null, decisao_id: null, pendente: false })
+    for (const u of unidades) m.set(u.id, { ...m.get(u.id), ...u, lat: u.lat ?? m.get(u.id)?.lat, lon: u.lon ?? m.get(u.id)?.lon })
+    return m
+  }, [base, unidades])
+  const decisoes = useMemo(() => painel?.decisoes ?? [], [painel])
+  const pendentesAprov = decisoes.filter((d) => d.status === 'pendente_aprovacao' || d.status === 'revisao_manual')
+
+  const decisaoSel =
+    decisoes.find((d) => d.unidade_id === selecionada && (d.status === 'pendente_aprovacao' || d.status === 'revisao_manual')) ??
+    decisoes.find((d) => d.unidade_id === selecionada)
+  const unidadeSel = selecionada ? porId.get(selecionada) : undefined
+  const evidencias = useMemo(() => {
+    if (!decisaoSel?.ids_tiroteios?.length) return []
+    const ids = new Set(decisaoSel.ids_tiroteios)
+    return (painel?.tiroteios ?? []).filter((t) => ids.has(t.id))
+  }, [decisaoSel, painel])
+
+  const contagem = useMemo(() => {
+    const c: Record<Nivel, number> = { baixo: 0, medio: 0, alto: 0, critico: 0 }
+    unidades.forEach((u) => (c[u.nivel ?? 'baixo'] += 1))
+    return c
+  }, [unidades])
+
+  const semGerente = !gerente.trim()
+  const acao = useCallback(
+    async (f: () => Promise<{ execucao_id?: string }>) => {
+      setErro(null)
+      try {
+        const r = await f()
+        await recarregar()
+        if (r.execucao_id) seguir(r.execucao_id)
+      } catch (e) {
+        setErro((e as Error).message)
+      }
+    },
+    [recarregar, seguir],
+  )
+
+  // ---- o mesmo mapa do comando, alimentado pelo painel
+  const centro: [number, number] = useMemo(() => {
+    const cs = unidades.filter(temCoordenada)
+    return cs.length ? [cs.reduce((s, u) => s + u.lon, 0) / cs.length, cs.reduce((s, u) => s + u.lat, 0) / cs.length] : [-43.36, -22.9]
+  }, [unidades])
+  const unidadesMapa = base
+  const riscoMapa = useMemo<Record<string, RiscoUnidade>>(() => {
+    const r: Record<string, RiscoUnidade> = {}
+    const pinta = (id: string, nivel: Nivel) => (r[id] = { unidade_id: id, nivel, regra_id: '', descricao: '', evidencias: [] })
+    for (const u of unidades) if (u.nivel) pinta(u.id, u.nivel)
+    for (const d of decisoes) if (d.status === 'vigente' || d.status === 'pendente_aprovacao' || d.status === 'revisao_manual') pinta(d.unidade_id, d.nivel)
+    return r
+  }, [unidades, decisoes])
+  const tirosMapa = useMemo<TiroteioMapa[]>(
+    () => evidencias.map((t) => ({ id: t.id, quando: t.quando, lat: t.lat, lon: t.lon, acao_policial: t.acao_policial, vitimas: t.vitimas })),
+    [evidencias],
+  )
+  const rotaMapa = useMemo<RotaMapa | null>(() => {
+    if (!celular?.unidade_destino_id) return null
+    const de = porId.get(celular.unidade_id)
+    const para = porId.get(celular.unidade_destino_id)
+    if (!de || !para || !temCoordenada(de) || !temCoordenada(para)) return null
+    return {
+      origem_unidade: { id: de.id, nome: de.nome, lat: de.lat, lon: de.lon },
+      destino_unidade: { id: para.id, nome: para.nome, lat: para.lat, lon: para.lon },
+      duracao_min: celular.rota?.duracao_min ?? 0,
+      resumo: celular.rota?.resumo ?? '',
+      linha: null,
+      geometria: [
+        [de.lon, de.lat],
+        [para.lon, para.lat],
+      ],
+      origem: celular.rota?.origem ?? 'simulado',
+    }
+  }, [celular, porId])
+  const camera = useMemo(() => {
+    const u = selecionada ? porId.get(selecionada) : undefined
+    const alvo: [number, number] = u && temCoordenada(u) ? [u.lon, u.lat] : centro
+    return { center: alvo, zoom: u ? 14.6 : unidades.some(temCoordenada) ? 13.2 : 10.4, padding: { left: 0, top: 0, right: 0, bottom: 0 } }
+  }, [selecionada, porId, centro, unidades])
+
+  return (
+    <div className="sl" data-tema={tema}>
+      <header className="sl-topo">
+        <button className="sl-marca" onClick={() => ir('manifesto')}>
+          LEPV Rio
+          <b className="ponto" />
+        </button>
+        <nav className="sl-nav">
+          <button onClick={() => ir('comando')}>Comando</button>
+          <button className="ativo">Sala da gerente</button>
+          <button onClick={() => ir('validacao')}>Validação</button>
+        </nav>
+        <div className="sl-relogio" title="Relógio do backend">
+          <i className="vivo" />
+          <span>{hora(relogio)}</span>
+          <small>ao vivo</small>
+        </div>
+        <span className="sl-espaco" />
+        <label className="sl-gerente">
+          <span>Gerente</span>
+          <input
+            value={gerente}
+            list="gerentes"
+            placeholder="seu nome"
+            title="O nome vai para o registro de cada decisão"
+            onChange={(e) => {
+              setGerente(e.target.value)
+              gravarGerente(e.target.value)
+            }}
+          />
+          <datalist id="gerentes">
+            <option value="Gerente da unidade" />
+            <option value="Jurado (no papel de gerente)" />
+          </datalist>
+        </label>
+        <button
+          className="sl-btn primario"
+          disabled={exec?.status === 'rodando' || (!!selecionada && semGerente)}
+          title={selecionada && semGerente ? 'Escreva seu nome para pedir a avaliação' : ''}
+          onClick={() =>
+            selecionada ? void acao(() => api.avaliar(selecionada, gerente.trim())) : setAba('relato')
+          }
+        >
+          {exec?.status === 'rodando' ? 'Agente investigando' : selecionada ? 'Avaliar esta unidade' : 'Novo relato'}
+        </button>
+        <a className="sl-link" href={api.decisoesCsv()} target="_blank" rel="noreferrer">
+          decisoes.csv
+        </a>
+        <button className="sl-tema" onClick={alternar} aria-label="Alternar tema">
+          {tema === 'escuro' ? 'claro' : 'escuro'}
+        </button>
+      </header>
+
+      <section className="sl-palco">
+        <MapaComando
+          tema={tema}
+          unidades={unidadesMapa}
+          tiros={tirosMapa}
+          agenda={[]}
+          risco={riscoMapa}
+          min={minutoDe(relogio)}
+          rota={rotaMapa}
+          tocando={false}
+          selecionado={selecionada}
+          onSelecionar={(s) => {
+            if (s?.tipo === 'unidade') {
+              setSelecionada(s.id)
+              setAba('decisoes')
+            }
+          }}
+          camera={camera}
+        />
+
+        <div className="sl-kpis">
+          <div className={pendentesAprov.length ? 'destaque' : ''}>
+            <b>{pendentesAprov.length}</b>
+            <span>esperando você</span>
+          </div>
+          <div>
+            <b>{contagem.alto + contagem.critico}</b>
+            <span>em alto ou crítico</span>
+          </div>
+          <div>
+            <b>{contagem.medio}</b>
+            <span>em médio</span>
+          </div>
+        </div>
+
+        <ul className="sl-legenda">
+          {NIVEIS.map((n) => (
+            <li key={n} title={NIVEL_EFEITO[n]}>
+              <i className={`sl-dot ${n}`} />
+              {NIVEL_ROTULO[n]}
+            </li>
+          ))}
+          {evidencias.length > 0 && (
+            <li>
+              <i className="sl-dot tiro" />
+              tiroteio citado
+            </li>
+          )}
+        </ul>
+
+        <Trilha exec={exec} porId={porId} onFechar={() => setExec(null)} />
+        {celular && <Celular aviso={celular} onFechar={() => setCelular(null)} />}
+      </section>
+
+      <aside className="sl-painel">
+        <div className="sl-abas" role="tablist">
+          <BotaoAba aba="decisoes" atual={aba} setAba={setAba} rotulo="Decisões" n={pendentesAprov.length} />
+          <BotaoAba aba="pendencias" atual={aba} setAba={setAba} rotulo="Perguntas" n={pendencias.length} alerta />
+          <BotaoAba aba="agenda" atual={aba} setAba={setAba} rotulo="Agenda" />
+          <BotaoAba aba="relato" atual={aba} setAba={setAba} rotulo="Relato" />
+          <BotaoAba aba="avisos" atual={aba} setAba={setAba} rotulo="Caixa de saída" n={avisos.length} />
+        </div>
+
+        <div className="sl-lista">
+          {erro && (
+            <button className="sl-erro" onClick={() => setErro(null)}>
+              {erro}
+            </button>
+          )}
+
+          {aba === 'decisoes' && (
+            <>
+              {unidadeSel && !decisaoSel && (
+                <p className="sl-vazio">
+                  {nomeCurto(unidadeSel.nome)} não tem decisão hoje. Mande um relato da equipe ou peça a avaliação desta unidade
+                </p>
+              )}
+              {decisoes.length === 0 && (
+                <Vazio
+                  titulo="Nenhuma decisão hoje"
+                  texto="O agente propõe um nível quando há tiroteio perto de uma unidade ou quando a equipe manda um relato. Médio ele executa sozinho; alto e crítico esperam você aqui"
+                  acao={{ rotulo: 'Escrever um relato', fazer: () => setAba('relato') }}
+                />
+              )}
+              {decisoes.map((d) => (
+                <CartaoDecisao
+                  key={d.id}
+                  d={d}
+                  unidade={porId.get(d.unidade_id)}
+                  tiroteios={painel?.tiroteios ?? []}
+                  ativo={d.unidade_id === selecionada}
+                  semGerente={semGerente}
+                  onFocar={() => setSelecionada(d.unidade_id)}
+                  onAprovar={() => void acao(() => api.aprovar(d.id, gerente.trim()))}
+                  onMudar={(n, motivo) => void acao(() => api.mudar(d.id, n, motivo, gerente.trim()))}
+                  onDescartar={(motivo) => void acao(() => api.descartar(d.id, motivo, gerente.trim()))}
+                  onVerTrilha={() => seguir(d.execucao_id)}
+                />
+              ))}
+            </>
+          )}
+
+          {aba === 'pendencias' && (
+            <>
+              {pendencias.length === 0 ? (
+                <Vazio
+                  titulo="Nenhuma pergunta agora"
+                  texto="Quando o agente não tem certeza, por exemplo um relato que cita um lugar ambíguo, ele pausa e pergunta aqui. A mesma investigação continua com a sua resposta"
+                  acao={{ rotulo: 'Escrever um relato', fazer: () => setAba('relato') }}
+                />
+              ) : (
+                <p className="sl-ajuda">O agente pausou e espera a sua resposta para continuar</p>
+              )}
+              {pendencias.map((p) => (
+                <CartaoPendencia
+                  key={p.id}
+                  p={p}
+                  nome={p.unidade_nome ?? porId.get(p.unidade_id)?.nome ?? p.unidade_id}
+                  semGerente={semGerente}
+                  onResponder={(resposta) =>
+                    void acao(async () => {
+                      const r = await api.responder(p.id, gerente.trim(), resposta)
+                      return { execucao_id: r.execucao_id ?? p.execucao_id }
+                    })
+                  }
+                />
+              ))}
+            </>
+          )}
+
+          {aba === 'relato' && (
+            <Relato
+              unidades={[...porId.values()]}
+              inicial={selecionada}
+              ocupado={exec?.status === 'rodando'}
+              onEnviar={(uid, texto) => {
+                setSelecionada(uid)
+                void acao(() => api.relato(uid, texto, gerente.trim() || undefined))
+              }}
+            />
+          )}
+
+          {aba === 'agenda' && <Agenda unidadeId={selecionada} nome={unidadeSel?.nome} recarga={avisos.length + decisoes.length} />}
+
+          {aba === 'avisos' && <CaixaSaida avisos={avisos} porId={porId} onAbrir={setCelular} />}
+        </div>
+      </aside>
+    </div>
+  )
+}
+
+function Vazio(p: { titulo: string; texto: string; acao?: { rotulo: string; fazer: () => void } }) {
+  return (
+    <div className="sl-vazio-bloco">
+      <h3>{p.titulo}</h3>
+      <p>{p.texto}</p>
+      {p.acao && (
+        <button className="sl-btn" onClick={p.acao.fazer}>
+          {p.acao.rotulo}
+        </button>
+      )}
+    </div>
+  )
+}
+
+function BotaoAba(p: { aba: Aba; atual: Aba; setAba: (a: Aba) => void; rotulo: string; n?: number; alerta?: boolean }) {
+  return (
+    <button role="tab" aria-selected={p.aba === p.atual} className={p.aba === p.atual ? 'on' : ''} onClick={() => p.setAba(p.aba)}>
+      {p.rotulo}
+      {p.n ? <span className={`n${p.alerta ? ' urgente' : ''}`}>{p.n}</span> : null}
+    </button>
+  )
+}
+
+/* -------------------------------------------------------------- trilha */
+
+function resumoEntrada(e: Record<string, unknown>): string {
+  return Object.entries(e)
+    .map(([k, v]) => `${k}=${typeof v === 'string' ? v : JSON.stringify(v)}`)
+    .join(', ')
+    .slice(0, 90)
+}
+
+function Trilha({ exec, porId, onFechar }: { exec: ExecucaoAoVivo | null; porId: Map<string, PainelUnidade>; onFechar: () => void }) {
+  const fim = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    fim.current?.scrollIntoView({ block: 'nearest' })
+  }, [exec?.passos.length])
+  if (!exec) return null
+  const modelos = [...new Set(exec.passos.map((p) => p.modelo).filter(Boolean))]
+  const passos = [...exec.passos].sort((a, b) => a.ordem - b.ordem)
+  return (
+    <div className="sl-trilha" aria-live="polite">
+      <header>
+        <strong>Trilha do agente</strong>
+        <span className={`estado ${exec.status}`}>
+          {exec.status === 'rodando' && <i className="vivo" />}
+          {ROTULO_STATUS[exec.status] ?? exec.status}
+        </span>
+        {modelos.length > 0 && <span className="meta">{modelos.join(', ')}</span>}
+        <button className="fechar" onClick={onFechar} aria-label="Fechar trilha">
+          ×
+        </button>
+      </header>
+      {passos.length === 0 && <p className="meta">Esperando o primeiro passo</p>}
+      <ol>
+        {passos.map((p) => {
+          const uid = typeof p.entrada.unidade_id === 'string' ? porId.get(p.entrada.unidade_id)?.nome : undefined
+          return (
+            <li key={p.ordem} className={p.erro ? 'erro' : ''}>
+              <span className="ord">{p.fase ? `${p.fase}${p.ordem}` : p.ordem}</span>
+              <div>
+                <div className="linha1">
+                  <code title={JSON.stringify(p.entrada)}>{p.ferramenta}</code>
+                  <span className="meta">{uid ? nomeCurto(uid) : resumoEntrada(p.entrada)}</span>
+                </div>
+                <div className="saida">{p.saida.slice(0, 160)}</div>
+              </div>
+              <span className="meta direita">
+                {p.origem ? `${ROTULO_ORIGEM[p.origem] ?? p.origem} · ` : ''}
+                {p.duracao_ms} ms
+              </span>
+            </li>
+          )
+        })}
+      </ol>
+      {exec.resumo && <p className="resumo">{exec.resumo}</p>}
+      <div ref={fim} />
+    </div>
+  )
+}
+
+const ROTULO_STATUS: Record<string, string> = {
+  rodando: 'investigando',
+  aguardando_humano: 'esperando a sua resposta',
+  concluida: 'concluída',
+  revisao_manual: 'caiu em revisão manual',
+}
+
+/* -------------------------------------------------------------- decisão */
+
+const ROTULO_DECISAO: Record<string, string> = {
+  vigente: 'Vigente',
+  pendente_aprovacao: 'Esperando aprovação',
+  revisao_manual: 'Revisão manual',
+  substituida: 'Substituída',
+  descartada: 'Descartada',
+}
+
+function CartaoDecisao(props: {
+  d: Decisao
+  unidade?: PainelUnidade
+  tiroteios: { id: string; quando: string; lat: number; lon: number; acao_policial: boolean; vitimas: number }[]
+  ativo: boolean
+  semGerente: boolean
+  onFocar: () => void
+  onAprovar: () => void
+  onMudar: (n: Nivel, motivo: string) => void
+  onDescartar: (motivo: string) => void
+  onVerTrilha: () => void
+}) {
+  const { d, unidade } = props
+  const [modo, setModo] = useState<'nada' | 'mudar' | 'descartar'>('nada')
+  const [nivel, setNivel] = useState<Nivel>(d.nivel)
+  const [motivo, setMotivo] = useState('')
+  const [detalhe, setDetalhe] = useState<DecisaoDetalhe | null>(null)
+  const aberta = d.status === 'pendente_aprovacao' || d.status === 'revisao_manual'
+  const nome = d.unidade_nome ?? unidade?.nome ?? d.unidade_id
+  const evid = props.tiroteios.filter((t) => d.ids_tiroteios?.includes(t.id))
+  const distancias = unidade && temCoordenada(unidade) ? evid.map((t) => `${Math.round(distanciaM(unidade, t) / 10) * 10} m`) : []
+  const rodape =
+    !aberta && d.gerente
+      ? `${d.status === 'descartada' ? 'Descartada' : 'Decidido'} por ${d.gerente}${d.decidida_em ? ` às ${hora(d.decidida_em)}` : ''}`
+      : !aberta && d.status === 'vigente'
+        ? 'O agente executou sozinho, como manda a regra'
+        : `Registrada às ${hora(d.criada_em)}`
+
+  return (
+    <article className={`sl-cartao${props.ativo ? ' ativo' : ''}${aberta ? ' aberta' : ''}`} onClick={props.onFocar}>
+      <header>
+        <h3>{nomeCurto(nome)}</h3>
+        <span className={aberta ? 'sl-estado vez' : 'sl-estado'}>{aberta ? 'esperando você' : (ROTULO_DECISAO[d.status] ?? d.status).toLowerCase()}</span>
+      </header>
+
+      <p className="sl-proposta">
+        {aberta ? 'O agente propõe ' : 'Vale '}
+        <b className={d.nivel}>{NIVEL_ROTULO[d.nivel].toLowerCase()}</b>
+        <span>{NIVEL_EFEITO[d.nivel].toLowerCase()}</span>
+      </p>
+
+      <p className="sl-texto">{d.justificativa}</p>
+      {d.diverge_da_regra && d.divergencia_da_regra && (
+        <p className="sl-texto mudo">
+          A regra dizia {NIVEL_ROTULO[d.nivel_regra].toLowerCase()}. {d.divergencia_da_regra}
+        </p>
+      )}
+
+      {(d.acoes.length > 0 || evid.length > 0 || d.reavaliar_em) && (
+        <dl className="sl-fatos">
+          {d.acoes.length > 0 && (
+            <>
+              <dt>{aberta ? 'Se aprovar' : 'Feito'}</dt>
+              <dd>{d.acoes.join(' · ')}</dd>
+            </>
+          )}
+          {evid.length > 0 && (
+            <>
+              <dt>Evidência</dt>
+              <dd>
+                {evid.length} tiroteio{evid.length > 1 ? 's' : ''} às {evid.map((t) => hora(t.quando)).join(' e ')}
+                {distancias.length ? `, a ${distancias.join(' e ')}` : ''}
+              </dd>
+            </>
+          )}
+          {d.reavaliar_em && (
+            <>
+              <dt>Reavalia</dt>
+              <dd>às {hora(d.reavaliar_em)}</dd>
+            </>
+          )}
+        </dl>
+      )}
+
+      {(d as DecisaoDetalhe).ofertas?.length ? <Remarcacoes ofertas={(d as DecisaoDetalhe).ofertas ?? []} /> : null}
+
+      {(aberta || d.status === 'vigente') && (
+        <div onClick={(e) => e.stopPropagation()}>
+          {modo === 'nada' && !aberta && (
+            <div className="sl-botoes">
+              <button className="sl-btn quieto" disabled={props.semGerente} onClick={() => setModo('mudar')}>
+                Mudar o nível que vale
+              </button>
+            </div>
+          )}
+          {modo === 'nada' && aberta && (
+            <div className="sl-botoes">
+              <button className="sl-btn primario" disabled={props.semGerente} onClick={props.onAprovar}>
+                Aprovar {NIVEL_ROTULO[d.nivel].toLowerCase()}
+              </button>
+              <button className="sl-btn quieto" disabled={props.semGerente} onClick={() => setModo('mudar')}>
+                Mudar nível
+              </button>
+              <button className="sl-btn quieto" disabled={props.semGerente} onClick={() => setModo('descartar')}>
+                Descartar
+              </button>
+            </div>
+          )}
+          {modo === 'nada' && props.semGerente && <p className="meta sl-dica">Escreva seu nome no topo para decidir</p>}
+          {modo !== 'nada' && (
+            <form
+              className="sl-form"
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (!motivo.trim()) return
+                if (modo === 'mudar') props.onMudar(nivel, motivo.trim())
+                else props.onDescartar(motivo.trim())
+                setModo('nada')
+              }}
+            >
+              {modo === 'mudar' && (
+                <div className="sl-escolha" role="radiogroup" aria-label="Novo nível">
+                  {NIVEIS.map((n) => (
+                    <button type="button" key={n} role="radio" aria-checked={nivel === n} className={nivel === n ? `on ${n}` : n} onClick={() => setNivel(n)}>
+                      {NIVEL_ROTULO[n]}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {modo === 'mudar' && <p className="meta">{NIVEL_EFEITO[nivel]}</p>}
+              <textarea
+                rows={2}
+                required
+                value={motivo}
+                placeholder={modo === 'mudar' ? 'Motivo da mudança' : 'Por que descartar'}
+                onChange={(e) => setMotivo(e.target.value)}
+              />
+              <div className="sl-botoes">
+                <button className="sl-btn primario" disabled={!motivo.trim()}>
+                  {modo === 'mudar' ? `Valer ${NIVEL_ROTULO[nivel].toLowerCase()}` : 'Descartar decisão'}
+                </button>
+                <button type="button" className="sl-btn quieto" onClick={() => setModo('nada')}>
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      )}
+
+      <footer onClick={(e) => e.stopPropagation()}>
+        <span>{rodape}</span>
+        <button className="sl-link" onClick={props.onVerTrilha}>
+          trilha
+        </button>
+        <button
+          className="sl-link"
+          onClick={() =>
+            detalhe
+              ? setDetalhe(null)
+              : api
+                  .decisao(d.id)
+                  .then(setDetalhe)
+                  .catch(() => {})
+          }
+        >
+          {detalhe ? 'fechar registro' : 'registro'}
+        </button>
+      </footer>
+      {detalhe && (
+        <ol className="sl-registro">
+          {(detalhe.eventos ?? []).map((e, i) => (
+            <li key={i}>
+              <b>{hora(e.criado_em)}</b> {ROTULO_DECISAO[e.status] ?? e.status}
+              {e.nivel ? ` em ${NIVEL_ROTULO[e.nivel].toLowerCase()}` : ''}
+              {e.gerente ? ` · ${e.gerente}` : ''}
+              {e.motivo ? ` · ${e.motivo}` : ''}
+            </li>
+          ))}
+          <li>
+            {(detalhe.passos ?? []).length} passos do agente · {(detalhe.avisos ?? []).length} avisos
+            {d.modelo ? ` · ${d.modelo}` : ''}
+          </li>
+        </ol>
+      )}
+    </article>
+  )
+}
+
+/* -------------------------------------------------------------- agenda da clínica */
+
+const SITUACAO: Record<string, string> = {
+  marcado: 'marcado',
+  remarcado: 'remarcado',
+  encaminhado: 'encaminhado',
+  cancelado: 'cancelado',
+  suspenso: 'suspenso',
+}
+
+/** GET /unidades/{id}/agenda: quem estava marcado hoje e o que aconteceu com cada um. */
+function Agenda({ unidadeId, nome, recarga }: { unidadeId?: string; nome?: string; recarga: number }) {
+  const [agenda, setAgenda] = useState<AgendaUnidade | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  useEffect(() => {
+    if (!unidadeId) return
+    let vivo = true
+    api
+      .agendaUnidade(unidadeId)
+      .then((a) => vivo && (setAgenda(a), setErro(null)))
+      .catch((e: Error) => vivo && setErro(e.message))
+    return () => {
+      vivo = false
+    }
+  }, [unidadeId, recarga])
+  if (!unidadeId)
+    return (
+      <Vazio
+        titulo="Escolha uma unidade no mapa"
+        texto="A agenda do dia mostra quem estava marcado, a situação de cada atendimento e a remarcação que o agente ofereceu ao paciente"
+      />
+    )
+  if (erro) return <p className="sl-erro">{erro}</p>
+  if (!agenda || agenda.unidade_id !== unidadeId) return <p className="sl-vazio">Lendo a agenda</p>
+  if (agenda.atendimentos.length === 0)
+    return <Vazio titulo="Sem atendimentos hoje" texto={`${nomeCurto(nome ?? agenda.nome)} não tem atendimento marcado na agenda de hoje`} />
+  return (
+    <>
+      <p className="sl-ajuda">
+        {nomeCurto(agenda.nome)} · {agenda.atendimentos.length} atendimentos hoje · pacientes fictícios
+      </p>
+      <ol className="sl-agenda">
+        {agenda.atendimentos.map((a) => (
+          <li key={a.id}>
+            <b className="hora">{a.hora}</b>
+            <div>
+              <div>
+                {a.paciente} · {a.servico}
+                {a.tipo === 'visita' ? ' · visita' : ''}
+                {a.prioridade === 'alta' ? <span className="prioridade"> prioridade</span> : null}
+              </div>
+              {a.remarcacao ? (
+                <p>
+                  {ESTADO_OFERTA[a.remarcacao.estado] ?? a.remarcacao.estado}
+                  {a.remarcacao.novo_horario ? ` · novo horário ${hora(a.remarcacao.novo_horario)}` : ''}
+                  {a.remarcacao.link && a.remarcacao.estado === 'aberta' && (
+                    <>
+                      {' · '}
+                      <a className="sl-link" href={a.remarcacao.link} target="_blank" rel="noreferrer">
+                        página do paciente
+                      </a>
+                    </>
+                  )}
+                </p>
+              ) : (
+                <p>{SITUACAO[a.situacao] ?? a.situacao}</p>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </>
+  )
+}
+
+/* -------------------------------------------------------------- remarcação */
+
+const ESTADO_OFERTA: Record<string, string> = {
+  aberta: 'esperando o paciente',
+  respondida: 'paciente respondeu',
+  concluida: 'concluída',
+  expirada: 'link expirou',
+}
+
+function escolhaLegivel(o: Oferta): string {
+  if (!o.escolha) return ''
+  if (o.escolha === 'outra_clinica') return 'quer outra clínica próxima'
+  if (o.escolha === 'nao_consigo') return 'não consegue nesses horários'
+  if (o.escolha.startsWith('horario:')) {
+    const h = o.horarios.find((x) => `horario:${x.id}` === o.escolha)
+    return h ? `escolheu ${hora(h.inicio)}` : 'escolheu um horário'
+  }
+  return o.escolha
+}
+
+/** As remarcações que o agente ofereceu por link: estado, escolha do paciente e o link da página dele. */
+function Remarcacoes({ ofertas }: { ofertas: Oferta[] }) {
+  return (
+    <div className="sl-remarcacoes" onClick={(e) => e.stopPropagation()}>
+      <h4>Remarcações oferecidas</h4>
+      <ul>
+        {ofertas.map((o) => (
+          <li key={o.id}>
+            <div>
+              <b>{o.paciente}</b> · {o.servico}
+              <span className={`estado ${o.status}`}>{ESTADO_OFERTA[o.status] ?? o.status}</span>
+            </div>
+            <p>
+              {o.escolha ? escolhaLegivel(o) : `${o.horarios.length} horário${o.horarios.length === 1 ? '' : 's'} oferecido${o.horarios.length === 1 ? '' : 's'}`}
+              {o.resultado ? ` · ${o.resultado}` : ''}
+            </p>
+            {o.status === 'aberta' && (
+              <a className="sl-link" href={o.link} target="_blank" rel="noreferrer">
+                abrir a página do paciente
+              </a>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/* -------------------------------------------------------------- pendência */
+
+function CartaoPendencia(props: { p: Pendencia; nome: string; semGerente: boolean; onResponder: (r: string) => void }) {
+  const [resposta, setResposta] = useState('')
+  const { p } = props
+  return (
+    <article className="sl-cartao aberta">
+      <header>
+        <div>
+          <h3>{nomeCurto(props.nome)}</h3>
+          <p className="meta">
+            {p.motivo} · {hora(p.criada_em)}
+          </p>
+        </div>
+        <span className="sl-nivel pergunta">pergunta</span>
+      </header>
+      <p className="sl-texto">{p.pergunta}</p>
+      <form
+        className="sl-form"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (resposta.trim()) props.onResponder(resposta.trim())
+        }}
+      >
+        <textarea rows={2} value={resposta} placeholder="Sua resposta ao agente" onChange={(e) => setResposta(e.target.value)} />
+        <div className="sl-botoes">
+          <button className="sl-btn primario" disabled={props.semGerente || !resposta.trim()}>
+            Responder e retomar
+          </button>
+        </div>
+      </form>
+    </article>
+  )
+}
+
+/* -------------------------------------------------------------- relato */
+
+function Relato(props: { unidades: PainelUnidade[]; inicial?: string; ocupado: boolean; onEnviar: (uid: string, texto: string) => void }) {
+  const [uid, setUid] = useState(props.inicial ?? '')
+  const [texto, setTexto] = useState('')
+  const ordenadas = useMemo(() => [...props.unidades].sort((a, b) => a.nome.localeCompare(b.nome)), [props.unidades])
+  return (
+    <form
+      className="sl-cartao sl-form"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (uid && texto.trim()) {
+          props.onEnviar(uid, texto.trim())
+          setTexto('')
+        }
+      }}
+    >
+      <h3>Relato da equipe</h3>
+      <p className="sl-ajuda">O relato dispara o agente na hora, mesmo sem tiroteio confirmado. Ele localiza o lugar citado e pergunta se ficar em dúvida</p>
+      <label className="sl-campo">
+        <span>Unidade</span>
+        <select value={uid} onChange={(e) => setUid(e.target.value)}>
+          <option value="">Escolha a unidade de quem escreve</option>
+          {ordenadas.map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.nome}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="sl-campo">
+        <span>Relato</span>
+        <textarea
+          rows={4}
+          placeholder="Ouvimos tiros na rua de trás da unidade às 6h20, a equipe da visita voltou"
+          value={texto}
+          maxLength={500}
+          onChange={(e) => setTexto(e.target.value)}
+        />
+      </label>
+      <div className="sl-botoes">
+        <button className="sl-btn primario" disabled={props.ocupado || !uid || !texto.trim()}>
+          {props.ocupado ? 'Agente investigando' : 'Enviar ao agente'}
+        </button>
+      </div>
+    </form>
+  )
+}
+
+/* -------------------------------------------------------------- caixa de saída */
+
+const PUBLICO: Record<string, string> = { paciente: 'Paciente', equipe: 'Equipe', coordenacao: 'Coordenação' }
+const ENVIO: Record<string, string> = { caixa_de_saida: 'na caixa de saída', enviado: 'enviado', nao_enviado: 'não enviado' }
+
+function CaixaSaida(props: { avisos: Aviso[]; porId: Map<string, PainelUnidade>; onAbrir: (a: Aviso) => void }) {
+  if (props.avisos.length === 0)
+    return (
+      <Vazio
+        titulo="Nenhum aviso ainda"
+        texto="Quando uma decisão passa a valer, os avisos para a equipe, a coordenação e os pacientes remarcados aparecem aqui, com a unidade aberta e a linha de ônibus"
+      />
+    )
+  return (
+    <>
+      <p className="sl-ajuda">Pacientes e agenda são fictícios. Nada sai em alto ou crítico antes da aprovação da gerente</p>
+      {props.avisos.map((a) => (
+        <article key={a.id} className={`sl-cartao sl-aviso ${a.publico}`} onClick={() => a.publico === 'paciente' && props.onAbrir(a)}>
+          <header>
+            <div>
+              <h3>
+                {PUBLICO[a.publico] ?? a.publico}
+                {a.paciente ? ` · ${a.paciente}` : ''}
+              </h3>
+              <p className="meta">{nomeCurto(a.unidade_nome ?? props.porId.get(a.unidade_id)?.nome ?? a.unidade_id)}</p>
+            </div>
+            <span className="meta">
+              {hora(a.criado_em)} · {ENVIO[a.envio] ?? a.envio}
+              {a.canal ? ` · ${a.canal}` : ''}
+            </span>
+          </header>
+          <p className="sl-texto">{a.texto}</p>
+          {a.publico === 'paciente' && (
+            <footer>
+              <button className="sl-link">Ver no celular do paciente</button>
+            </footer>
+          )}
+        </article>
+      ))}
+    </>
+  )
+}
+
+/* -------------------------------------------------------------- celular */
+
+function Celular({ aviso: a, onFechar }: { aviso: Aviso; onFechar: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    ref.current?.focus()
+  }, [a.id])
+  return (
+    <div className="sl-celular" ref={ref} tabIndex={-1} aria-label="Mensagem que o paciente recebe">
+      <button className="fechar" onClick={onFechar} aria-label="Fechar">
+        ×
+      </button>
+      <div className="tela">
+        <div className="cab">
+          <span>
+            {nomeCurto(a.unidade_nome ?? 'Clínica da Família')}
+            <small>{a.paciente ?? 'paciente'} · fictício</small>
+          </span>
+          <span>{hora(a.criado_em)}</span>
+        </div>
+        <div className="msgs">
+          <div className="bolha">
+            {a.texto}
+            <span className="meta">{ENVIO[a.envio] ?? a.envio}</span>
+          </div>
+          {a.unidade_destino_nome && (
+            <dl className="rota">
+              <dt>unidade aberta</dt>
+              <dd>{nomeCurto(a.unidade_destino_nome)}</dd>
+              {a.servico && (
+                <>
+                  <dt>serviço</dt>
+                  <dd>
+                    {a.servico}
+                    {a.hora ? `, era às ${a.hora}` : ''}
+                  </dd>
+                </>
+              )}
+              <dt>trajeto</dt>
+              <dd>{a.rota ? a.rota.resumo : 'a unidade aberta mais próxima em linha reta'}</dd>
+              {a.rota && (
+                <>
+                  <dt>tempo</dt>
+                  <dd>
+                    cerca de {a.rota.duracao_min} min ({ROTULO_ORIGEM[a.rota.origem] ?? a.rota.origem})
+                  </dd>
+                </>
+              )}
+            </dl>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

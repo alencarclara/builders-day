@@ -11,7 +11,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import clock, servicos
-from app.api import health, remarcacao, rotas
+from app.api import dados, health, remarcacao, rotas
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -26,10 +26,11 @@ async def ciclo_de_vida(_: FastAPI):
         parar.set()
 
 
-app = FastAPI(title="Copiloto do Programa Acesso", lifespan=ciclo_de_vida)
+app = FastAPI(title="LEPV Rio: Linha de Evidências para Proteger Vidas", lifespan=ciclo_de_vida)
 app.include_router(health.router)
 app.include_router(rotas.router)
 app.include_router(remarcacao.router)
+app.include_router(dados.router)
 
 # O front entra por último, para não esconder as rotas da API.
 _FRONTEND = Path(os.environ.get("FRONTEND_DIR", Path(__file__).resolve().parents[2] / "frontend"))
@@ -38,6 +39,6 @@ if _FRONTEND.is_dir():
 else:
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
     def inicio() -> str:
-        return (f"<p>Copiloto do Programa Acesso. Front ainda não publicado. "
+        return (f"<p>LEPV Rio. Front ainda não publicado. "
                 f"Estado do serviço em <a href='/saude'>/saude</a> "
                 f"({clock.modo()}).</p>")

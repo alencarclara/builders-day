@@ -258,7 +258,9 @@ export function Sala() {
           <span>Gerente</span>
           <input
             value={gerente}
-            list="gerentes"
+            type="text"
+            name="gerente"
+            autoComplete="off"
             placeholder="seu nome"
             title="O nome vai para o registro de cada decisão"
             onChange={(e) => {
@@ -266,10 +268,6 @@ export function Sala() {
               gravarGerente(e.target.value)
             }}
           />
-          <datalist id="gerentes">
-            <option value="Gerente da unidade" />
-            <option value="Jurado (no papel de gerente)" />
-          </datalist>
         </label>
         <button
           className="sl-btn primario"

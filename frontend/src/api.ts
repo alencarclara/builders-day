@@ -296,6 +296,39 @@ function lista<T>(v: unknown, chave: string): T[] {
   return Array.isArray(dentro) ? (dentro as T[]) : []
 }
 
+/** Formato do /painel no backend atual: uma linha por unidade, sem a lista de decisões. */
+interface PainelLinha {
+  unidade_id: string
+  nome: string
+  nivel: Nivel | null
+  decisao_vigente_id: string | null
+  aguardando_gerente: { decisao_id: string; nivel: Nivel; status: StatusDecisao } | null
+}
+
+/**
+ * Aceita os dois formatos do /painel: o do contrato (PLANO 2.5, com `decisoes`) e o atual do backend,
+ * que traz só uma linha por unidade. No segundo, busca cada decisão aberta ou vigente em /decisoes/{id}.
+ */
+async function normalizarPainel(bruto: unknown): Promise<Painel> {
+  const b = bruto as Partial<Painel> & { unidades?: unknown[]; relogio?: string }
+  if (Array.isArray(b.decisoes)) return b as Painel
+  const linhas = (b.unidades ?? []) as PainelLinha[]
+  const unidades: PainelUnidade[] = linhas.map((u) => ({
+    id: u.unidade_id,
+    nome: u.nome,
+    nivel: u.aguardando_gerente?.nivel ?? u.nivel,
+    status: u.aguardando_gerente?.status ?? (u.decisao_vigente_id ? 'vigente' : null),
+    decisao_id: u.aguardando_gerente?.decisao_id ?? u.decisao_vigente_id,
+    pendente: !!u.aguardando_gerente,
+  }))
+  const ids = [...new Set(linhas.flatMap((u) => [u.aguardando_gerente?.decisao_id, u.decisao_vigente_id]).filter((x): x is string => !!x))]
+  const decisoes = (await Promise.all(ids.map((id) => api.decisao(id).catch(() => null)))).filter((d): d is DecisaoDetalhe => !!d)
+  decisoes.sort((x, y) => Number(ehAberta(y)) - Number(ehAberta(x)) || y.criada_em.localeCompare(x.criada_em))
+  return { agora: b.agora ?? new Date().toISOString(), origem: (b.origem ?? 'ao_vivo') as Origem, unidades, decisoes, tiroteios: [] }
+}
+
+const ehAberta = (d: Decisao) => d.status === 'pendente_aprovacao' || d.status === 'revisao_manual'
+
 /** Execuções criadas pelo mock têm prefixo próprio: a trilha delas também vem do mock. */
 export const ehExecucaoMock = (id: string) => id.startsWith('mock-')
 
@@ -304,13 +337,20 @@ export const ehExecucaoMock = (id: string) => id.startsWith('mock-')
 export const api = {
   saude: () => comMock<Saude>('/saude', 'GET', '/saude', undefined, () => mock.saude()),
 
-  painel: (hora_ref?: string) =>
-    comMock<Painel>('/painel', 'GET', `/painel${hora_ref ? `?hora_ref=${encodeURIComponent(hora_ref)}` : ''}`, undefined, () =>
+  painel: async (hora_ref?: string): Promise<Painel> => {
+    const bruto = await comMock<unknown>('/painel', 'GET', `/painel${hora_ref ? `?hora_ref=${encodeURIComponent(hora_ref)}` : ''}`, undefined, () =>
       mock.painel(),
-    ),
+    )
+    return normalizarPainel(bruto)
+  },
 
-  decisao: (id: string) =>
-    comMock<DecisaoDetalhe>('/decisoes/{id}', 'GET', `/decisoes/${encodeURIComponent(id)}`, undefined, () => mock.decisao(id)),
+  decisao: async (id: string): Promise<DecisaoDetalhe> => {
+    const d = await comMock<DecisaoDetalhe & { historico?: Evento[] }>('/decisoes/{id}', 'GET', `/decisoes/${encodeURIComponent(id)}`, undefined, () =>
+      mock.decisao(id),
+    )
+    // o backend chama o registro de `historico`; o contrato, de `eventos`
+    return { ...d, eventos: d.eventos ?? d.historico ?? [] }
+  },
 
   aprovar: (id: string, gerente: string) =>
     comMock<{ decisao?: Decisao; execucao_id?: string }>('/decisoes/{id}/aprovar', 'POST', `/decisoes/${encodeURIComponent(id)}/aprovar`, { gerente }, () =>

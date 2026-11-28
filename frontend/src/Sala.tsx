@@ -330,7 +330,13 @@ export function Sala() {
                   {nomeCurto(unidadeSel.nome)} não tem decisão hoje. Mande um relato da equipe ou peça a avaliação desta unidade
                 </p>
               )}
-              {decisoes.length === 0 && <p className="sl-vazio">Nenhuma decisão hoje. Mande um relato da equipe ou peça a avaliação</p>}
+              {decisoes.length === 0 && (
+                <Vazio
+                  titulo="Nenhuma decisão hoje"
+                  texto="O agente propõe um nível quando há tiroteio perto de uma unidade ou quando a equipe manda um relato. Médio ele executa sozinho; alto e crítico esperam você aqui"
+                  acao={{ rotulo: 'Escrever um relato', fazer: () => setAba('relato') }}
+                />
+              )}
               {decisoes.map((d) => (
                 <CartaoDecisao
                   key={d.id}
@@ -351,8 +357,15 @@ export function Sala() {
 
           {aba === 'pendencias' && (
             <>
-              <p className="sl-ajuda">Quando o agente não tem certeza, ele pausa e pergunta. A mesma execução continua com a sua resposta</p>
-              {pendencias.length === 0 && <p className="sl-vazio">Nenhuma pergunta do agente agora</p>}
+              {pendencias.length === 0 ? (
+                <Vazio
+                  titulo="Nenhuma pergunta agora"
+                  texto="Quando o agente não tem certeza, por exemplo um relato que cita um lugar ambíguo, ele pausa e pergunta aqui. A mesma investigação continua com a sua resposta"
+                  acao={{ rotulo: 'Escrever um relato', fazer: () => setAba('relato') }}
+                />
+              ) : (
+                <p className="sl-ajuda">O agente pausou e espera a sua resposta para continuar</p>
+              )}
               {pendencias.map((p) => (
                 <CartaoPendencia
                   key={p.id}
@@ -385,6 +398,20 @@ export function Sala() {
           {aba === 'avisos' && <CaixaSaida avisos={avisos} porId={porId} onAbrir={setCelular} />}
         </div>
       </aside>
+    </div>
+  )
+}
+
+function Vazio(p: { titulo: string; texto: string; acao?: { rotulo: string; fazer: () => void } }) {
+  return (
+    <div className="sl-vazio-bloco">
+      <h3>{p.titulo}</h3>
+      <p>{p.texto}</p>
+      {p.acao && (
+        <button className="sl-btn" onClick={p.acao.fazer}>
+          {p.acao.rotulo}
+        </button>
+      )}
     </div>
   )
 }
@@ -733,7 +760,13 @@ const PUBLICO: Record<string, string> = { paciente: 'Paciente', equipe: 'Equipe'
 const ENVIO: Record<string, string> = { caixa_de_saida: 'na caixa de saída', enviado: 'enviado', nao_enviado: 'não enviado' }
 
 function CaixaSaida(props: { avisos: Aviso[]; porId: Map<string, PainelUnidade>; onAbrir: (a: Aviso) => void }) {
-  if (props.avisos.length === 0) return <p className="sl-vazio">Nenhum aviso ainda. Eles aparecem quando uma decisão passa a valer</p>
+  if (props.avisos.length === 0)
+    return (
+      <Vazio
+        titulo="Nenhum aviso ainda"
+        texto="Quando uma decisão passa a valer, os avisos para a equipe, a coordenação e os pacientes remarcados aparecem aqui, com a unidade aberta e a linha de ônibus"
+      />
+    )
   return (
     <>
       <p className="sl-ajuda">Pacientes e agenda são fictícios. Nada sai em alto ou crítico antes da aprovação da gerente</p>

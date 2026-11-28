@@ -843,3 +843,24 @@
   font-family: var(--display);
   font-size: 12px;
 }
+
+/* estado vazio: diz o que vai aparecer ali e como fazer aparecer */
+.sl-vazio-bloco {
+  margin-top: 24px;
+  padding: 24px;
+  border: 1px dashed color-mix(in srgb, var(--mc-tinta) 16%, transparent);
+  border-radius: 12px;
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.sl-vazio-bloco h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.sl-vazio-bloco p {
+  margin: 0 0 8px;
+  color: var(--mc-tinta-2);
+  line-height: 1.55;
+}

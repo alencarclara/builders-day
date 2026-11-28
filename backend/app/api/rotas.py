@@ -261,3 +261,58 @@ def avisos() -> list[dict[str, Any]]:
                     "unidade_destino_nome": nomes.get(a.get("unidade_destino_id")) if a.get("unidade_destino_id")
                     else None, "origem": "simulado"}
                    for a in p.listar_todos_avisos()])
+
+
+# ------------------------------------------------------------------ Validação (24/01/2025)
+ROTULO_REPLAY = "REPLAY · 24/01/2025 · relógio simulado · dado histórico"
+
+
+@router.get("/replay/placar")
+def placar_validacao() -> dict[str, Any]:
+    """Placar contra o gabarito da CNN: a regra (calculada agora) e o último backtest do agente.
+
+    Cada um roda com o próprio relógio simulado às 07:00 de 24/01/2025; o relógio do serviço
+    continua ao vivo para quem estiver testando o relato.
+    """
+    p = servicos.plataforma()
+    regra = {**placar.placar_do_dia(), "executado_em": clock.agora(), "origem": "historico"}
+    agente = p.ultimo_backtest()
+    if agente is None:  # o resultado gravado pelo time, até alguém rodar de novo no deploy
+        arquivo = placar.dados_dir() / "placar_agente_2025-01-24.json"
+        agente = json.loads(arquivo.read_text(encoding="utf-8")) if arquivo.exists() else None
+    return _local({"rotulo": ROTULO_REPLAY, "regra": regra, "agente": agente,
+                   "backtest": servicos.estado_backtest()})
+
+
+@router.post("/replay/backtest", status_code=202)
+def rodar_backtest(request: Request) -> dict[str, Any]:
+    """Roda o agente de verdade em 24/01/2025 (leva minutos). Acompanhe por GET /replay/placar."""
+    if servicos.estado_backtest()["rodando"]:
+        raise HTTPException(409, "o backtest já está rodando; acompanhe por GET /replay/placar")
+    contar_execucao(request)
+    servicos.iniciar_backtest()
+    return {"status": "rodando", "rotulo": ROTULO_REPLAY}
+
+
+# ------------------------------------------------------------------ exportação para auditoria
+COLUNAS_CSV = ["decisao_id", "criada_em", "unidade_id", "unidade_nome", "status", "nivel", "nivel_agente",
+               "nivel_regra", "regra_id", "regra_versao", "diverge_da_regra", "divergencia_da_regra",
+               "justificativa", "acoes", "ids_tiroteios", "ids_relatos", "gerente", "motivo_gerente",
+               "decidido_em", "origem_dados", "modelo", "provedor", "prompt_versao", "execucao_id"]
+
+
+@router.get("/decisoes.csv")
+def exportar_decisoes() -> StreamingResponse:
+    """Todas as decisões, uma por linha, com o que o agente propôs e o que o gerente fez."""
+    import csv
+    import io
+    p = servicos.plataforma()
+    nomes = {u.id: u.nome for u in p.listar_unidades()}
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, fieldnames=COLUNAS_CSV, extrasaction="ignore", lineterminator="\n")
+    w.writeheader()
+    for d in _local(p.todas_decisoes()):
+        w.writerow({**d, "decisao_id": d["id"], "unidade_nome": nomes.get(d["unidade_id"], ""),
+                    **{k: ";".join(map(str, d.get(k) or [])) for k in ("acoes", "ids_tiroteios", "ids_relatos")}})
+    return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv; charset=utf-8",
+                             headers={"Content-Disposition": "attachment; filename=decisoes.csv"})

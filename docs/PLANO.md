@@ -227,12 +227,16 @@ POST /pendencias/{id}/responder {gerente, resposta}       # retoma o agente
 GET  /avisos                   → caixa de saída simulada
 GET  /decisoes.csv             → exportação para auditoria
 GET  /execucoes/{id}/stream    → SSE com os passos do agente ao vivo (o "agente pensando" da demo)
-POST /replay/iniciar           {data: "2025-01-24", velocidade} → relógio simulado
-GET  /replay/placar            → acertos vs gabarito + lista de erros
+POST /replay/backtest                                     → roda o agente de verdade em 24/01/2025 (minutos, em fundo)
+GET  /replay/placar            → acertos vs gabarito + lista de erros   # regra (calculada na hora) + último backtest do agente; rótulo REPLAY
 GET  /saude                    → status das APIs externas (ao vivo / cache)
+GET  /unidades?todas=          → Clínicas da Família carregadas (sem coordenadas)
+GET  /execucoes/{id}           → status, passos, decisões e avisos de uma execução
 ```
 
 Para começar, combinar com o front um **mock JSON** com exatamente esses formatos.
+
+**Mudança às 13h30 (plataforma):** não existe `POST /replay/iniciar`. Trocar o relógio do serviço inteiro faria um jurado testando o modo ao vivo ver hora de 2025. A regra e o backtest do agente rodam cada um com o próprio relógio simulado às 07:00 de 24/01/2025; o relógio do serviço fica sempre ao vivo.
 
 ### 2.6 Validação: placar de 24/01/2025 (a demo é ao vivo; isto é a prova)
 

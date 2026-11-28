@@ -20,7 +20,10 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 @asynccontextmanager
 async def ciclo_de_vida(_: FastAPI):
     servicos.plataforma()  # banco e dados de data/ prontos antes da primeira requisição
+    parar = servicos.iniciar_agendador() if os.environ.get("AGENDADOR", "1") != "0" else None
     yield
+    if parar:
+        parar.set()
 
 
 app = FastAPI(title="Copiloto do Programa Acesso", lifespan=ciclo_de_vida)

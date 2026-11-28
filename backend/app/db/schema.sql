@@ -146,3 +146,10 @@ CREATE TABLE IF NOT EXISTS reavaliacoes (
     criada_em   TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS reavaliacoes_quando ON reavaliacoes (status, quando);
+
+-- Resultado de cada backtest do agente (página Validação), com a hora em que rodou.
+CREATE TABLE IF NOT EXISTS backtests (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    executado_em TEXT NOT NULL,
+    resultado    TEXT NOT NULL                  -- JSON devolvido por agente.backtest.rodar_agente
+);

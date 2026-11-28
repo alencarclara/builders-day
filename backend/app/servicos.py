@@ -11,6 +11,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from typing import Callable
 
+from app import clock
 from app.agente import loop
 from app.agente.modelo import Chamador
 from app.clients.fogo_cruzado import FogoCruzado
@@ -144,3 +145,83 @@ def retomar(pendencia_id: str, resposta: str, gerente: str) -> str:
 
     _em_fundo(_protegido("retomada", eid, rodar))
     return eid
+
+
+def atual() -> PlataformaSQLite | None:
+    """A plataforma, se já foi montada (o /saude não deve montar o banco)."""
+    return _plataforma
+
+
+# ---------------------------------------------------------------- agendador da reavaliação
+def rodar_reavaliacoes_vencidas() -> list[str]:
+    """Dispara a fase A para cada unidade com reavaliação vencida. Devolve os ids das execuções.
+
+    Uma execução por unidade, mesmo com várias reavaliações vencidas. Conta no limite de custo;
+    se o limite estourar, as que sobraram esperam a próxima volta.
+    """
+    from fastapi import HTTPException
+
+    from app.limites import limitador
+    p = plataforma()
+    if clock.modo() == "simulado":
+        return []
+    por_unidade: dict[str, list[int]] = {}
+    for r in p.reavaliacoes_vencidas():
+        por_unidade.setdefault(r["unidade_id"], []).append(r["id"])
+    disparadas = []
+    for unidade_id, ids in por_unidade.items():
+        try:
+            limitador.registrar("agendador")
+        except HTTPException:
+            log.warning("limite de custo atingido: %d reavaliações esperam a próxima volta", len(por_unidade))
+            break
+        p.marcar_reavaliacoes(ids, "disparada")
+        disparadas.append(iniciar_fase_a(Gatilho("reavaliacao", unidade_id,
+                                                 observacao="Reavaliação agendada: chegou a hora marcada.")))
+    return disparadas
+
+
+def iniciar_agendador(intervalo_s: float | None = None) -> threading.Event:
+    """Thread que confere as reavaliações vencidas a cada `intervalo_s`. Devolve o evento que a para."""
+    intervalo = intervalo_s or float(os.environ.get("AGENDADOR_INTERVALO_S", "30"))
+    parar = threading.Event()
+
+    def volta() -> None:
+        while not parar.wait(intervalo):
+            try:
+                rodar_reavaliacoes_vencidas()
+            except Exception:
+                log.exception("agendador: falha ao conferir reavaliações")
+
+    threading.Thread(target=volta, name="agendador", daemon=True).start()
+    log.info("agendador da reavaliação ligado (a cada %.0f s)", intervalo)
+    return parar
+
+
+# ---------------------------------------------------------------- backtest da Validação
+_backtest = {"rodando": False, "iniciado_em": None, "erro": ""}
+
+
+def estado_backtest() -> dict:
+    return dict(_backtest)
+
+
+def iniciar_backtest() -> bool:
+    """Roda o agente de verdade em 24/01/2025 (minutos) e grava o resultado. False se já está rodando."""
+    from app.agente import backtest
+    with _trava:
+        if _backtest["rodando"]:
+            return False
+        _backtest.update(rodando=True, iniciado_em=clock.agora().isoformat(), erro="")
+
+    def rodar() -> None:
+        try:
+            plataforma().salvar_backtest(backtest.rodar_agente(chamar=_chamar))
+        except Exception as e:
+            log.exception("backtest falhou")
+            _backtest["erro"] = f"{type(e).__name__}: {e}"[:300]
+        finally:
+            _backtest["rodando"] = False
+
+    _em_fundo(rodar)
+    return True

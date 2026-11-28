@@ -18,7 +18,7 @@ Atualizado às 11h de 28/11.
 | Deploy | **Railway** |
 | Desenvolvimento | **Em Docker.** Um `Dockerfile` único serve para desenvolver e para o Railway, que constrói a mesma imagem (seção 2.1) |
 | Avisos | **Envio real por e-mail e SMS**, além da caixa de saída na tela. E-mail pelo Resend com o domínio **lepv.org**; SMS pelo Twilio (seção 2.7) |
-| Frente da Milena | **Agente (fluxo agêntico)**. A plataforma (backend) fica com outra pessoa (seção 3) |
+| Divisão | Plataforma (backend): **Clara**. Agente: **Milena**. Front e Railway: **Marcell** (seção 3) |
 
 Consequências da Trilha Aberta (seção 1.2): precisamos de **um usuário com nome**, de como ele resolve hoje e de quanto isso custa. Na demo, **um jurado assume o papel do gerente e dá uma tarefa ao agente**.
 
@@ -55,8 +55,9 @@ Onde não houve resposta explícita na entrevista, vale a recomendação. Quem d
 ### 0.3 Pendências do time (só vocês resolvem)
 
 - [ ] **Gerente real com nome** e como decide hoje, até 13h. Sustenta os 30 pontos de Impacto
-- [x] Front e dados: com uma terceira pessoa. Backend dividido em plataforma e agente (seção 3)
-- [ ] **Railway:** projeto criado, ligado ao repo, com as variáveis e o volume
+- [x] Front com o Marcell; backend dividido entre Clara (plataforma) e Milena (agente) (seção 3)
+- [ ] **Quem faz os dados** (CNES, gabarito, pacientes fictícios)
+- [ ] **Railway (Marcell):** projeto criado, ligado ao repo, com as variáveis e o volume
 - [x] **Permissão de escrita** no repo para quem faz o backend (push funcionou às 11h55)
 - [ ] Contas e chaves: **Google Cloud** (rotas), **Resend** (DNS do lepv.org), **Twilio** (com ou sem crédito)
 - [ ] **Repo público** antes das 17h30
@@ -266,9 +267,11 @@ Para começar, combinar com o front um **mock JSON** com exatamente esses format
 
 | Frente | Dono | Pastas |
 |---|---|---|
-| **Plataforma (backend)** | pessoa 1 | `backend/app/api/`, `clientes/`, `db/`, `relogio.py`, `Dockerfile`, `docker-compose.yml`, Railway |
+| **Plataforma (backend)** | Clara | `backend/app/api/`, `clientes/`, `db/`, `relogio.py`, `Dockerfile`, `docker-compose.yml`. Plano detalhado em [PLATAFORMA.md](PLATAFORMA.md) |
 | **Agente (fluxo agêntico)** | Milena | `backend/app/agente/`, `ferramentas/`, `regra/` e os testes dessas pastas |
-| Front e dados (CNES, gabarito, dados fictícios) | pessoa 3 | `frontend/`, `scripts/`, `data/` |
+| Front | Marcell | `frontend/` |
+| Railway (projeto, variáveis, volume) | Marcell | painel do Railway |
+| Dados (CNES, gabarito, dados fictícios) | a definir | `scripts/`, `data/` |
 | Usuário real, pitch, README, vídeo, contas (Google, Resend, Twilio) | a definir | `README.md` |
 
 ### 3.1 Plataforma: o que entrega

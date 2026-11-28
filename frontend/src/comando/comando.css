@@ -1665,3 +1665,39 @@
   color: #8e1b2c;
   font-weight: 600;
 }
+
+/* seção "o problema": o título da seção manda; os itens vêm um degrau abaixo; foto menor */
+.dc-problema {
+  grid-template-columns: 1.3fr 1fr;
+  gap: 56px;
+}
+.dc-problema-dados {
+  max-width: 620px;
+  gap: 28px;
+}
+.dc-problema-dados > .mc-selo {
+  font-family: var(--impacto);
+  font-stretch: 75%;
+  font-weight: 800;
+  font-size: clamp(40px, 4.2vw, 64px);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: var(--mc-tinta);
+}
+.dc-problema-dados h2 {
+  font-size: clamp(22px, 2vw, 30px);
+  line-height: 1.08;
+}
+.dc-problema-dados p {
+  font-size: clamp(15px, 1.05vw, 17px);
+}
+.dc-problema .dc-carrossel {
+  height: min(48vh, 440px);
+  align-self: center;
+}
+@media (max-width: 720px) {
+  .dc-problema .dc-carrossel {
+    height: 38vh;
+  }
+}

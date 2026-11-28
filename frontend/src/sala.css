@@ -1469,6 +1469,14 @@ body:has(.sl) {
   border-left: 3px solid var(--mc-acento);
 }
 
+/* celular: o botão de encolher o mapa desce para baixo dos cartões de números, sem cobrir nenhum */
+@media (max-width: 480px) {
+  .sl-encolher {
+    top: 100px;
+    right: 12px;
+  }
+}
+
 /* -------------------------------------------------------------- card de decisão compacto
    Cabeçalho numa linha (nível, estado, efeito, clínica e hora), porquê em até 2 linhas,
    o que foi feito em etiquetas, remarcações uma por linha e o rodapé com ações e links. */

@@ -67,6 +67,9 @@ def _por_extenso(iso: str) -> str:
 
 class FerramentasL(FerramentasB):
     exige_vigente = False
+    sem_destino = ("Nenhuma unidade cabe na regra de encaminhamento para este paciente: não ofereça outra "
+                   "unidade. Ofereça um horário na própria unidade (horarios_livres e marcar_horario); sem "
+                   "horário livre, use passar_para_equipe.")
 
     def __init__(self, plataforma: Plataforma, execucao_id: str, decisao: dict[str, Any], atendimento_id: str,
                  estado: dict[str, Any] | None = None):
@@ -135,10 +138,12 @@ class FerramentasL(FerramentasB):
         if destino is None:
             raise ErroFerramenta(f"Unidade '{unidade_destino_id}' não existe. Use um id de outras_unidades.")
         a = self._atendimento(self.atendimento_id)
-        motivo = self._aberta(destino, a.servico)
+        motivo = self._motivo_destino(a, destino)
         if motivo:
             raise ErroFerramenta(f"{nome_para_paciente(destino)} não pode receber este paciente: {motivo}. "
-                                 "Consulte outras_unidades e ofereça outra.")
+                                 "Consulte outras_unidades e ofereça outra; se nenhuma servir, ofereça um "
+                                 "horário na própria unidade (horarios_livres e marcar_horario) ou use "
+                                 "passar_para_equipe.")
         nome = nome_para_paciente(destino)
         self.resultado, self.detalhe = "encaminhado", {"unidade_destino_id": destino.id, "unidade": nome}
         self._aviso(f"Como combinado por telefone, seu atendimento de hoje ({a.servico}) será em {nome}. "

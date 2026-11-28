@@ -18,6 +18,7 @@ import csv
 import io
 import logging
 import os
+import sys
 import threading
 import zipfile
 from collections import defaultdict
@@ -69,6 +70,9 @@ class Opcao:
     caminhada_destino_m: int
     paradas: int
     intervalo_min: float | None
+    trip_id: str = ""
+    seq_embarque: int = 0
+    seq_desembarque: int = 0
 
     @property
     def duracao_min(self) -> float:
@@ -113,12 +117,26 @@ class Gtfs:
                     self.freq[r[c["trip_id"]]].append(
                         (_segundos(r[c["start_time"]]), _segundos(r[c["end_time"]]),
                          int(r[c["headway_secs"]])))
-            # parada -> [(trip_id, sequência)]
+            # parada -> [(trip_id, sequência)] e viagem -> (sequências, paradas), em ordem
             self.por_parada: dict[str, list[tuple[str, int]]] = defaultdict(list)
+            por_viagem: dict[str, list[tuple[int, str]]] = defaultdict(list)
             it = _linhas(z, "stop_times.txt"); c = next(it)
             it_trip, it_stop, it_seq = c["trip_id"], c["stop_id"], c["stop_sequence"]
             for r in it:
-                self.por_parada[r[it_stop]].append((r[it_trip], int(r[it_seq])))
+                trip, stop, seq = sys.intern(r[it_trip]), sys.intern(r[it_stop]), int(r[it_seq])
+                self.por_parada[stop].append((trip, seq))
+                por_viagem[trip].append((seq, stop))
+            self.por_viagem: dict[str, tuple[tuple[int, ...], tuple[str, ...]]] = {}
+            for trip, itens in por_viagem.items():
+                itens.sort()
+                self.por_viagem[trip] = (tuple(s for s, _ in itens), tuple(p for _, p in itens))
+            del por_viagem
+
+    def paradas_da_viagem(self, trip_id: str, seq_ini: int, seq_fim: int) -> list[Parada]:
+        """Paradas da viagem do embarque ao desembarque, inclusive, na ordem."""
+        seqs, stops = self.por_viagem.get(trip_id, ((), ()))
+        return [self.paradas[p] for s, p in zip(seqs, stops)
+                if seq_ini <= s <= seq_fim and p in self.paradas]
 
     def perto(self, lat: float, lon: float, raio_m: float) -> list[tuple[Parada, float]]:
         # pré-filtro barato por caixa (~1 grau = 111 km) antes da distância exata
@@ -163,7 +181,7 @@ class Gtfs:
                         continue
                     curta, longa = self.linhas.get(v[0], (v[0], ""))
                     op = Opcao(curta, longa, pe, pd, round(de), round(dd), n,
-                               self.intervalo_min(trip_id, local))
+                               self.intervalo_min(trip_id, local), trip_id, seq_e, seq_d)
                     velho = melhor.get(curta)
                     if velho is None or op.duracao_min < velho.duracao_min:
                         melhor[curta] = op
@@ -197,8 +215,17 @@ def rota(origem: tuple[float, float], destino: tuple[float, float],
     ops = g.opcoes(origem, destino, local)
     if not ops:
         return None
-    o = ops[0]
+    opcoes = [_como_dict(o, g) for o in ops]
+    return {**opcoes[0],
+            "alternativas": [{"linha": a.linha, "duracao_min": a.duracao_min} for a in ops[1:]],
+            # todas as linhas, da mais rápida para a mais lenta, com as paradas da viagem
+            # (a regra de encaminhamento testa uma por uma)
+            "opcoes": opcoes}
+
+
+def _como_dict(o: Opcao, g: Gtfs) -> dict[str, Any]:
     espera = f", ônibus a cada {o.intervalo_min:g} min" if o.intervalo_min else ""
+    paradas = g.paradas_da_viagem(o.trip_id, o.seq_embarque, o.seq_desembarque) if o.trip_id else []
     return {
         "duracao_min": o.duracao_min,
         "resumo": (f"Linha {o.linha} ({o.nome}): embarque em {o.embarque.nome} "
@@ -213,5 +240,6 @@ def rota(origem: tuple[float, float], destino: tuple[float, float],
         "caminhada_m": o.caminhada_origem_m + o.caminhada_destino_m,
         "paradas": o.paradas,
         "intervalo_min": o.intervalo_min,
-        "alternativas": [{"linha": a.linha, "duracao_min": a.duracao_min} for a in ops[1:]],
+        "pontos": [[p.lat, p.lon] for p in paradas] or [[o.embarque.lat, o.embarque.lon],
+                                                         [o.desembarque.lat, o.desembarque.lon]],
     }

@@ -1,17 +1,29 @@
 """Aplicação FastAPI: rotas da API e o front servido como arquivos estáticos."""
 from __future__ import annotations
 
+import logging
 import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import clock
+from app import clock, servicos
 from app.api import health, rotas
 
-app = FastAPI(title="Copiloto do Programa Acesso")
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+
+
+
+@asynccontextmanager
+async def ciclo_de_vida(_: FastAPI):
+    servicos.plataforma()  # banco e dados de data/ prontos antes da primeira requisição
+    yield
+
+
+app = FastAPI(title="Copiloto do Programa Acesso", lifespan=ciclo_de_vida)
 app.include_router(health.router)
 app.include_router(rotas.router)
 

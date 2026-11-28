@@ -216,6 +216,8 @@ Cada clique em "Simular" abre uma simulação isolada (`backend/app/simulacoes.p
 | `POST /simulacoes/{id}/decisoes/{decisao_id}/aprovar\|mudar\|descartar` | O gerente da simulação decide; aprovar e mudar disparam a fase B |
 | `POST /simulacoes/{id}/pendencias/{pendencia_id}/responder` | Resposta a uma pergunta do agente |
 
+A aba Validação mostra a Sala da gerente real sobre a simulação: com uma simulação aberta, o front manda `?sim=<id>` em toda chamada (`frontend/src/lib/api.ts`), um middleware (`backend/app/main.py`) põe o banco e o relógio dela no contexto da requisição (`backend/app/contexto.py`), e `servicos.plataforma()` e `clock.agora()` passam a responder por ela, inclusive no trabalho em fundo que a requisição dispara. Sem `?sim=`, tudo é ao vivo; simulação inexistente responde 410.
+
 O link do paciente (`/r/{token}`) encontra a simulação pelo token. Limites: 12 simulações abertas, duas horas de vida cada. A tela rotula tudo: relógio simulado, tiroteios como dado histórico, pacientes fictícios. Medido em 28/11: fase A em 64 s, fase B em menos de 50 s, resposta do paciente em 6 s.
 
 Não feito: avançar o relógio para a reavaliação das 09:00; envio de e-mail dentro da simulação.

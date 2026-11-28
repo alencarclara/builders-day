@@ -13,6 +13,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Literal
 from zoneinfo import ZoneInfo
 
+from app import contexto
+
 FUSO_LOCAL = ZoneInfo("America/Sao_Paulo")
 Modo = Literal["ao_vivo", "simulado"]
 
@@ -29,7 +31,10 @@ _simulacao: _Simulacao | None = None
 
 
 def agora() -> datetime:
-    """Instante atual em UTC: real ou simulado."""
+    """Instante atual em UTC: real, simulado, ou o da simulação isolada da requisição."""
+    da_requisicao = contexto.agora.get()
+    if da_requisicao is not None:
+        return da_requisicao
     with _trava:
         sim = _simulacao
     if sim is None:
@@ -39,6 +44,8 @@ def agora() -> datetime:
 
 
 def modo() -> Modo:
+    if contexto.agora.get() is not None:
+        return "simulado"
     with _trava:
         return "ao_vivo" if _simulacao is None else "simulado"
 

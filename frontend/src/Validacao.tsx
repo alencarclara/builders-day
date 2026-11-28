@@ -2,14 +2,69 @@ import { Fragment, useCallback, useEffect, useState } from 'react'
 import { api, type LinhaReplay, type Nivel, type PlacarLado, type PlacarReplay } from './api'
 import { useTema } from './comando/tema'
 import { hora, ir, NIVEL_ROTULO, nomeCurto } from './util'
-import { Simulacao } from './Simulacao'
+import { usarSimulacao } from './lib/api'
+import { Sala } from './Sala'
+import { InicioDaSimulacao, retomarSimulacao, type SimulacaoAberta } from './Simulacao'
 import './sala.css'
 
 /**
  * Validação: o que a regra-guarda e o agente teriam decidido às 07:00 de 24/01/2025, contra o que
  * as unidades fizeram de fato (gabarito da CNN). Contrato: GET /replay/placar e POST /replay/backtest.
  */
+const CHAVE_SIM = 'lepv-simulacao'
+function guardarSim(id: string) {
+  try {
+    if (id) sessionStorage.setItem(CHAVE_SIM, id)
+    else sessionStorage.removeItem(CHAVE_SIM)
+  } catch {
+    /* sem armazenamento: a simulação só não sobrevive ao recarregar */
+  }
+}
+
+/** Com uma simulação aberta, a aba é a Sala da gerente real sobre ela; sem simulação, a entrada e o placar. */
 export function Validacao() {
+  const [sim, setSim] = useState<SimulacaoAberta | null>(null)
+  useEffect(() => {
+    // recarregar a página não perde a simulação em andamento
+    let guardada = ''
+    try {
+      guardada = sessionStorage.getItem(CHAVE_SIM) ?? ''
+    } catch {
+      /* sem armazenamento */
+    }
+    if (guardada)
+      retomarSimulacao(guardada)
+        .then(setSim)
+        .catch(() => guardarSim(''))
+  }, [])
+  // ao sair da aba, as chamadas voltam a ser ao vivo
+  useEffect(() => () => usarSimulacao(''), [])
+  const abrir = (s: SimulacaoAberta) => {
+    guardarSim(s.id)
+    setSim(s)
+  }
+  if (sim) {
+    usarSimulacao(sim.id) // antes de a Sala montar: a primeira chamada dela já vai para a simulação
+    return (
+      <Sala
+        key={sim.id}
+        simulacao={{
+          unidadeId: sim.unidadeId,
+          execucaoId: sim.execucaoId,
+          aoSair: () => {
+            usarSimulacao('')
+            guardarSim('')
+            setSim(null)
+          },
+        }}
+      />
+    )
+  }
+  usarSimulacao('')
+  return <Placar abrir={abrir} />
+}
+
+function Placar({ abrir }: { abrir: (s: SimulacaoAberta) => void }) {
   const { tema, alternar } = useTema()
   const [placar, setPlacar] = useState<PlacarReplay | null>(null)
   const [erro, setErro] = useState<string | null>(null)
@@ -76,7 +131,7 @@ export function Validacao() {
       </header>
 
       <main className="vl-corpo">
-        <Simulacao />
+        <InicioDaSimulacao aoAbrir={abrir} />
         <section className="vl-abre">
           <span className="meta">{placar?.rotulo ?? 'REPLAY · 24/01/2025 · relógio simulado · dado histórico'}</span>
           <h1>O que teria sido decidido às 07:00 de 24/01/2025, contra o que as unidades fizeram</h1>

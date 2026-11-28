@@ -4,6 +4,7 @@ As rotas pegam tudo daqui. Os testes trocam as peças com `configurar(...)`.
 """
 from __future__ import annotations
 
+import contextvars
 import csv
 import logging
 import os
@@ -11,7 +12,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from typing import Callable
 
-from app import clock
+from app import clock, contexto
 from app.agente import loop
 from app.agente.modelo import Chamador
 from app.clients import transito
@@ -67,6 +68,9 @@ def _geocodificador():
 
 def plataforma() -> PlataformaSQLite:
     global _plataforma, _tipos
+    da_requisicao = contexto.plataforma.get()  # requisição de uma simulação isolada (?sim=)
+    if da_requisicao is not None:
+        return da_requisicao
     with _trava:
         if _plataforma is None:
             _plataforma = PlataformaSQLite(os.environ.get("DATABASE_PATH", "/data/copiloto.db"),
@@ -101,10 +105,12 @@ def chamador_do_teste() -> Chamador | None:
 
 
 def _em_fundo(tarefa: Callable[[], None]) -> None:
+    # o trabalho em fundo herda o contexto da requisição: numa simulação, segue no banco dela
+    ctx = contextvars.copy_context()
     if _fundo is not None:
-        _fundo(tarefa)
+        _fundo(lambda: ctx.run(tarefa))
     else:
-        _executor.submit(tarefa)
+        _executor.submit(ctx.run, tarefa)
 
 
 def _protegido(nome: str, execucao_id: str, tarefa: Callable[[], None]) -> Callable[[], None]:

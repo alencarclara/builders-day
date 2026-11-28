@@ -9,6 +9,7 @@ depois das 06:40. A tela diz que é simulação, com relógio simulado e pacient
 """
 from __future__ import annotations
 
+import contextvars
 import csv
 import logging
 import secrets
@@ -19,6 +20,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta, timezone
 from typing import Any, Callable
 
+from app import contexto
 from app.agente import loop
 from app.agente.modelo import Chamador
 from app.contratos import Atendimento, Gatilho, Tiroteio, Unidade
@@ -87,14 +89,18 @@ def _agenda() -> list[Atendimento]:
 
 
 def _em_fundo(tarefa: Callable[[], None]) -> None:
+    ctx = contextvars.copy_context()  # o contexto da simulação não vaza para a thread nem para quem chamou
     if _fundo is not None:
-        _fundo(tarefa)
+        _fundo(lambda: ctx.run(tarefa))
     else:
-        _executor.submit(tarefa)
+        _executor.submit(ctx.run, tarefa)
 
 
 def _protegido(s: Simulacao, nome: str, execucao_id: str, tarefa: Callable[[], None]) -> Callable[[], None]:
     def rodar() -> None:
+        # o relógio e o banco da simulação valem também para o que o agente chama por dentro
+        contexto.plataforma.set(s.p)
+        contexto.agora.set(s.agora)
         try:
             tarefa()
         except Exception as e:

@@ -6,11 +6,11 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import clock, servicos
+from app import clock, contexto, servicos, simulacoes
 from app.api import dados, health, ligacao, ligacao_agendada, remarcacao, rotas, simulacao
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -31,6 +31,25 @@ async def ciclo_de_vida(_: FastAPI):
 
 
 app = FastAPI(title="LEPV Rio: Linha de Evidências para Proteger Vidas", lifespan=ciclo_de_vida)
+
+
+@app.middleware("http")
+async def simulacao_da_requisicao(request: Request, call_next):
+    """`?sim=<id>`: a requisição inteira passa a valer sobre o banco e o relógio daquela simulação."""
+    sim_id = request.query_params.get("sim")
+    if not sim_id:
+        return await call_next(request)
+    s = simulacoes.obter(sim_id)
+    if s is None:
+        return JSONResponse({"detail": "simulação não encontrada ou expirada; comece outra"}, status_code=410)
+    p, a = contexto.plataforma.set(s.p), contexto.agora.set(s.agora)
+    try:
+        return await call_next(request)
+    finally:
+        contexto.plataforma.reset(p)
+        contexto.agora.reset(a)
+
+
 app.include_router(health.router)
 app.include_router(rotas.router)
 app.include_router(remarcacao.router)

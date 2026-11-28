@@ -2,7 +2,7 @@
 
 **Deploy:** https://www.lepv.online
 
-▶ **Vídeo de demonstração:** 
+▶ **Vídeo de demonstração:** [assistir (60 s)](docs/video-demo.mp4)
 
 **Time:** LEPV · **Trilha:** Aberta · **Integrantes:** Clara Alencar, Fellipe Vieira, Marcell Parra e Milena Gallotte
 
@@ -28,6 +28,9 @@ FastAPI, SQLite, React, Docker, Railway. Detalhes em [`docs/`](docs/).
 1. Abra https://www.lepv.online. A primeira página apresenta o problema e a solução; o produto fica em **Sala do gerente**.
 2. Escolha uma clínica em "Gerente de" e envie o relato: "Ouvimos tiros na rua de trás agora."
 3. Veja a trilha na aba "Agente" e aprove a proposta em "Decisões"; os avisos e o link do paciente aparecem em seguida.
+4. O agente leva de 1 a 2 minutos para investigar; os passos aparecem ao vivo na aba "Agente".
+
+**Sem tiroteio agora?** Abra **Validação** e clique em **Simular**: o sistema volta à manhã de 24/01/2025, com os tiroteios reais do Fogo Cruzado daquele dia e relógio simulado, e você faz o papel do gerente na Sala. O agente roda de verdade; a tela avisa que é simulação.
 
 ## O que veio pronto
 Só bibliotecas, serviços e dados públicos de terceiros (Fogo Cruzado, CNES, GTFS da SMTR, OpenStreetMap); código, prompts e dados tratados são do evento. Pacientes e agenda são fictícios. Lista completa: [`docs/TERCEIROS.md`](docs/TERCEIROS.md).

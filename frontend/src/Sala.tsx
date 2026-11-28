@@ -963,6 +963,20 @@ function escolhaLegivel(o: Oferta): string {
   return o.escolha
 }
 
+const RESULTADO_OFERTA: Record<string, string> = {
+  remarcado: 'remarcado',
+  encaminhado: 'encaminhado a outra clínica',
+  equipe: 'com a equipe da unidade',
+  nova_oferta: 'nova oferta enviada',
+}
+
+/** O backend devolve o resultado como objeto ({tipo, ...}); versões antigas, como texto. */
+function resultadoLegivel(r: unknown): string {
+  if (!r) return ''
+  const tipo = typeof r === 'string' ? r : (r as { tipo?: string }).tipo
+  return tipo ? ` · ${RESULTADO_OFERTA[tipo] ?? tipo}` : ''
+}
+
 /** As remarcações que o agente ofereceu por link: estado, escolha do paciente e o link da página dele. */
 function Remarcacoes({ ofertas }: { ofertas: Oferta[] }) {
   const esperando = ofertas.filter((o) => o.status === 'aberta').length
@@ -977,7 +991,7 @@ function Remarcacoes({ ofertas }: { ofertas: Oferta[] }) {
             <span className="quem">
               <b>{o.paciente}</b> · {o.servico} ·{' '}
               {o.escolha ? escolhaLegivel(o) : `${o.horarios.length} horário${o.horarios.length === 1 ? '' : 's'}`}
-              {o.resultado ? ` · ${o.resultado}` : ''}
+              {resultadoLegivel(o.resultado)}
             </span>
             <span className={`estado ${o.status}`}>{ESTADO_OFERTA[o.status] ?? o.status}</span>
             {o.status === 'aberta' ? (

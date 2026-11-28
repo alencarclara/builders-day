@@ -55,7 +55,7 @@ def main() -> None:
         clinicas = [u for u in csv.DictReader(f) if u["tipo"] == TIPO_CLINICA]
     linhas = gerar(clinicas)
     with open(DADOS / "agenda.csv", "w", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=COLUNAS)
+        w = csv.DictWriter(f, fieldnames=COLUNAS, lineterminator="\n")
         w.writeheader()
         w.writerows(linhas)
     print(f"agenda.csv: {len(linhas)} atendimentos fictícios em {len(clinicas)} clínicas")

@@ -18,7 +18,7 @@ Atualizado às 11h de 28/11.
 | Deploy | **Railway** |
 | Desenvolvimento | **Em Docker.** Um `Dockerfile` único serve para desenvolver e para o Railway, que constrói a mesma imagem (seção 2.1) |
 | Avisos | **Envio real por e-mail e SMS**, além da caixa de saída na tela. E-mail pelo Resend com o domínio **lepv.org**; SMS pelo Twilio (seção 2.7) |
-| Minha frente | Backend e fluxo agêntico |
+| Frente da Milena | **Agente (fluxo agêntico)**. A plataforma (backend) fica com outra pessoa (seção 3) |
 
 Consequências da Trilha Aberta (seção 1.2): precisamos de **um usuário com nome**, de como ele resolve hoje e de quanto isso custa. Na demo, **um jurado assume o papel do gerente e dá uma tarefa ao agente**.
 
@@ -55,7 +55,7 @@ Onde não houve resposta explícita na entrevista, vale a recomendação. Quem d
 ### 0.3 Pendências do time (só vocês resolvem)
 
 - [ ] **Gerente real com nome** e como decide hoje, até 13h. Sustenta os 30 pontos de Impacto
-- [ ] Quem faz o **front** e quem faz os **dados** (CNES, gabarito)
+- [x] Front e dados: com uma terceira pessoa. Backend dividido em plataforma e agente (seção 3)
 - [ ] **Railway:** projeto criado, ligado ao repo, com as variáveis e o volume
 - [x] **Permissão de escrita** no repo para quem faz o backend (push funcionou às 11h55)
 - [ ] Contas e chaves: **Google Cloud** (rotas), **Resend** (DNS do lepv.org), **Twilio** (com ou sem crédito)
@@ -261,15 +261,41 @@ Para começar, combinar com o front um **mock JSON** com exatamente esses format
 
 ---
 
-## 3. O que cada pessoa faz (proposta)
+## 3. Quem faz o quê
 
-| Frente | Dono | Entrega |
+| Frente | Dono | Pastas |
 |---|---|---|
-| Backend + agente + regra + replay | **eu** | API da seção 2.5 no ar |
-| Dados (CNES, Fogo Cruzado, GTFS, gabarito) | ? | `data/*.csv/json` + script |
-| Tela do gerente + aviso ao paciente | ? | front consumindo a API |
-| Usuário real, pitch, README, vídeo | ? | nome do gerente + citação + roteiro de 6 min |
-| Contas do Resend (DNS do lepv.org) e do Twilio | ? | chaves nas variáveis do Railway até 14h |
+| **Plataforma (backend)** | pessoa 1 | `backend/app/api/`, `clientes/`, `db/`, `relogio.py`, `Dockerfile`, `docker-compose.yml`, Railway |
+| **Agente (fluxo agêntico)** | Milena | `backend/app/agente/`, `ferramentas/`, `regra/` e os testes dessas pastas |
+| Front e dados (CNES, gabarito, dados fictícios) | pessoa 3 | `frontend/`, `scripts/`, `data/` |
+| Usuário real, pitch, README, vídeo, contas (Google, Resend, Twilio) | a definir | `README.md` |
+
+### 3.1 Plataforma: o que entrega
+
+- Docker, deploy no Railway com volume, `/saude`.
+- Banco: esquema e funções de acesso (unidades, tiroteios, relatos, agenda, execuções, passos, decisões, pendências, avisos).
+- Clientes dos serviços externos, cada um com tempo limite, nova tentativa, cache e reserva: Fogo Cruzado, Google Maps, Resend, Twilio.
+- Relógio único (real no ao vivo, simulado na Validação).
+- Todas as rotas da seção 2.5: relatos, painel, decisões (aprovar, mudar, descartar), pendências, avisos, exportação CSV, transmissão dos passos ao vivo.
+- Limites de custo por hora e por IP; envio real de e-mail e SMS depois da aprovação.
+
+### 3.2 Agente: o que entrega
+
+- Regra-guarda como função pura, `regra.yaml` e testes contra o gabarito.
+- Loop do agente sobre a API do Claude, prompts das fases A e B.
+- Definição de cada ferramenta (nome, descrição, esquema) e os **freios** dentro delas.
+- `conferir_resultado`, `pedir_humano` e a retomada da execução.
+- Backtest de 24/01/2025 e o cálculo do placar.
+
+### 3.3 A costura entre as duas frentes
+
+Combinar nos primeiros 20 minutos e escrever num único arquivo, `backend/app/contratos.py`, que as duas pessoas editam juntas e depois só mudam avisando:
+
+1. **Esquema do banco:** tabelas e campos.
+2. **O que a plataforma oferece ao agente:** funções que as ferramentas chamam, por exemplo `clientes.fogo_cruzado.buscar(lat, lon, raio_m, desde, ate)`, `db.salvar_passo(...)`, `db.salvar_decisao(...)`, `relogio.agora()`.
+3. **O que o agente oferece à plataforma:** duas entradas, `agente.executar(gatilho) -> execucao_id` e `agente.retomar(pendencia_id, resposta)`, mais `regra.avaliar(...)` e `backtest.rodar()`.
+
+Com isso, cada frente trabalha sem esperar a outra: o agente roda contra dados de teste em memória até os clientes reais ficarem prontos, e a plataforma devolve respostas de mentira nas rotas até o agente existir. A primeira junção das duas é o protótipo das 13h.
 
 ---
 

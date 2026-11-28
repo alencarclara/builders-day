@@ -248,7 +248,7 @@ export function Manifesto() {
           onSelecionar={() => {}}
           camera={camera}
         />
-        <div className={`dc-cidade${ativo <= 1 ? ' on' : ''}`} aria-hidden>
+        <div className={`dc-cidade${ativo === 0 ? ' on' : ''}`} aria-hidden>
           Rio de Janeiro
         </div>
         <div className="dc-hora" aria-hidden>

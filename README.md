@@ -2,7 +2,7 @@
 
 **Deploy:** https://www.lepv.online
 
-**Time:** LEPV · **Trilha:** Aberta · **Integrantes:** Milena Gallotte, Clara Alencar, Marcell Parra e Fellipe Vieira
+**Time:** LEPV · **Trilha:** Aberta · **Integrantes:** Clara Alencar, Fellipe Vieira, Marcell Parra e Milena Gallotte
 
 ## Problema
 **Quem:** o gerente de Clínica da Família em território com tiroteio. Ouvimos duas pessoas que viveram isso:

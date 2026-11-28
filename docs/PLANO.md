@@ -61,7 +61,7 @@ Onde não houve resposta explícita na entrevista, vale a recomendação. Quem d
 - [x] **Permissão de escrita** no repo para quem faz o backend (push funcionou às 11h55)
 - [ ] Contas e chaves: **Google Cloud** (rotas), **Resend** (DNS do lepv.org), **Twilio** (com ou sem crédito)
 - [ ] **Repo público** antes das 17h30
-- [x] Conferir se "adiou a abertura = alto" e "suspendeu visitas = médio" batem com o uso da SMS: batem. A matéria da CNN usa as palavras das definições de alto e médio do protocolo (PDF, p. 2); ver `data/gabarito.csv`
+- [x] Conferir se "adiou a abertura = alto" e "suspendeu visitas = médio" batem com o uso da SMS: batem. A matéria da CNN usa as palavras das definições de alto e médio do protocolo (PDF, p. 2); ver `data/gabarito_2025-01-24.csv`
 
 ---
 

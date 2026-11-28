@@ -19,6 +19,14 @@ def main() -> None:
     did = decisao_vigente(p, "cf-a", nivel)
     eid = loop.executar_fase_b(did, p)
     ex = p.execucoes[eid]
+    respondidas: set[str] = set()
+    while ex["status"] == "aguardando_humano":  # faz o papel do gerente
+        pend = next(x for x in p.pendencias.values() if x["id"] not in respondidas)
+        respondidas.add(pend["id"])
+        resposta = "Esse paciente não consegue se deslocar. Remarque para amanhã cedo."
+        print(f"\n?? pergunta ao gerente: {pend['pergunta']}\n   motivo: {pend['motivo']}\n   resposta: {resposta}\n")
+        loop.retomar(pend["id"], resposta, p)
+        ex = p.execucoes[eid]
     print(f"== fase B, nível {nivel}, execução {eid}: {ex['status']} ==")
     for s in p.passos:
         marca = "ERRO" if s["erro"] else "ok"

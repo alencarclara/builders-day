@@ -25,7 +25,7 @@ from app.regra import guarda
 log = logging.getLogger("ligacao")
 
 PROMPT = (Path(__file__).parent / "prompts" / "ligacao.md").read_text(encoding="utf-8")
-PROMPT_VERSAO = "ligacao-v1"
+PROMPT_VERSAO = "ligacao-v2"
 TAREFA = "ligacao"
 MAX_RODADAS_POR_TURNO = 6   # chamadas ao modelo para produzir uma fala
 MAX_TURNOS = 16             # falas do paciente numa ligação

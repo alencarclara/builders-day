@@ -45,3 +45,8 @@ Quando a unidade fecha (alto ou crítico, com a decisão valendo), o agente liga
 ## Remarcação pelo paciente
 
 Quando uma unidade fecha, o agente oferece remarcação a quem ficou sem atendimento: grava na caixa de saída um aviso com um link de uso único (`/r/<código>`). Na página, o paciente escolhe um dos próximos horários livres, pede outra clínica próxima ou diz que não consegue. A escolha volta ao agente, que grava a nova data, encaminha o paciente ou aciona a equipe. Pacientes e agenda são fictícios. Próximos passos: agenda real da unidade, envio por SMS e e-mail, lembretes. Detalhes em `docs/REMARCACAO.md`.
+
+**Encaminhamento a outra unidade.** A rota de ônibus é descartada quando algum ponto dela passa a até 500 m de tiroteio das últimas 3 horas, e gestantes (pré-natal) e pacientes de prioridade alta têm limite de tempo de viagem e de caminhada; sem rota que sirva, o paciente fica com a remarcação na própria unidade. Os números são proposta do time, em `backend/app/regra/regra.yaml`. Próximos passos:
+- rota que contorna a área do tiroteio em vez de só descartar a linha;
+- viagens com baldeação (hoje só linhas diretas);
+- condição do paciente informada pelo gerente ou vinda do prontuário, no lugar da inferência pela agenda.

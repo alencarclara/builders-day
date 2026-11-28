@@ -297,6 +297,7 @@ Para começar, combinar com o front um **mock JSON** com exatamente esses format
 - Reserva: sem chave ou com erro do Google, a sugestão cai para a clínica aberta mais próxima em linha reta, sem rota, e a tela indica.
 - Variável: `GOOGLE_MAPS_API_KEY`, restrita às APIs de rotas. Com limite de chamadas por execução.
 - Substitui o GTFS da SMTR e a API de GPS dos ônibus do PDF. "O ônibus como sensor" continua como próximo passo.
+- **Regra de encaminhamento (proposta do time, para a SMS calibrar; números em `regra.yaml`, seção `encaminhamento`).** Uma função (`backend/app/regra/encaminhamento.py`) usada na fase B, na ligação e em `GET /encaminhar`. Uma opção de rota cai quando o embarque, uma parada da viagem, o desembarque, a saída do paciente ou a unidade de destino fica a até 500 m de tiroteio das últimas 3 horas; tenta-se a próxima linha e depois a próxima unidade. Pela agenda: pré-natal é gestante (até 30 min de viagem e 500 m a pé), prioridade alta até 40 min e 500 m, os demais até 60 min. Gestante e prioridade alta não vão a outra unidade sem rota de ônibus. Sem opção que sirva, o agente oferece remarcação na própria unidade e, sem horário, pergunta ao gerente; `redigir_aviso` e `encaminhar_para_unidade` recusam o destino. O motivo aparece só para o gerente (passos do agente e API). Sem coordenada do paciente (e em `/encaminhar`, onde a origem é a unidade), a saída do paciente não entra na checagem: a rota parte da unidade, e o ponto da unidade fechada descartaria toda opção.
 
 ### 2.7 Avisos por e-mail e SMS
 

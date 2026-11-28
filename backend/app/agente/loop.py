@@ -40,7 +40,7 @@ class Fase:
 
 
 FASE_A = Fase("A", (_PROMPTS / "fase_a.md").read_text(encoding="utf-8"), "fase_a-v6", DEFINICOES, 15)
-FASE_B = Fase("B", (_PROMPTS / "fase_b.md").read_text(encoding="utf-8"), "fase_b-v4", DEFINICOES_B, 30, "fase_b")
+FASE_B = Fase("B", (_PROMPTS / "fase_b.md").read_text(encoding="utf-8"), "fase_b-v5", DEFINICOES_B, 30, "fase_b")
 FASE_R = Fase("R", (_PROMPTS / "resposta.md").read_text(encoding="utf-8"), "resposta-v2", DEFINICOES_R, 10,
               "resposta")
 _FASES = {"A": FASE_A, "B": FASE_B, "R": FASE_R}

@@ -628,6 +628,12 @@ class PlataformaSQLite:
         r = self._q("SELECT * FROM ligacoes_agendadas WHERE codigo = ?", (codigo,))
         return self._ligacao_agendada(r[0]) if r else None
 
+    def proxima_ligacao_agendada(self, desde: datetime) -> dict[str, Any] | None:
+        """A ligação 'agendada' de hora mais cedo depois de `desde` (ainda vai tocar ou está tocando)."""
+        r = self._q("SELECT * FROM ligacoes_agendadas WHERE status = 'agendada' AND hora > ? ORDER BY hora, rowid LIMIT 1",
+                    (_iso(desde),))
+        return self._ligacao_agendada(r[0]) if r else None
+
     def ligacoes_agendadas_do_atendimento(self, atendimento_id: str) -> list[dict[str, Any]]:
         return [self._ligacao_agendada(r) for r in
                 self._q("SELECT * FROM ligacoes_agendadas WHERE atendimento_id = ? ORDER BY rowid", (atendimento_id,))]

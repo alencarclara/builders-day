@@ -59,7 +59,7 @@ def test_agendar_devolve_o_contrato_e_nao_conta_execucao(mundo):
     assert set(j) == {"id", "codigo", "hora", "status", "pagina"}
     assert re.fullmatch(r"[A-HJ-NP-Z2-9]{8}", j["codigo"])
     assert j["hora"] == "2025-01-24T07:00:00-03:00" and j["status"] == "agendada"
-    assert j["pagina"].startswith("http") and j["pagina"].endswith(f"/l/{j['codigo']}")
+    assert j["pagina"].startswith("http") and j["pagina"].endswith("/ligacao")  # endereço único, sem código
 
 
 def test_agendar_recusa_atendimento_inexistente_unidade_aberta_e_hora_ruim(mundo):
@@ -222,3 +222,27 @@ def test_pagina_do_celular(mundo):
     assert "http://" not in r.text.replace("http://www.w3.org", "") and "https://" not in r.text  # nada externo
     r = cliente.get("/l/NAOEXISTE")
     assert r.status_code == 404 and "não encontrada" in r.text and "Twilio" in r.text
+
+
+# ------------------------------------------------------------------ endereço único, sem código
+def test_pagina_unica_sem_codigo(mundo):
+    r = cliente.get("/ligacao")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
+    assert "Ligação simulada: no produto real ela chega pelo telefone (Twilio)." in r.text
+    assert "Ativar para receber a ligação" in r.text and "CODIGO = null" in r.text
+    assert "/ligacao-agendada/proxima" in r.text
+
+
+def test_proxima_ligacao_e_a_mais_cedo_ainda_ativa(mundo):
+    p, _, relogio = mundo
+    assert cliente.get("/ligacao-agendada/proxima").json() == {"codigo": None}
+    decisao_vigente(p, "cf-a", "alto", minutos=180)
+    tarde = agendar("07:30", "a1").json()["codigo"]
+    cedo = agendar("07:00", "a2").json()["codigo"]
+    assert cliente.get("/ligacao-agendada/proxima").json()["codigo"] == cedo
+    relogio["t"] = HORA + timedelta(minutes=1)  # 07:01: a das 07:00 está tocando, continua sendo a próxima
+    assert cliente.get("/ligacao-agendada/proxima").json()["codigo"] == cedo
+    cliente.post(f"/l/{cedo}/cancelar")
+    assert cliente.get("/ligacao-agendada/proxima").json()["codigo"] == tarde
+    relogio["t"] = HORA + timedelta(minutes=46)  # 07:46: a das 07:30 ficou perdida
+    assert cliente.get("/ligacao-agendada/proxima").json() == {"codigo": None}

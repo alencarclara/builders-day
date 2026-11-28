@@ -36,8 +36,8 @@ class Fase:
     max_iteracoes: int
 
 
-FASE_A = Fase("A", (_PROMPTS / "fase_a.md").read_text(encoding="utf-8"), "fase_a-v5", DEFINICOES, 15)
-FASE_B = Fase("B", (_PROMPTS / "fase_b.md").read_text(encoding="utf-8"), "fase_b-v1", DEFINICOES_B, 25)
+FASE_A = Fase("A", (_PROMPTS / "fase_a.md").read_text(encoding="utf-8"), "fase_a-v6", DEFINICOES, 15)
+FASE_B = Fase("B", (_PROMPTS / "fase_b.md").read_text(encoding="utf-8"), "fase_b-v2", DEFINICOES_B, 25)
 _FASES = {"A": FASE_A, "B": FASE_B}
 PROMPT_VERSAO = FASE_A.prompt_versao
 
@@ -232,7 +232,8 @@ def executar(gatilho: Gatilho, plataforma: Plataforma, chamar: Chamador | None =
     p = _PlataformaCarimbada(plataforma, FASE_A)
     execucao_id = execucao_id or p.criar_execucao(gatilho)
     mensagens = [{"role": "user", "content": _mensagem_fase_a(gatilho, p)}]
-    return _rodar(execucao_id, gatilho.unidade_id, FASE_A, mensagens, Ferramentas(p, execucao_id),
+    return _rodar(execucao_id, gatilho.unidade_id, FASE_A, mensagens,
+                  Ferramentas(p, execucao_id, unidade_gatilho=gatilho.unidade_id),
                   p, chamar or modelo.chamador_padrao(), ordem=0, cobrancas=0)
 
 
@@ -252,6 +253,27 @@ def executar_fase_b(decisao_id: str, plataforma: Plataforma, chamar: Chamador | 
     return _rodar(execucao_id, decisao["unidade_id"], FASE_B, mensagens,
                   FerramentasB(p, execucao_id, decisao), p, chamar or modelo.chamador_padrao(),
                   ordem=0, cobrancas=0, extra={"decisao_id": decisao_id})
+
+
+def expirar_pendencia(pendencia_id: str, plataforma: Plataforma) -> str:
+    """O gerente não respondeu no prazo: a execução deixa de esperar e vai para revisão manual.
+
+    Na fase A, a unidade fica com o nível da regra-guarda, marcada para alguém olhar. A plataforma
+    decide o prazo e chama esta função; depois dela, a pendência não pode mais ser retomada.
+    """
+    pend = plataforma.obter_pendencia(pendencia_id)
+    if pend is None:
+        raise ValueError(f"pendência '{pendencia_id}' não existe")
+    execucao_id = pend["execucao_id"]
+    conversa = plataforma.carregar_conversa(execucao_id)
+    if not conversa or conversa.get("pendencia_id") != pendencia_id:
+        raise ValueError(f"a execução '{execucao_id}' não está aguardando esta pendência")
+    fase = _FASES[conversa.get("fase", "A")]
+    plataforma.salvar_conversa(execucao_id, {**conversa, "pendencia_id": None, "expirada": pendencia_id})
+    _revisao_manual(execucao_id, pend.get("unidade_id") or conversa["unidade_id"], fase,
+                    _PlataformaCarimbada(plataforma, fase),
+                    "o gerente não respondeu à pergunta do agente no prazo", conversa.get("metricas"))
+    return execucao_id
 
 
 def retomar(pendencia_id: str, resposta: str, plataforma: Plataforma,

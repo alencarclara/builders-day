@@ -135,22 +135,26 @@ Consequência para nós: **a ordem das ferramentas não pode ser fixa no código
 ## 2. Arquitetura (backend + fluxo agêntico: a minha parte)
 
 ```
- Gatilhos                     Backend (FastAPI)                         Front (tela do gerente)
- ─────────                    ─────────────────                         ───────────────────────
- novo tiroteio (poll FC) ─┐                                             
- relato livre (POST)  ────┼─► orquestrador ──► Agente (Claude, tool use) ──► decisão PENDENTE
- reavaliação agendada ────┘        │              │                          (alto/crítico)
- replay (relógio simulado)         │              ├─ buscar_tiroteios           │
-                                   │              ├─ buscar_unidades            ▼
-                                   │              ├─ agenda_do_dia        Aprovar / Mudar / Descartar
-                                   │              ├─ checar_regra  ◄── regra-guarda determinística
-                                   │              ├─ unidades_abertas
-                                   │              ├─ rota_onibus / onibus_ao_vivo
-                                   │              ├─ registrar_decisao  (médio: executa; alto+: pendente)
-                                   │              ├─ redigir/enviar_aviso (simulado)
-                                   │              └─ agendar_reavaliacao
-                                   ▼
-                        SQLite: unidades, tiroteios_cache, relatos, decisoes, passos_agente, avisos, agenda
+ Gatilhos                 Plataforma (FastAPI + SQLite)
+ relato da equipe ────┐
+ tiroteio novo ───────┼──► rotas e serviço ──► AGENTE, fase A "avaliar"
+ reavaliação marcada ─┤                          buscar_tiroteios, buscar_unidades, ler_relatos,
+ pedido do gerente ───┘                          localizar, checar_regra, registrar_decisao, pedir_humano
+                                                              │
+                                 ┌────────────────────────────┴───────────────────────────┐
+                                 ▼                                                        ▼
+                      vale na hora (baixo, médio)                 pendente: o gerente aprova, muda ou descarta
+                                 └────────────────────────────┬───────────────────────────┘
+                                                              ▼
+                                  AGENTE, fase B "cuidar de quem dependia da unidade"
+                                    agenda_do_dia, unidades_abertas, melhor_clinica_e_rota,
+                                    remarcar_visitas, agendar_reavaliacao, redigir_aviso,
+                                    conferir_resultado, pedir_humano
+                                                              │
+                                                              ▼
+                        caixa de saída (e-mail e SMS pela plataforma) · reavaliação na hora marcada
+
+ Banco: unidades, tiroteios, relatos, agenda, execuções, passos, decisões e seus eventos, pendências, avisos
 ```
 
 ### 2.1 Stack
@@ -172,39 +176,70 @@ Consequência para nós: **a ordem das ferramentas não pode ser fixa no código
 
 ### 2.2 Ferramentas do agente
 
-| Ferramenta | Entrada | Saída | Fonte | Tem efeito colateral? |
-|---|---|---|---|---|
-| `buscar_tiroteios` | lat, lon, raio_m, desde, ate | lista com hora, distância, ação policial, vítimas | Fogo Cruzado API v2 → cache em SQLite | não |
-| `buscar_unidades` | lat/lon ou id, raio_m, servico? | CFs próximas com serviços | CNES (CSV preparado hoje) | não |
-| `ler_relatos` | unidade_id, desde | relatos livres da equipe | tabela `relatos` | não |
-| `agenda_do_dia` | unidade_id | visitas e atendimentos (sintéticos) com prioridade | tabela `agenda` | não |
-| `checar_regra` | unidade_id, nivel_proposto, hora_ref | `{nivel_regra, regra_id, concorda, evidencias}` | código do time (puro, testado) | não |
-| `unidades_abertas` | servico, perto_de | unidades com decisão vigente ≤ médio | tabela `decisoes` | não |
-| `melhor_clinica_e_rota` | origem (endereço ou ponto do paciente), servico | clínicas abertas que oferecem o serviço, ordenadas por tempo de viagem, com a rota de transporte público (linha, ponto, duração) | **Google Maps** (rotas em modo transporte público) + nossas decisões | não |
-| `registrar_decisao` | unidade_id, nivel, acoes, justificativa, divergencia_da_regra? | decisao_id e status (`executada` ou `pendente_aprovacao`) | backend | **sim**: o backend decide se executa ou deixa pendente; o agente não escolhe isso |
-| `redigir_aviso` | decisao_id, publico (equipe/paciente/coordenação), texto | aviso salvo como rascunho | backend | sim, mas é só rascunho |
-| `remarcar_visitas` | unidade_id, ids | visitas remarcadas | backend, **só permitido em nível médio** | sim |
-| `agendar_reavaliacao` | unidade_id, quando | job agendado | backend (APScheduler) | sim |
-| `conferir_resultado` | execucao_id | lista de falhas (visita sem aviso, unidade indicada fechada ou sem o serviço, horário inconsistente) | backend | não. **Obrigatória antes de encerrar** |
-| `pedir_humano` | unidade_id?, motivo, pergunta | pendência aberta para o gerente | backend | sim: pausa aquela unidade até a resposta |
+Conferido com o código às 13h35 (`backend/app/ferramentas/`). São 14 ferramentas, em duas fases.
 
-**Freios aplicados no código, não no prompt:**
-1. `registrar_decisao` com nível **alto/crítico** → status `pendente_aprovacao`; nenhum aviso sai antes de o gerente aprovar.
-2. Se o nível do agente diverge de `checar_regra` e o campo `divergencia_da_regra` vem vazio → a ferramenta devolve erro (`is_error`) e o agente precisa justificar.
-3. `remarcar_visitas` só é aceita quando a decisão vigente é média; caso contrário, erro.
-4. Limite de iterações do loop (ex.: 15) e `max_tokens` adequado; ao estourar, a decisão cai para "revisão manual".
-5. A execução só encerra depois de `conferir_resultado` passar sem falhas; se o agente tentar encerrar antes, o backend devolve as falhas e o loop continua.
+**Fase A, "avaliar"**
 
-### 2.3 Regra-guarda (v0, para calibrar)
+| Ferramenta | Entrada | O que devolve | Fonte |
+|---|---|---|---|
+| `buscar_tiroteios` | unidade, raio (100 a 5000 m), janela (1 a 48 h) | tiroteios com id, distância, horário, ação policial, vítimas; registros sujos descartados e contados | Fogo Cruzado, API v2, com cache |
+| `buscar_unidades` | unidade, raio | vizinhas com distância, serviços, nível vigente e `no_escopo` | CNES (`data/unidades.csv`) |
+| `ler_relatos` | unidade, janela | relatos da equipe, marcados como testemunho de terceiros | banco |
+| `localizar` | unidade, lugar citado no relato | ponto no mapa e distância até a unidade; sem resultado ou ambíguo, o agente pergunta ao gerente | plataforma (`localizar`; hoje devolve vazio) |
+| `checar_regra` | unidade, nível proposto | nível da regra, `regra_id`, se concorda, evidências | regra-guarda (código do time) |
+| `registrar_decisao` | unidade, nível, ações, justificativa, ids de tiroteios e relatos, divergência, minutos até reavaliar | id e status: `vigente` ou `pendente_aprovacao`. **Quem decide o status é o código** | banco |
+| `pedir_humano` | unidade, motivo, pergunta | pausa a execução até o gerente responder; a mesma execução continua depois | banco |
 
-| Nível | Dispara quando |
-|---|---|
-| Crítico | tiroteio com ação policial a < 300 m nas últimas 2 h, **ou** vítima a < 500 m |
-| Alto | tiroteio a < 900 m nas 3 h antes da abertura (era 500 m na v0; ajustado pelo backtest de 24/01/2025) |
-| Médio | tiroteio a < 1 km nas últimas 6 h, **ou** relato da equipe sem confirmação |
-| Baixo | nenhuma das anteriores |
+**Fase B, "cuidar de quem dependia da unidade"** (só roda com a decisão valendo)
 
-A regra é uma função pura `avaliar(unidade, tiroteios, relatos, hora) -> (nivel, regra_id, evidencias)`, com teste unitário contra o gabarito da CNN. Os limites ficam num `regra.yaml` (a SMS "lê e muda" a regra).
+| Ferramenta | Entrada | O que devolve | Fonte |
+|---|---|---|---|
+| `agenda_do_dia` | — | visitas e atendimentos (fictícios), com prioridade e quem é afetado pelo nível atual | `data/agenda.csv` |
+| `unidades_abertas` | serviço | unidades que podem receber o paciente agora | decisões do sistema + regra |
+| `melhor_clinica_e_rota` | atendimento | até 3 opções entre as 5 abertas mais próximas, por tempo de viagem; sem rota, por distância em linha reta | plataforma (`rota`; hoje devolve vazio) |
+| `remarcar_visitas` | atendimentos, motivo | atendimentos remarcados | banco |
+| `agendar_reavaliacao` | minutos (15 a 720) | horário da próxima avaliação | banco; a plataforma dispara na hora |
+| `redigir_aviso` | público (equipe, coordenação, paciente), atendimento, unidade de destino, texto | aviso na caixa de saída. O envio real é da plataforma | banco |
+| `conferir_resultado` | — | lista do que falta. **Obrigatória antes de encerrar** | código |
+| `pedir_humano` | igual à fase A | | |
+
+Ferramentas previstas em versões anteriores do plano que não existem: `enviar_aviso` (o envio é da plataforma, com as travas de custo e destinatário), `rota_onibus` e `onibus_ao_vivo` (viraram `melhor_clinica_e_rota`).
+
+**Freios aplicados no código, não no prompt**
+
+Ficam `pendente_aprovacao`, e nada vale até o gerente aprovar:
+1. nível alto ou crítico;
+2. reabertura de unidade que estava em alto ou crítico;
+3. nível abaixo do indicado pela regra-guarda (regra D3+);
+4. nível médio numa unidade apoiado só no relato de outra, sem tiroteio registrado.
+
+O código recusa, devolvendo erro ao agente:
+5. registrar decisão sem ter consultado a regra para aquela unidade;
+6. divergir da regra sem justificativa;
+7. citar como evidência um tiroteio ou relato que não apareceu em nenhuma consulta da execução;
+8. registrar decisão para unidade fora da atenção primária (UPA, hospital, policlínica);
+9. passar de 8 unidades decididas numa execução;
+10. na fase B: agir antes de a decisão valer; encaminhar paciente a unidade fechada, sem o serviço ou com tiroteio recente perto; aviso que afirma que o caminho é seguro ou que leva telefone ou documento; aviso à equipe ou à coordenação sem o horário da reavaliação.
+
+O loop garante:
+11. a fase A não encerra sem decisão registrada ou pergunta aberta, e a fase B não encerra sem `conferir_resultado` passar sem falhas; depois de três cobranças, a execução vai para revisão manual;
+12. teto de rodadas (15 na fase A, 25 na fase B), falha ou recusa do modelo: a unidade vai para revisão manual com o nível da regra;
+13. todo passo é gravado antes de a resposta voltar ao modelo, com a origem do dado.
+
+### 2.3 Regra-guarda (v1, proposta do time para a SMS calibrar)
+
+| Id | Nível | Dispara quando |
+|---|---|---|
+| G1a | Crítico | tiroteio com ação policial a < 300 m nas últimas 2 h |
+| G1b | Crítico | tiroteio com vítima a < 500 m nas últimas 3 h |
+| G2 | Alto | tiroteio a < 900 m nas 3 h antes da abertura; depois da abertura, nas últimas 3 h |
+| G3a | Médio | tiroteio a < 1 km nas últimas 6 h |
+| G3b | Médio | relato da própria equipe nas últimas 6 h, sem confirmação |
+| G4 | Baixo | nenhuma das anteriores |
+
+- Função pura em `backend/app/regra/guarda.py`, limites em `regra.yaml`.
+- **A v0 tinha o raio do alto em 500 m.** O backtest de 24/01/2025 mostrou tiroteios entre 570 e 840 m de unidades que adiaram a abertura, e o raio passou a 900 m. Com isso, as citadas no nível exato foram de 2 para 4 em 6, e os erros para baixo, de 4 para 1. É um ajuste feito sobre o próprio dia medido: um dia, seis unidades.
+- O agente forma o nível dele antes e usa a regra como segunda opinião.
 
 ### 2.4 Registro auditável (o que vale ponto em Engenharia e no Fluxo agêntico)
 
@@ -256,7 +291,7 @@ Para começar, combinar com o front um **mock JSON** com exatamente esses format
 
 ### 2.7 Avisos por e-mail e SMS
 
-- O agente chama `enviar_aviso` (rascunhos criados por `redigir_aviso`) com o canal `email` ou `sms`. O backend escolhe o provedor e grava tudo na **caixa de saída**, com o status de entrega.
+- O agente grava cada aviso com `redigir_aviso`, e ele entra na **caixa de saída**. O envio real por e-mail ou SMS é da plataforma, que confere se a decisão está valendo antes de mandar e registra o status de entrega.
 - **E-mail: Resend**, remetente em `@lepv.org` (por exemplo `avisos@lepv.org`). Exige adicionar o domínio no Resend e criar os registros de DNS que ele indicar; quem tem acesso ao DNS do lepv.org faz isso.
 - **SMS: Twilio.** Sem crédito, só envia para números verificados à mão no painel e a mensagem leva um prefixo de conta de teste. Com crédito, envia para qualquer número.
 - **Destinatário só por opção de quem testa:** campo "receber os avisos deste teste", com o próprio e-mail ou celular. Os pacientes são sintéticos e ficam só na caixa de saída.

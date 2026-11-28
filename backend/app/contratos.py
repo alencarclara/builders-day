@@ -104,6 +104,8 @@ class Plataforma(Protocol):
       - uma decisão passou a valer (médio na hora; alto, crítico, reabertura ou nível abaixo da
         regra depois de o gerente aprovar ou mudar) -> loop.executar_fase_b(decisao_id)
       - o gerente respondeu a uma pendência -> loop.retomar(pendencia_id, resposta)
+      - a pendência passou do prazo sem resposta (a plataforma escolhe o prazo)
+        -> loop.expirar_pendencia(pendencia_id): revisão manual com o nível da regra
     """
 
     # relógio único (real no ao vivo, simulado na Validação)
@@ -143,7 +145,9 @@ class Plataforma(Protocol):
     # Devolve ao menos: duracao_min, resumo (texto curto com linha e ponto), origem.
     def rota(self, origem: tuple[float, float], destino: tuple[float, float]) -> dict[str, Any] | None: ...
     # aviso: execucao_id, decisao_id, unidade_id, publico, atendimento_id, unidade_destino_id, texto.
-    # O envio real (e-mail, SMS) é da plataforma, com as travas de custo e destinatário.
+    # O envio real (e-mail, SMS) é da plataforma, com as travas de custo e destinatário. Duas regras
+    # para o envio: (1) só saem avisos de execução `concluida`, porque até a conferência passar o
+    # agente ainda pode corrigi-los; (2) por público e por atendimento, vale o aviso mais recente.
     def salvar_aviso(self, aviso: dict[str, Any]) -> str: ...
     def listar_avisos(self, execucao_id: str) -> list[dict[str, Any]]: ...
     def agendar_reavaliacao(self, unidade_id: str, quando: datetime, execucao_id: str) -> None: ...

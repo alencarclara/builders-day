@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 import os
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field  # noqa: F401
 from typing import Any, Callable
 
 import httpx
@@ -34,6 +34,7 @@ class Resposta:
     stop_reason: str               # end_turn | tool_use | max_tokens | refusal
     content: list[dict[str, Any]]  # blocos no formato interno
     modelo: str = ""               # quem respondeu de fato (pode ser um modelo de reserva)
+    uso: dict[str, Any] | None = None  # tokens_entrada, tokens_saida, custo_usd (se informado)
 
 
 Chamador = Callable[[str, list[dict[str, Any]], list[dict[str, Any]]], Resposta]
@@ -122,7 +123,11 @@ def resposta_de_openai(corpo: dict[str, Any]) -> Resposta:
     parada = _PARADA.get(escolha.get("finish_reason") or "", "end_turn")
     if any(b["type"] == "tool_use" for b in blocos):
         parada = "tool_use"
-    return Resposta(parada, blocos, corpo.get("model", ""))
+    u = corpo.get("usage") or {}
+    uso = {"tokens_entrada": u.get("prompt_tokens", 0), "tokens_saida": u.get("completion_tokens", 0)}
+    if u.get("cost") is not None:
+        uso["custo_usd"] = u["cost"]
+    return Resposta(parada, blocos, corpo.get("model", ""), uso)
 
 
 def chamar_openrouter(sistema: str, mensagens: list[dict[str, Any]],
@@ -179,7 +184,9 @@ def chamar_anthropic(sistema: str, mensagens: list[dict[str, Any]],
     except anthropic.APIConnectionError as e:
         raise ErroModelo("sem conexão com a API da Anthropic") from e
     blocos = [b.model_dump(mode="json", exclude_none=True) for b in r.content]
-    return Resposta(r.stop_reason or "end_turn", blocos, r.model)
+    uso = {"tokens_entrada": getattr(r.usage, "input_tokens", 0) or 0,
+           "tokens_saida": getattr(r.usage, "output_tokens", 0) or 0}
+    return Resposta(r.stop_reason or "end_turn", blocos, r.model, uso)
 
 
 def chamador_padrao() -> Chamador:

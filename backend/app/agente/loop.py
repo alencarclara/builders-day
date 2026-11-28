@@ -36,7 +36,7 @@ class Fase:
     max_iteracoes: int
 
 
-FASE_A = Fase("A", (_PROMPTS / "fase_a.md").read_text(encoding="utf-8"), "fase_a-v2", DEFINICOES, 15)
+FASE_A = Fase("A", (_PROMPTS / "fase_a.md").read_text(encoding="utf-8"), "fase_a-v3", DEFINICOES, 15)
 FASE_B = Fase("B", (_PROMPTS / "fase_b.md").read_text(encoding="utf-8"), "fase_b-v1", DEFINICOES_B, 25)
 _FASES = {"A": FASE_A, "B": FASE_B}
 PROMPT_VERSAO = FASE_A.prompt_versao
@@ -101,7 +101,8 @@ def _mensagem_fase_b(decisao: dict[str, Any], p: Plataforma) -> str:
     return "\n".join(linhas)
 
 
-def _revisao_manual(execucao_id: str, unidade_id: str, fase: Fase, p: Plataforma, motivo: str) -> None:
+def _revisao_manual(execucao_id: str, unidade_id: str, fase: Fase, p: Plataforma, motivo: str,
+                    metricas: dict[str, Any] | None = None) -> None:
     """O agente falhou. Na fase A a unidade fica com o nível da regra; em ambas, alguém precisa olhar."""
     log.warning("execucao %s (fase %s) em revisao manual: %s", execucao_id, fase.nome, motivo)
     u = p.obter_unidade(unidade_id)
@@ -118,30 +119,44 @@ def _revisao_manual(execucao_id: str, unidade_id: str, fase: Fase, p: Plataforma
             "motivo_pendencia": "", "nivel_anterior": None,
             "reavaliar_em": None, "origem_dados": origem, "criada_em": p.agora(),
         })
-    p.finalizar_execucao(execucao_id, "revisao_manual", motivo)
+    p.finalizar_execucao(execucao_id, "revisao_manual", motivo, metricas)
 
 
 def _rodar(execucao_id: str, unidade_id: str, fase: Fase, mensagens: list[dict[str, Any]],
            ferr: Any, p: Plataforma, chamar: Chamador, ordem: int, cobrancas: int,
            extra: dict[str, Any] | None = None) -> str:
+    m = dict((extra or {}).get("metricas") or
+             {"chamadas_modelo": 0, "tokens_entrada": 0, "tokens_saida": 0, "custo_usd": 0.0, "duracao_s": 0.0})
+    inicio_trecho, base_duracao = time.monotonic(), m["duracao_s"]
+
+    def metricas() -> dict[str, Any]:
+        m["duracao_s"] = round(base_duracao + time.monotonic() - inicio_trecho, 1)
+        return dict(m)
+
     def salvar(mais: dict[str, Any] | None = None) -> None:
         p.salvar_conversa(execucao_id, {
             "fase": fase.nome, "mensagens": mensagens, "estado": ferr.exportar_estado(),
-            "ordem": ordem, "cobrancas": cobrancas, "unidade_id": unidade_id,
-            **(extra or {}), **(mais or {})})
+            "ordem": ordem, "cobrancas": cobrancas, "unidade_id": unidade_id, "metricas": metricas(),
+            **{k: v for k, v in (extra or {}).items() if k != "metricas"}, **(mais or {})})
 
     for _ in range(fase.max_iteracoes):
         try:
             resp = chamar(fase.prompt, mensagens, fase.definicoes)
         except ErroModelo as e:
-            _revisao_manual(execucao_id, unidade_id, fase, p, str(e))
+            _revisao_manual(execucao_id, unidade_id, fase, p, str(e), metricas())
             return execucao_id
+        m["chamadas_modelo"] += 1
+        uso = getattr(resp, "uso", None) or {}
+        m["tokens_entrada"] += uso.get("tokens_entrada", 0)
+        m["tokens_saida"] += uso.get("tokens_saida", 0)
+        m["custo_usd"] = round(m["custo_usd"] + (uso.get("custo_usd") or 0.0), 6)
 
         conteudo = resp.content
         mensagens.append({"role": "assistant", "content": conteudo})
 
         if resp.stop_reason in ("refusal", "max_tokens"):
-            _revisao_manual(execucao_id, unidade_id, fase, p, f"o modelo parou com '{resp.stop_reason}'")
+            _revisao_manual(execucao_id, unidade_id, fase, p, f"o modelo parou com '{resp.stop_reason}'",
+                            metricas())
             return execucao_id
 
         usos = [b for b in conteudo if b.get("type") == "tool_use"]
@@ -153,11 +168,12 @@ def _rodar(execucao_id: str, unidade_id: str, fase: Fase, mensagens: list[dict[s
                 mensagens.append({"role": "user", "content": bloqueio})
                 continue
             if bloqueio:
-                _revisao_manual(execucao_id, unidade_id, fase, p, "o agente encerrou com trabalho faltando")
+                _revisao_manual(execucao_id, unidade_id, fase, p, "o agente encerrou com trabalho faltando",
+                                metricas())
                 return execucao_id
             resumo = "\n".join(b["text"] for b in conteudo if b.get("type") == "text").strip()
             salvar()
-            p.finalizar_execucao(execucao_id, "concluida", resumo)
+            p.finalizar_execucao(execucao_id, "concluida", resumo, metricas())
             return execucao_id
 
         resultados: list[dict[str, Any]] = []
@@ -195,13 +211,14 @@ def _rodar(execucao_id: str, unidade_id: str, fase: Fase, mensagens: list[dict[s
 
         if pausa is not None:
             salvar({"resultados_parciais": resultados, **pausa})
-            p.finalizar_execucao(execucao_id, "aguardando_humano", "aguardando resposta do gerente")
+            p.finalizar_execucao(execucao_id, "aguardando_humano", "aguardando resposta do gerente", metricas())
             return execucao_id
 
         mensagens.append({"role": "user", "content": resultados})
         salvar()
 
-    _revisao_manual(execucao_id, unidade_id, fase, p, f"o agente passou de {fase.max_iteracoes} rodadas")
+    _revisao_manual(execucao_id, unidade_id, fase, p, f"o agente passou de {fase.max_iteracoes} rodadas",
+                    metricas())
     return execucao_id
 
 
@@ -246,11 +263,11 @@ def retomar(pendencia_id: str, resposta: str, plataforma: Plataforma,
         "type": "tool_result", "tool_use_id": conversa["tool_use_id"],
         "content": json.dumps({"resposta_do_gerente": resposta}, ensure_ascii=False)}]
     mensagens = conversa["mensagens"] + [{"role": "user", "content": resultados}]
-    extra = None
+    extra: dict[str, Any] = {"metricas": conversa.get("metricas")}
     if fase.nome == "B":
         decisao = p.obter_decisao(conversa["decisao_id"])
         ferr: Any = FerramentasB(p, execucao_id, decisao, conversa["estado"])
-        extra = {"decisao_id": conversa["decisao_id"]}
+        extra["decisao_id"] = conversa["decisao_id"]
     else:
         ferr = Ferramentas(p, execucao_id, conversa["estado"])
     ferr.pendencias_abertas = max(0, ferr.pendencias_abertas - 1)

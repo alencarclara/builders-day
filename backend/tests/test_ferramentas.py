@@ -46,7 +46,7 @@ def test_alto_fica_pendente():
     r = chamar(f, "registrar_decisao", unidade_id="cf-a", nivel="alto", **BASE)
     assert r["status"] == "pendente_aprovacao"
     d = p.decisoes[0]
-    assert d["nivel_regra"] == "alto" and d["regra_id"] == "R2" and d["origem_dados"] == "sintetico"
+    assert d["nivel_regra"] == "alto" and d["regra_id"] == "G2" and d["origem_dados"] == "sintetico"
 
 
 def test_divergencia_sem_justificativa_e_recusada():

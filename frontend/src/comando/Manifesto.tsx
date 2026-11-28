@@ -3,6 +3,7 @@ import { ir } from '../util'
 import { useTema } from './tema'
 import {
   dados,
+  comoRota,
   hhmm,
   minutoRio,
   minutos,
@@ -13,7 +14,7 @@ import {
   type TiroteioMapa,
   type UnidadeMapa,
 } from './dados'
-import { EFEITO, FOCO, MapaComando, ORIGEM_ROTA, ROTULO, destinoMaisPerto, type Camera } from './Comando'
+import { EFEITO, FOCO, MapaComando, ORIGEM_ROTA, ROTULO, type Camera } from './Comando'
 import { FOTOS } from './fotos'
 
 /** Discovery: a rolagem conduz o mapa e cada passo mostra o componente real do produto. */
@@ -147,14 +148,14 @@ export function Manifesto() {
     return { ...riscoBase, [ORIGEM_ROTA]: { ...base, nivel: 'alto' as const } }
   }, [riscoBase, decidido])
 
-  const destinoId = useMemo(() => destinoMaisPerto(unidades, riscoBase), [unidades, riscoBase])
+  // O destino é do backend (GET /api/encaminhar): a unidade aberta da atenção primária mais rápida
+  // de alcançar de ônibus às 07:00, o mesmo critério que a fase B do agente usa com os pacientes.
   useEffect(() => {
-    if (!destinoId) return
     dados
-      .rota(ORIGEM_ROTA, destinoId, '07:00')
-      .then(setRota)
+      .encaminhar(ORIGEM_ROTA, '07:00')
+      .then((e) => setRota(comoRota(e)))
       .catch(() => setRota(null))
-  }, [destinoId])
+  }, [])
 
   // O texto ocupa a esquerda: o mapa enquadra a cena no espaço livre à direita.
   // Do passo do paciente em diante, a câmera centra a rota entre a origem e o destino.

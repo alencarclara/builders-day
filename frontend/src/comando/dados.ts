@@ -54,6 +54,22 @@ export interface RotaMapa {
   origem: string
 }
 
+/** GET /api/encaminhar: o backend escolhe o destino (mesmo critério da fase B do agente). */
+export interface Encaminhamento extends Omit<RotaMapa, 'destino_unidade'> {
+  destino_unidade: RotaMapa['destino_unidade'] | null
+  motivo?: string
+  nivel_destino?: Nivel
+  distancia_m?: number
+  candidatas?: { id: string; nome: string; nivel: Nivel; distancia_m: number; duracao_min: number | null; linha: string | null }[]
+  descartadas?: { id: string; nome: string; motivo: string }[]
+  criterio?: string
+}
+
+/** Só a rota que tem destino vira RotaMapa; sem destino, a tela mostra o motivo. */
+export function comoRota(e: Encaminhamento | null): RotaMapa | null {
+  return e && e.destino_unidade ? (e as RotaMapa) : null
+}
+
 async function get<T>(path: string): Promise<T> {
   const r = await fetch(path)
   if (!r.ok) throw new Error(`${r.status} em ${path}`)
@@ -73,6 +89,10 @@ export const dados = {
     ),
   rota: (origem: string, destino: string, hora = '08:00', dia = DIA) =>
     get<RotaMapa>(`/api/rota?origem=${origem}&destino=${destino}&dia=${dia}&hora=${hora}`),
+  encaminhar: (origem: string, hora = '07:00', dia = DIA, servico = '') =>
+    get<Encaminhamento>(
+      `/api/encaminhar?origem=${encodeURIComponent(origem)}&dia=${dia}&hora=${hora}${servico ? `&servico=${encodeURIComponent(servico)}` : ''}`,
+    ),
 }
 
 /** Minutos desde a meia-noite, na hora do Rio (UTC-3, sem horário de verão desde 2019). */
@@ -107,7 +127,7 @@ export function nomeCurto(nome: string): string {
     .replace(/ AP \d+$/, '')
     .toLowerCase()
     .replace(/(^|\s)\S/g, (c) => c.toUpperCase())
-    .replace(/^Cf /, 'CF ')
+    .replace(/^Cf /, 'Clínica da Família ')
     .replace(/^Cms /, 'CMS ')
     .replace(/^Upa /, 'UPA ')
 }

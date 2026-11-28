@@ -6,6 +6,7 @@ import {
   type Aviso,
   type Decisao,
   type DecisaoDetalhe,
+  type Oferta,
   type EventoStream,
   type Nivel,
   type Painel,
@@ -239,12 +240,8 @@ export function Sala() {
             <option value="Jurado (no papel de gerente)" />
           </datalist>
         </label>
-        <button
-          className="sl-btn primario"
-          disabled={exec?.status === 'rodando'}
-          onClick={() => void acao(() => api.avaliar(selecionada ? [selecionada] : undefined))}
-        >
-          {exec?.status === 'rodando' ? 'Agente investigando' : selecionada ? 'Avaliar esta unidade' : 'Pedir avaliação'}
+        <button className="sl-btn primario" disabled={exec?.status === 'rodando'} onClick={() => setAba('relato')}>
+          {exec?.status === 'rodando' ? 'Agente investigando' : 'Novo relato'}
         </button>
         <a className="sl-link" href={api.decisoesCsv()} target="_blank" rel="noreferrer">
           decisoes.csv
@@ -574,9 +571,18 @@ function CartaoDecisao(props: {
         </dl>
       )}
 
-      {aberta && (
+      {(d as DecisaoDetalhe).ofertas?.length ? <Remarcacoes ofertas={(d as DecisaoDetalhe).ofertas ?? []} /> : null}
+
+      {(aberta || d.status === 'vigente') && (
         <div onClick={(e) => e.stopPropagation()}>
-          {modo === 'nada' && (
+          {modo === 'nada' && !aberta && (
+            <div className="sl-botoes">
+              <button className="sl-btn quieto" disabled={props.semGerente} onClick={() => setModo('mudar')}>
+                Mudar o nível que vale
+              </button>
+            </div>
+          )}
+          {modo === 'nada' && aberta && (
             <div className="sl-botoes">
               <button className="sl-btn primario" disabled={props.semGerente} onClick={props.onAprovar}>
                 Aprovar {NIVEL_ROTULO[d.nivel].toLowerCase()}
@@ -667,6 +673,54 @@ function CartaoDecisao(props: {
         </ol>
       )}
     </article>
+  )
+}
+
+/* -------------------------------------------------------------- remarcação */
+
+const ESTADO_OFERTA: Record<string, string> = {
+  aberta: 'esperando o paciente',
+  respondida: 'paciente respondeu',
+  concluida: 'concluída',
+  expirada: 'link expirou',
+}
+
+function escolhaLegivel(o: Oferta): string {
+  if (!o.escolha) return ''
+  if (o.escolha === 'outra_clinica') return 'quer outra clínica próxima'
+  if (o.escolha === 'nao_consigo') return 'não consegue nesses horários'
+  if (o.escolha.startsWith('horario:')) {
+    const h = o.horarios.find((x) => `horario:${x.id}` === o.escolha)
+    return h ? `escolheu ${hora(h.inicio)}` : 'escolheu um horário'
+  }
+  return o.escolha
+}
+
+/** As remarcações que o agente ofereceu por link: estado, escolha do paciente e o link da página dele. */
+function Remarcacoes({ ofertas }: { ofertas: Oferta[] }) {
+  return (
+    <div className="sl-remarcacoes" onClick={(e) => e.stopPropagation()}>
+      <h4>Remarcações oferecidas</h4>
+      <ul>
+        {ofertas.map((o) => (
+          <li key={o.id}>
+            <div>
+              <b>{o.paciente}</b> · {o.servico}
+              <span className={`estado ${o.status}`}>{ESTADO_OFERTA[o.status] ?? o.status}</span>
+            </div>
+            <p>
+              {o.escolha ? escolhaLegivel(o) : `${o.horarios.length} horário${o.horarios.length === 1 ? '' : 's'} oferecido${o.horarios.length === 1 ? '' : 's'}`}
+              {o.resultado ? ` · ${o.resultado}` : ''}
+            </p>
+            {o.status === 'aberta' && (
+              <a className="sl-link" href={o.link} target="_blank" rel="noreferrer">
+                abrir a página do paciente
+              </a>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 

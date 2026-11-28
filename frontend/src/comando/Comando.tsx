@@ -3,8 +3,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ir } from '../util'
 import {
   categoria,
+  comoRota,
   dados,
   distanciaM,
+  type Encaminhamento,
   hhmm,
   minutoRio,
   minutos,
@@ -151,25 +153,12 @@ function Numero({ valor, rotulo, destaque }: { valor: number; rotulo: string; de
 
 export type Selecao = { tipo: 'unidade'; id: string } | { tipo: 'tiroteio'; id: string } | null
 
-/** A Clínica da Família mais perto da origem (até 4 km) que segue em nível baixo. */
-export function destinoMaisPerto(unidades: UnidadeMapa[], risco: Record<string, RiscoUnidade>): string | null {
-  const o = unidades.find((u) => u.id === ORIGEM_ROTA)
-  if (!o) return null
-  let melhor: { id: string; d: number } | null = null
-  for (const u of unidades) {
-    if (u.id === o.id || categoria(u.tipo) !== 'clinica' || (risco[u.id]?.nivel ?? 'baixo') !== 'baixo') continue
-    const d = distanciaM(o, u)
-    if (d < 4000 && (!melhor || d < melhor.d)) melhor = { id: u.id, d }
-  }
-  return melhor?.id ?? null
-}
-
 export function Comando() {
   const { tema, alternar } = useTema()
   const [unidades, setUnidades] = useState<UnidadeMapa[]>([])
   const [tiros, setTiros] = useState<TiroteioMapa[]>([])
   const [agenda, setAgenda] = useState<Atendimento[]>([])
-  const [rota, setRota] = useState<RotaMapa | null>(null)
+  const [enc, setEnc] = useState<Encaminhamento | null>(null)
   const [risco, setRisco] = useState<Record<string, RiscoUnidade>>({})
   const [erro, setErro] = useState<string | null>(null)
   const [carregando, setCarregando] = useState(true)
@@ -231,25 +220,29 @@ export function Comando() {
     [agenda, risco, min],
   )
   const origemGab = unidades.find((u) => u.id === ORIGEM_ROTA)?.gabarito ?? ''
-  // Destino do paciente: a Clínica da Família mais perto que segue em nível baixo agora.
-  const destinoId = useMemo(() => destinoMaisPerto(unidades, risco), [unidades, risco])
+  // Destino do paciente: o backend escolhe (GET /api/encaminhar, mesmo critério da fase B do agente).
+  // Sem seleção, a unidade do caso às 07:00; com uma unidade clicada, ela, no horário do replay.
+  const unidadeClicada = sel?.tipo === 'unidade' ? sel.id : null
+  const origemRota = unidadeClicada ?? ORIGEM_ROTA
+  const horaRota = unidadeClicada ? hhmm(passo10) : '07:00'
   useEffect(() => {
-    if (!destinoId) return
     let vivo = true
     dados
-      .rota(ORIGEM_ROTA, destinoId, '07:00')
-      .then((r) => vivo && setRota(r))
-      .catch(() => vivo && setRota(null))
+      .encaminhar(origemRota, horaRota)
+      .then((r) => vivo && setEnc(r))
+      .catch(() => vivo && setEnc(null))
     return () => {
       vivo = false
     }
-  }, [destinoId])
+  }, [origemRota, horaRota])
+  const rota = comoRota(enc)
   const nivelOrigem = risco[ORIGEM_ROTA]?.nivel
   // O paciente é redirecionado quando a unidade fecha ou adia: no nível alto ou crítico, ou, no replay,
   // a partir das 07:00 se o gabarito (CNN, 24/01/2025) registra que ela adiou a abertura (nível alto).
   const rotaVisivel =
     !!rota &&
-    (nivelOrigem === 'alto' || nivelOrigem === 'critico' || (min >= minutos('07:00') && (origemGab === 'alto' || origemGab === 'critico')))
+    (!!unidadeClicada ||
+      nivelOrigem === 'alto' || nivelOrigem === 'critico' || (min >= minutos('07:00') && (origemGab === 'alto' || origemGab === 'critico')))
 
   const play = useCallback(() => {
     if (min >= FIM) setMin(INICIO)
@@ -528,7 +521,7 @@ export function MapaComando(p: {
     mapa.current = m
     m.on('load', () => {
       const vazio = { type: 'FeatureCollection' as const, features: [] }
-      for (const id of ['unidades', 'tiros', 'agenda', 'rota', 'veiculo']) m.addSource(id, { type: 'geojson', data: vazio })
+      for (const id of ['unidades', 'tiros', 'agenda', 'rota', 'veiculo', 'destino']) m.addSource(id, { type: 'geojson', data: vazio })
       // Calor de quem perde o atendimento: pacientes (fictícios) das unidades em médio, alto ou crítico.
       m.addLayer({
         id: 'afetados-calor',
@@ -646,6 +639,31 @@ export function MapaComando(p: {
           'circle-stroke-width': ['case', ['get', 'policial'], 1.2, 0],
         },
       })
+      m.addLayer({
+        id: 'destino-halo',
+        type: 'circle',
+        source: 'destino',
+        paint: { 'circle-radius': 18, 'circle-color': '#1f8a5b', 'circle-opacity': 0.18 },
+      })
+      m.addLayer({
+        id: 'destino-pt',
+        type: 'circle',
+        source: 'destino',
+        paint: { 'circle-radius': 8, 'circle-color': '#1f8a5b', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3 },
+      })
+      m.addLayer({
+        id: 'destino-nome',
+        type: 'symbol',
+        source: 'destino',
+        layout: {
+          'text-field': ['concat', ['get', 'nome'], '\n', 'aberta · atende o paciente'],
+          'text-size': 12,
+          'text-offset': [0, 1.5],
+          'text-anchor': 'top',
+          'text-font': ['Noto Sans Regular'],
+        },
+        paint: { 'text-color': '#145c3c', 'text-halo-color': '#ffffff', 'text-halo-width': 1.6 },
+      })
       const clique = (camada: string, tipo: 'unidade' | 'tiroteio') => {
         m.on('click', camada, (e) => {
           const id = e.features?.[0]?.properties?.id
@@ -713,6 +731,22 @@ export function MapaComando(p: {
     else m.easeTo({ ...op, duration: 900 })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.selecionado])
+
+  // destino da rota: a unidade aberta para onde o paciente vai
+  useEffect(() => {
+    const m = mapa.current
+    if (!m) return
+    const pinta = () => {
+      const d = p.rota?.destino_unidade
+      ;(m.getSource('destino') as GeoJSONSource | undefined)?.setData(
+        d
+          ? { type: 'Feature', geometry: { type: 'Point', coordinates: [d.lon, d.lat] }, properties: { nome: nomeCurto(d.nome) } }
+          : { type: 'FeatureCollection', features: [] },
+      )
+    }
+    if (pronto.current) pinta()
+    else m.once('load', pinta)
+  }, [p.rota])
 
   // rota: linha que se desenha e um ponto correndo sobre ela
   useEffect(() => {

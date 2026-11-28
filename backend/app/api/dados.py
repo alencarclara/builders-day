@@ -5,6 +5,10 @@
 - GET /api/agenda?dia=2025-01-24          agenda FICTÍCIA e determinística ("Paciente N")
 - GET /api/rota?origem=CNES&destino=CNES  linha de ônibus direta do GTFS planejado da SMTR
 - GET /api/risco?dia=&hora=HH:MM          nível da regra-guarda por unidade naquele horário
+- GET /api/encaminhar?origem=CNES&dia=&hora=&servico=
+                                          para onde mandar o paciente: a unidade aberta da atenção
+                                          primária mais rápida de alcançar, com a rota (mesmo critério
+                                          da ferramenta melhor_clinica_e_rota da fase B)
 
 Toda resposta traz `origem`. Nenhuma resposta traz bairro (regra do produto: o produto fala de
 unidade e equipe). Caminho dos dados: DADOS_DIR, /app/data ou a pasta data/ do repo.
@@ -25,6 +29,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, HTTPException, Query
 
 from app.contratos import Tiroteio, Unidade
+from app.ferramentas import no_escopo
 from app.regra import guarda
 
 log = logging.getLogger(__name__)
@@ -34,6 +39,16 @@ FUSO = ZoneInfo("America/Sao_Paulo")
 DIA_VALIDACAO = "2025-01-24"
 RAIO_VIZINHAS_M = 3000
 SERVICOS_AGENDA = ("consulta", "pre-natal", "vacina", "curativo", "hipertensao", "diabetes")
+RAIO_ENCAMINHAR_M = 15_000  # o mesmo raio de busca da fase B
+MAX_CANDIDATAS = 5          # abertas checadas com rota, como na fase B
+# Caixa do município do Rio. Algumas coordenadas do CNES caem fora dela (cadastro errado):
+# essas unidades não viram destino e, como origem, a resposta diz que o cadastro está errado.
+CAIXA_RIO = (-23.09, -22.74, -43.80, -43.09)  # lat mín, lat máx, lon mín, lon máx
+
+
+def _no_municipio(u: dict[str, Any]) -> bool:
+    la0, la1, lo0, lo1 = CAIXA_RIO
+    return la0 <= u["lat"] <= la1 and lo0 <= u["lon"] <= lo1
 
 
 def dados_dir() -> Path:
@@ -158,17 +173,19 @@ def agenda(dia: str = DIA_VALIDACAO) -> dict[str, Any]:
     return {"dia": d.isoformat(), "origem": "sintetico", "aviso": "Pacientes e agenda fictícios.", "agenda": itens}
 
 
-@router.get("/rota")
-def rota(origem: str, destino: str, dia: str = DIA_VALIDACAO, hora: str = "08:00") -> dict[str, Any]:
-    por_id = {u["id"]: u for u in unidades()}
-    a, b = por_id.get(origem), por_id.get(destino)
-    if a is None or b is None:
-        raise HTTPException(404, "unidade de origem ou destino não existe")
+def _quando(dia: str, hora: str) -> datetime:
+    try:
+        return datetime.combine(_dia(dia), time.fromisoformat(hora), FUSO)
+    except ValueError as e:
+        raise HTTPException(422, f"hora inválida: {hora} (use HH:MM)") from e
+
+
+def _rota_entre(a: dict[str, Any], b: dict[str, Any], quando: datetime) -> dict[str, Any]:
+    """Rota de ônibus entre duas unidades no horário; sem linha direta, linha reta (e diz isso)."""
     base = {"origem_unidade": {k: a[k] for k in ("id", "nome", "lat", "lon")},
             "destino_unidade": {k: b[k] for k in ("id", "nome", "lat", "lon")}}
     try:
         from app.clients import transito
-        quando = datetime.combine(_dia(dia), time.fromisoformat(hora), FUSO)
         r = transito.rota((a["lat"], a["lon"]), (b["lat"], b["lon"]), quando=quando)
     except Exception as e:
         log.warning("rota indisponível: %s", e)
@@ -181,6 +198,78 @@ def rota(origem: str, destino: str, dia: str = DIA_VALIDACAO, hora: str = "08:00
     emb, des = r["embarque"], r["desembarque"]
     return {**base, **r,
             "geometria": [[a["lon"], a["lat"]], [emb["lon"], emb["lat"]], [des["lon"], des["lat"]], [b["lon"], b["lat"]]]}
+
+
+@router.get("/rota")
+def rota(origem: str, destino: str, dia: str = DIA_VALIDACAO, hora: str = "08:00") -> dict[str, Any]:
+    por_id = {u["id"]: u for u in unidades()}
+    a, b = por_id.get(origem), por_id.get(destino)
+    if a is None or b is None:
+        raise HTTPException(404, "unidade de origem ou destino não existe")
+    return _rota_entre(a, b, _quando(dia, hora))
+
+
+def _como_unidade(u: dict[str, Any]) -> Unidade:
+    return Unidade(id=u["id"], nome=u["nome"], lat=u["lat"], lon=u["lon"],
+                   servicos=u["servicos"], hora_abertura=u["hora_abertura"])
+
+
+@router.get("/encaminhar")
+def encaminhar(origem: str, dia: str = DIA_VALIDACAO, hora: str = "07:00", servico: str = "") -> dict[str, Any]:
+    """Para onde mandar quem ia ser atendido na unidade `origem`, no dia e hora pedidos.
+
+    Mesmo critério da fase B (ferramentas/fase_b.py): só atenção primária (CF e CMS), que ofereça o
+    serviço, que a regra-guarda não ponha em alto ou crítico naquele horário; das abertas mais
+    próximas, a mais rápida de alcançar de ônibus. Devolve também quem ficou de fora e por quê.
+    """
+    por_id = {u["id"]: u for u in unidades()}
+    a = por_id.get(origem)
+    if a is None:
+        raise HTTPException(404, f"unidade '{origem}' não existe")
+    quando = _quando(dia, hora)
+    base_origem = {k: a[k] for k in ("id", "nome", "lat", "lon")}
+    if not _no_municipio(a):
+        return {"origem_unidade": base_origem, "destino_unidade": None, "candidatas": [], "descartadas": [],
+                "origem": "historico",
+                "motivo": "a coordenada desta unidade no CNES cai fora do município; o cadastro precisa ser corrigido"}
+    brutos, origem_tiros = _tiroteios_do_dia(quando.date())
+    tiros = [_como_tiroteio(t) for t in brutos]
+
+    perto = sorted(
+        (u for u in unidades()
+         if u["id"] != origem and _no_municipio(u) and no_escopo(_como_unidade(u))
+         and (not servico or servico in u["servicos"])
+         and guarda.distancia_m(a["lat"], a["lon"], u["lat"], u["lon"]) <= RAIO_ENCAMINHAR_M),
+        key=lambda u: guarda.distancia_m(a["lat"], a["lon"], u["lat"], u["lon"]))
+    abertas: list[dict[str, Any]] = []
+    descartadas: list[dict[str, Any]] = []
+    for u in perto:
+        nivel = guarda.avaliar(_como_unidade(u), tiros, [], quando).nivel
+        if nivel in ("alto", "critico"):
+            descartadas.append({"id": u["id"], "nome": u["nome"], "motivo": f"regra-guarda em {nivel} às {hora}"})
+            continue
+        abertas.append({**u, "nivel": nivel})
+        if len(abertas) >= MAX_CANDIDATAS:
+            break
+    if not abertas:
+        return {"origem_unidade": base_origem, "destino_unidade": None,
+                "candidatas": [], "descartadas": descartadas, "origem": origem_tiros,
+                "motivo": "nenhuma unidade da atenção primária aberta a até 15 km"}
+
+    opcoes = []
+    for u in abertas:
+        r = _rota_entre(a, u, quando)
+        opcoes.append({"rota": r, "nivel": u["nivel"],
+                       "distancia_m": round(guarda.distancia_m(a["lat"], a["lon"], u["lat"], u["lon"]))})
+    opcoes.sort(key=lambda o: (o["rota"]["duracao_min"] is None, o["rota"]["duracao_min"] or 0, o["distancia_m"]))
+    melhor = opcoes[0]
+    return {**melhor["rota"], "nivel_destino": melhor["nivel"], "distancia_m": melhor["distancia_m"],
+            "servico": servico or None, "hora": hora, "origem_tiroteios": origem_tiros,
+            "candidatas": [{"id": o["rota"]["destino_unidade"]["id"], "nome": o["rota"]["destino_unidade"]["nome"],
+                            "nivel": o["nivel"], "distancia_m": o["distancia_m"], "duracao_min": o["rota"]["duracao_min"],
+                            "linha": o["rota"].get("linha")} for o in opcoes],
+            "descartadas": descartadas,
+            "criterio": "atenção primária, oferece o serviço, fora de alto e crítico; a mais rápida de ônibus"}
 
 
 @router.get("/risco")

@@ -57,14 +57,18 @@ export function temCoordenada<T extends { lat?: number; lon?: number }>(u: T): u
 
 /** "SMS CF ZILDA ARNS AP 31" -> "CF Zilda Arns" */
 export function nomeCurto(nome: string): string {
-  if (nome !== nome.toUpperCase()) return nome.replace(/^SMS /, '').replace(/ AP \d+$/, '')
-  return nome
-    .replace(/^SMS /, '')
-    .replace(/ AP \d+$/, '')
-    .toLowerCase()
-    .replace(/(^|\s)\S/g, (c) => c.toUpperCase())
-    .replace(/^(Cf|Cms|Upa) /, (m) => m.toUpperCase())
-    .replace(/ (De|Da|Do|Dos|Das|E|Y) /g, (m) => m.toLowerCase())
+  const curto =
+    nome !== nome.toUpperCase()
+      ? nome.replace(/^SMS /, '').replace(/ AP \d+$/, '')
+      : nome
+          .replace(/^SMS /, '')
+          .replace(/ AP \d+$/, '')
+          .toLowerCase()
+          .replace(/(^|\s)\S/g, (c) => c.toUpperCase())
+          .replace(/^(Cf|Cms|Upa) /, (m) => m.toUpperCase())
+          .replace(/ (De|Da|Do|Dos|Das|E|Y) /g, (m) => m.toLowerCase())
+  // "CF" por extenso: quem lê é a gerente e o paciente, não o cadastro
+  return curto.replace(/^CF /, 'Clínica da Família ')
 }
 
 const CHAVE_GERENTE = 'gerente'

@@ -3,8 +3,8 @@ import { distanciaM, horaLiteral, lerRota, nomeCurto } from './util'
 
 describe('util', () => {
   it('limpa o nome do CNES', () => {
-    expect(nomeCurto('SMS CF ZILDA ARNS AP 31')).toBe('CF Zilda Arns')
-    expect(nomeCurto('CF Zilda Arns')).toBe('CF Zilda Arns')
+    expect(nomeCurto('SMS CF ZILDA ARNS AP 31')).toBe('Clínica da Família Zilda Arns')
+    expect(nomeCurto('CF Zilda Arns')).toBe('Clínica da Família Zilda Arns')
   })
 
   it('lê a hora do relógio simulado sem converter fuso', () => {

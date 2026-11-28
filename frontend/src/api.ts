@@ -164,7 +164,24 @@ export interface Decisao {
   decidida_em?: string
 }
 
+/** Remarcação oferecida ao paciente por link de uso único (backend: api/remarcacao.py). */
+export interface Oferta {
+  id: string
+  atendimento_id: string
+  paciente: string
+  servico: string
+  status: string // aberta, respondida, concluida, expirada...
+  escolha: string | null
+  resultado: string | null
+  link: string
+  horarios: { id: string; inicio: string }[]
+  expira_em: string | null
+  respondida_em: string | null
+  concluida_em: string | null
+}
+
 export interface DecisaoDetalhe extends Decisao {
+  ofertas?: Oferta[]
   eventos?: Evento[]
   avisos?: Aviso[]
   passos?: Passo[]
@@ -219,6 +236,51 @@ export interface Placar {
   }
   unidades: LinhaPlacar[]
   erros: { unidade_id: string; nome: string; quem: 'regra' | 'agente'; esperado: Nivel; obtido: Nivel | null; comentario?: string }[]
+}
+
+/** Uma linha do placar de 24/01/2025 (regra ou agente). */
+export interface LinhaReplay {
+  unidade_id: string
+  nome: string
+  controle: boolean
+  acao_observada: string
+  nivel_esperado: Nivel
+  nivel_regra: Nivel
+  nivel_agente?: Nivel | null
+  acertou: boolean
+  erro_niveis: number
+  tiroteio_mais_perto_m: number | null
+  justificativa?: string
+  divergiu_da_regra?: boolean
+  motivo_da_divergencia?: string
+}
+
+export interface PlacarLado {
+  dia: string
+  fonte_gabarito: string
+  executado_em: string
+  citadas_acerto_exato: number
+  citadas_ate_um_nivel: number
+  citadas_total: number
+  controle_em_baixo: number
+  controle_total: number
+  erros_para_baixo?: number
+  sem_resposta?: number
+  execucoes?: number
+  modelo?: string
+  provedor?: string
+  prompt_versao?: string
+  versao_regra?: string
+  limite?: string
+  regra_nas_mesmas_unidades?: { citadas_acerto_exato: number; controle_em_baixo: number; erros_para_baixo: number }
+  unidades: LinhaReplay[]
+}
+
+export interface PlacarReplay {
+  rotulo: string
+  regra: PlacarLado
+  agente: PlacarLado | null
+  backtest: { rodando: boolean; iniciado_em: string | null; erro: string }
 }
 
 export type EventoStream =
@@ -329,6 +391,11 @@ async function normalizarPainel(bruto: unknown): Promise<Painel> {
 
 const ehAberta = (d: Decisao) => d.status === 'pendente_aprovacao' || d.status === 'revisao_manual'
 
+/** A trilha que importa depois de aprovar ou mudar é a da fase B. */
+function comFaseB<T extends { execucao_id?: string; execucao_fase_b?: string | null }>(r: T): T {
+  return { ...r, execucao_id: r.execucao_id ?? r.execucao_fase_b ?? undefined }
+}
+
 /** Execuções criadas pelo mock têm prefixo próprio: a trilha delas também vem do mock. */
 export const ehExecucaoMock = (id: string) => id.startsWith('mock-')
 
@@ -352,14 +419,26 @@ export const api = {
     return { ...d, eventos: d.eventos ?? d.historico ?? [] }
   },
 
-  aprovar: (id: string, gerente: string) =>
-    comMock<{ decisao?: Decisao; execucao_id?: string }>('/decisoes/{id}/aprovar', 'POST', `/decisoes/${encodeURIComponent(id)}/aprovar`, { gerente }, () =>
-      mock.aprovar(id, gerente),
+  aprovar: async (id: string, gerente: string) =>
+    comFaseB(
+      await comMock<{ decisao?: Decisao; execucao_id?: string; execucao_fase_b?: string | null }>(
+        '/decisoes/{id}/aprovar',
+        'POST',
+        `/decisoes/${encodeURIComponent(id)}/aprovar`,
+        { gerente },
+        () => mock.aprovar(id, gerente),
+      ),
     ),
 
-  mudar: (id: string, nivel: Nivel, motivo: string, gerente: string) =>
-    comMock<{ decisao?: Decisao; execucao_id?: string }>('/decisoes/{id}/mudar', 'POST', `/decisoes/${encodeURIComponent(id)}/mudar`, { nivel, motivo, gerente }, () =>
-      mock.mudar(id, nivel, motivo, gerente),
+  mudar: async (id: string, nivel: Nivel, motivo: string, gerente: string) =>
+    comFaseB(
+      await comMock<{ decisao?: Decisao; execucao_id?: string; execucao_fase_b?: string | null }>(
+        '/decisoes/{id}/mudar',
+        'POST',
+        `/decisoes/${encodeURIComponent(id)}/mudar`,
+        { nivel, motivo, gerente },
+        () => mock.mudar(id, nivel, motivo, gerente),
+      ),
     ),
 
   descartar: (id: string, motivo: string, gerente: string) =>
@@ -369,9 +448,6 @@ export const api = {
 
   relato: (unidade_id: string, texto: string, autor?: string) =>
     comMock<{ execucao_id: string }>('/relatos', 'POST', '/relatos', { unidade_id, texto, autor }, () => mock.relato(unidade_id, texto, autor)),
-
-  avaliar: (unidade_ids?: string[], hora_ref?: string) =>
-    comMock<{ execucao_id: string }>('/avaliacao/rodar', 'POST', '/avaliacao/rodar', { unidade_ids, hora_ref }, () => mock.avaliar(unidade_ids)),
 
   pendencias: async () =>
     lista<Pendencia>(await comMock<unknown>('/pendencias', 'GET', '/pendencias', undefined, () => mock.pendencias()), 'pendencias'),
@@ -383,12 +459,11 @@ export const api = {
 
   avisos: async () => lista<Aviso>(await comMock<unknown>('/avisos', 'GET', '/avisos', undefined, () => mock.avisos()), 'avisos'),
 
-  replayIniciar: (velocidade = 60) =>
-    comMock<{ status: string; relogio_simulado?: string }>('/replay/iniciar', 'POST', '/replay/iniciar', { data: '2025-01-24', velocidade }, () =>
-      mock.replayIniciar(),
-    ),
+  /** Placar de 24/01/2025: a regra, o último backtest do agente e o estado do backtest. */
+  placarReplay: () => chamar<PlacarReplay>('GET', '/replay/placar'),
 
-  placar: () => comMock<Placar>('/replay/placar', 'GET', '/replay/placar', undefined, () => mock.placar()),
+  /** Roda o agente de verdade em 24/01/2025 (leva minutos). Acompanhe por placarReplay. */
+  rodarBacktest: () => chamar<{ status: string }>('POST', '/replay/backtest'),
 
   decisoesCsv: () => apiUrl('/decisoes.csv'),
 }

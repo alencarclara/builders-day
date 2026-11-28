@@ -1,17 +1,27 @@
-import { useCallback, useEffect, useState } from 'react'
-import { api, type Placar } from './api'
-import { hora, horaLiteral, ir, NIVEL_ROTULO } from './util'
+import { Fragment, useCallback, useEffect, useState } from 'react'
+import { api, type LinhaReplay, type Nivel, type PlacarLado, type PlacarReplay } from './api'
+import { useTema } from './comando/tema'
+import { hora, ir, NIVEL_ROTULO, nomeCurto } from './util'
+import './sala.css'
 
-/** Validação: replay de 24/01/2025 contra o gabarito da CNN. Dado histórico, relógio simulado. */
+/**
+ * Validação: o que a regra-guarda e o agente teriam decidido às 07:00 de 24/01/2025, contra o que
+ * as unidades fizeram de fato (gabarito da CNN). Contrato: GET /replay/placar e POST /replay/backtest.
+ */
 export function Validacao() {
-  const [placar, setPlacar] = useState<Placar | null>(null)
+  const { tema, alternar } = useTema()
+  const [placar, setPlacar] = useState<PlacarReplay | null>(null)
   const [erro, setErro] = useState<string | null>(null)
+  const [aberta, setAberta] = useState<string | null>(null)
 
   const ler = useCallback(
     () =>
       api
-        .placar()
-        .then(setPlacar)
+        .placarReplay()
+        .then((p) => {
+          setPlacar(p)
+          setErro(null)
+        })
         .catch((e: Error) => setErro(e.message)),
     [],
   )
@@ -19,144 +29,210 @@ export function Validacao() {
     void ler()
   }, [ler])
 
-  // enquanto o replay roda, acompanha o relógio simulado e o placar
-  const rodando = placar?.status === 'rodando'
+  // enquanto o backtest roda no servidor, acompanha o placar
+  const rodando = !!placar?.backtest.rodando
   useEffect(() => {
     if (!rodando) return
-    const t = setInterval(() => void ler(), 700)
+    const t = setInterval(() => void ler(), 3000)
     return () => clearInterval(t)
   }, [rodando, ler])
 
   const rodar = async () => {
     setErro(null)
     try {
-      await api.replayIniciar(60)
+      await api.rodarBacktest()
       await ler()
     } catch (e) {
       setErro((e as Error).message)
     }
   }
 
-  const citadas = placar?.unidades.filter((u) => !u.controle) ?? []
-  const controle = placar?.unidades.filter((u) => u.controle) ?? []
-  const r = placar?.resumo
+  const regra = placar?.regra
+  const agente = placar?.agente ?? null
+  // as linhas do agente quando houver backtest; senão, as da regra
+  const linhas: LinhaReplay[] = agente?.unidades ?? regra?.unidades ?? []
+  const citadas = linhas.filter((l) => !l.controle)
+  const controle = linhas.filter((l) => l.controle)
 
   return (
-    <div className="validacao">
-      <header className="barra">
-        <button className="marca" onClick={() => ir('capa')}>
+    <div className="vl" data-tema={tema}>
+      <header className="sl-topo">
+        <button className="sl-marca" onClick={() => ir('manifesto')}>
           LEPV Rio
+          <b className="ponto" />
         </button>
-        <nav className="abas-topo">
-          <button className="link" onClick={() => ir('sala')}>
-            Sala do gerente · ao vivo
-          </button>
-          <span className="on">Validação 24/01/2025</span>
+        <nav className="sl-nav">
+          <button onClick={() => ir('comando')}>Comando</button>
+          <button onClick={() => ir('sala')}>Sala da gerente</button>
+          <button className="ativo">Validação</button>
         </nav>
-        <div className="relogio replay" title="Relógio simulado do replay">
-          <span className="hora">{placar?.relogio_simulado ? horaLiteral(placar.relogio_simulado) : '--:--'}</span>
-          <span className="data">24/01/2025</span>
-          <span className="sim">relógio simulado</span>
-        </div>
-        <span className="selo-replay">replay · dado histórico</span>
-        <span className="espaco" />
-        <button className="btn primario" disabled={rodando} onClick={() => void rodar()}>
-          {rodando ? 'Rodando o backtest…' : 'Rodar o backtest'}
+        <span className="sl-espaco" />
+        <a className="sl-link" href={api.decisoesCsv()} target="_blank" rel="noreferrer">
+          decisoes.csv
+        </a>
+        <button className="sl-tema" onClick={alternar} aria-label="Alternar tema">
+          {tema === 'escuro' ? 'claro' : 'escuro'}
         </button>
       </header>
 
-      <main className="validacao-corpo">
-        <h1>Como sabemos que funciona</h1>
-        <p className="nota">
-          Em 24/01/2025 a CNN Brasil publicou quais Clínicas da Família mudaram o funcionamento por causa de tiroteios: quatro adiaram a
-          abertura (lemos como <b>alto</b>) e duas suspenderam as visitas (lemos como <b>médio</b>). O replay avança um relógio simulado
-          até a abertura das unidades e roda a regra-guarda e o agente com os tiroteios daquele dia. As unidades vizinhas não citadas são o
-          controle e deveriam ficar em baixo. A equivalência entre o que a reportagem conta e os níveis é inferência do time.
-        </p>
-        {erro && <div className="erro-box">{erro}</div>}
-        {placar && (
-          <>
-            <p className="executado">
-              {placar.status === 'nunca_rodou' && 'O backtest ainda não rodou neste servidor. Clique em "Rodar o backtest".'}
-              {placar.status === 'rodando' && `Rodando: relógio simulado em ${horaLiteral(placar.relogio_simulado)} de 24/01/2025.`}
-              {placar.status === 'concluido' && placar.executado_em && `Executado às ${hora(placar.executado_em)} de hoje.`}
-              {' '}Fonte do gabarito: {placar.fonte_gabarito}
-            </p>
-            {r && (
-              <div className="placares">
-                <div className="placar">
-                  <b>
-                    {r.regra_acertos}/{r.citadas}
-                  </b>
-                  regra-guarda × gabarito (unidades citadas)
-                </div>
-                <div className="placar">
-                  <b>{placar.status === 'nunca_rodou' ? '–' : `${r.agente_acertos}/${r.citadas}`}</b>
-                  agente × gabarito (unidades citadas)
-                </div>
-                <div className="placar">
-                  <b>
-                    {r.controle_regra_baixo}/{r.controle} · {placar.status === 'nunca_rodou' ? '–' : r.controle_agente_baixo}/{r.controle}
-                  </b>
-                  controle em baixo (regra · agente)
-                </div>
+      <main className="vl-corpo">
+        <section className="vl-abre">
+          <span className="meta">{placar?.rotulo ?? 'REPLAY · 24/01/2025 · relógio simulado · dado histórico'}</span>
+          <h1>O que teria sido decidido às 07:00 de 24/01/2025, contra o que as unidades fizeram</h1>
+          <p>
+            A regra-guarda e o agente rodam com o relógio parado na abertura das clínicas, só com os tiroteios registrados até ali.
+            O gabarito é o que a imprensa registrou naquele dia.
+          </p>
+          <div className="sl-botoes">
+            <button className="sl-btn primario" disabled={rodando} onClick={() => void rodar()}>
+              {rodando ? 'Agente rodando o dia' : 'Rodar o agente de novo'}
+            </button>
+            {rodando && placar?.backtest.iniciado_em && <span className="meta">começou às {hora(placar.backtest.iniciado_em)}, leva alguns minutos</span>}
+          </div>
+          {(erro || placar?.backtest.erro) && <p className="vl-erro">{erro ?? placar?.backtest.erro}</p>}
+        </section>
+
+        {!placar && !erro && <p className="sl-vazio">Lendo o placar</p>}
+
+        {regra && (
+          <section className="vl-placar">
+            <Lado titulo="Regra-guarda" sub={`proposta do time, ${regra.versao_regra ?? ''}`} p={regra} />
+            {agente ? (
+              <Lado titulo="Agente" sub={[agente.modelo, agente.prompt_versao].filter(Boolean).join(' · ')} p={agente} destaque />
+            ) : (
+              <div className="vl-lado vazio">
+                <h2>Agente</h2>
+                <p>O agente ainda não rodou neste servidor. Use o botão acima.</p>
               </div>
             )}
-            <table className="tabela">
-              <thead>
-                <tr>
-                  <th>Unidade</th>
-                  <th>Gabarito</th>
-                  <th>Regra-guarda</th>
-                  <th>Agente</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...citadas, ...controle].map((u) => (
-                  <tr key={u.unidade_id} className={u.controle ? 'controle' : ''}>
-                    <td>
-                      {u.nome}
-                      {u.controle ? <span className="sutil"> · controle</span> : ''}
-                    </td>
-                    <td>
-                      <span className={`tag ${u.esperado}`}>{NIVEL_ROTULO[u.esperado]}</span>
-                    </td>
-                    <td>
-                      <span className={`tag ${u.regra}`}>{NIVEL_ROTULO[u.regra]}</span> {u.acertou_regra ? '✓' : '✗'}
-                    </td>
-                    <td>
-                      {u.agente ? (
-                        <>
-                          <span className={`tag ${u.agente}`}>{NIVEL_ROTULO[u.agente]}</span> {u.acertou_agente ? '✓' : '✗'}
-                        </>
-                      ) : (
-                        '–'
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {placar.erros.length > 0 && (
-              <>
-                <h2>Erros</h2>
-                <ul className="erros">
-                  {placar.erros.map((e, i) => (
-                    <li key={i}>
-                      <b>{e.quem === 'regra' ? 'Regra-guarda' : 'Agente'}</b> em {e.nome}: esperado {NIVEL_ROTULO[e.esperado]}, deu{' '}
-                      {e.obtido ? NIVEL_ROTULO[e.obtido] : 'nada'}.{e.comentario ? ` ${e.comentario}` : ''}
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </>
+          </section>
         )}
-        <p className="nota">
-          A rota sugerida ao paciente é sempre calculada para o horário real de agora: o Google não devolve a rede de ônibus de uma data
-          passada. <a href={api.decisoesCsv()}>Baixar decisoes.csv</a> com cada aprovação, mudança ou descarte, quem decidiu e o modelo usado.
-        </p>
+
+        {agente?.regra_nas_mesmas_unidades && (
+          <p className="vl-nota">
+            Nas mesmas unidades que o agente avaliou, a regra acertou {agente.regra_nas_mesmas_unidades.citadas_acerto_exato} citadas,
+            manteve {agente.regra_nas_mesmas_unidades.controle_em_baixo} de controle em baixo e errou para baixo{' '}
+            {agente.regra_nas_mesmas_unidades.erros_para_baixo} {agente.regra_nas_mesmas_unidades.erros_para_baixo === 1 ? 'vez' : 'vezes'}.
+          </p>
+        )}
+
+        {citadas.length > 0 && (
+          <section className="vl-tabela">
+            <h2>Unidades citadas na imprensa</h2>
+            <Tabela linhas={citadas} comAgente={!!agente} aberta={aberta} setAberta={setAberta} />
+          </section>
+        )}
+        {controle.length > 0 && (
+          <section className="vl-tabela">
+            <h2>Grupo de controle</h2>
+            <p className="meta">Clínicas da Família vizinhas que abriram normalmente: o certo para elas é baixo</p>
+            <Tabela linhas={controle} comAgente={!!agente} aberta={aberta} setAberta={setAberta} />
+          </section>
+        )}
+
+        {regra && (
+          <footer className="vl-fonte">
+            <p>Gabarito: {regra.fonte_gabarito}</p>
+            {agente?.limite && <p>Limite: {agente.limite}</p>}
+            {agente?.executado_em && <p>Agente executado às {hora(agente.executado_em)}</p>}
+          </footer>
+        )}
       </main>
     </div>
+  )
+}
+
+function Lado({ titulo, sub, p, destaque }: { titulo: string; sub: string; p: PlacarLado; destaque?: boolean }) {
+  return (
+    <div className={`vl-lado${destaque ? ' destaque' : ''}`}>
+      <h2>{titulo}</h2>
+      <span className="meta">{sub}</span>
+      <dl>
+        <dt>Acertou o nível exato</dt>
+        <dd>
+          <b>{p.citadas_acerto_exato}</b> de {p.citadas_total} citadas
+        </dd>
+        <dt>Errou por até um nível</dt>
+        <dd>
+          <b>{p.citadas_ate_um_nivel}</b> de {p.citadas_total}
+        </dd>
+        <dt>Controle mantido em baixo</dt>
+        <dd>
+          <b>{p.controle_em_baixo}</b> de {p.controle_total}
+        </dd>
+        {p.erros_para_baixo !== undefined && (
+          <>
+            <dt>Errou para baixo</dt>
+            <dd>
+              <b className={p.erros_para_baixo ? 'ruim' : ''}>{p.erros_para_baixo}</b> {p.erros_para_baixo === 1 ? 'vez' : 'vezes'}
+            </dd>
+          </>
+        )}
+      </dl>
+    </div>
+  )
+}
+
+function Nv({ n }: { n: Nivel | null | undefined }) {
+  if (!n) return <span className="sl-nivel">sem resposta</span>
+  return (
+    <span className={`sl-nivel ${n}`}>
+      <i className={`sl-dot ${n}`} />
+      {NIVEL_ROTULO[n]}
+    </span>
+  )
+}
+
+function Tabela(p: { linhas: LinhaReplay[]; comAgente: boolean; aberta: string | null; setAberta: (id: string | null) => void }) {
+  return (
+    <table>
+      <thead>
+        <tr>
+          <th>Unidade</th>
+          <th>O que fez</th>
+          <th>Esperado</th>
+          <th>Regra</th>
+          {p.comAgente && <th>Agente</th>}
+          <th className="num">Tiroteio mais perto</th>
+        </tr>
+      </thead>
+      <tbody>
+        {p.linhas.map((l) => {
+          const acertouAgente = p.comAgente ? l.nivel_agente === l.nivel_esperado : null
+          return (
+            <Fragment key={l.unidade_id}>
+              <tr
+                className={l.justificativa ? 'clicavel' : ''}
+                onClick={() => l.justificativa && p.setAberta(p.aberta === l.unidade_id ? null : l.unidade_id)}
+              >
+                <td>{nomeCurto(l.nome)}</td>
+                <td className="mudo">{l.acao_observada || 'abriu normalmente'}</td>
+                <td>
+                  <Nv n={l.nivel_esperado} />
+                </td>
+                <td className={l.nivel_regra === l.nivel_esperado ? 'certo' : 'errado'}>
+                  <Nv n={l.nivel_regra} />
+                </td>
+                {p.comAgente && (
+                  <td className={acertouAgente ? 'certo' : 'errado'}>
+                    <Nv n={l.nivel_agente} />
+                    {l.divergiu_da_regra && <span className="meta"> diverge da regra</span>}
+                  </td>
+                )}
+                <td className="num mudo">{l.tiroteio_mais_perto_m != null ? `${l.tiroteio_mais_perto_m} m` : 'nenhum'}</td>
+              </tr>
+              {p.aberta === l.unidade_id && l.justificativa && (
+                <tr className="justificativa">
+                  <td colSpan={p.comAgente ? 6 : 5}>
+                    {l.justificativa}
+                    {l.motivo_da_divergencia ? ` Por que diverge: ${l.motivo_da_divergencia}` : ''}
+                  </td>
+                </tr>
+              )}
+            </Fragment>
+          )
+        })}
+      </tbody>
+    </table>
   )
 }

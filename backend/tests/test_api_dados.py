@@ -85,3 +85,66 @@ def test_rota_com_linha_inclui_pontos(monkeypatch):
     corpo = cliente.get("/api/rota", params={"origem": "6524486", "destino": "9107835"}).json()
     assert corpo["linha"] == "1" and corpo["origem"] == "historico"
     assert len(corpo["geometria"]) == 4
+
+
+# ------------------------------------------------------------------ encaminhamento do paciente
+def _clinicas_citadas():
+    return [u for u in cliente.get("/api/unidades").json()["unidades"] if u["gabarito"]]
+
+
+def test_encaminhar_vale_para_qualquer_unidade_citada_e_qualquer_hora():
+    """Para cada unidade do gabarito, em horários diferentes, o destino é outra unidade da atenção
+    primária, fora de alto e crítico naquele horário, e a rota começa na origem e termina no destino."""
+    from app.contratos import Unidade
+    from app.ferramentas import no_escopo
+
+    for hora in ("06:00", "07:00", "09:30"):
+        nivel_agora = {x["unidade_id"]: x["nivel"] for x in
+                       cliente.get("/api/risco", params={"dia": "2025-01-24", "hora": hora}).json()["unidades"]}
+        for u in _clinicas_citadas():
+            r = cliente.get("/api/encaminhar", params={"origem": u["id"], "dia": "2025-01-24", "hora": hora})
+            assert r.status_code == 200, (u["id"], hora, r.text)
+            c = r.json()
+            d = c["destino_unidade"]
+            assert d is not None, (u["id"], hora, c.get("motivo"))
+            assert d["id"] != u["id"]
+            assert no_escopo(Unidade(id=d["id"], nome=d["nome"], lat=d["lat"], lon=d["lon"],
+                                     servicos=[], hora_abertura="07:00"))
+            assert c["nivel_destino"] in ("baixo", "medio")
+            assert nivel_agora[d["id"]] == c["nivel_destino"]
+            assert c["geometria"][0] == [u["lon"], u["lat"]]
+            assert c["geometria"][-1] == [d["lon"], d["lat"]]
+            assert all(x["id"] != d["id"] for x in c["descartadas"])
+
+
+def test_encaminhar_respeita_o_servico():
+    u = _clinicas_citadas()[0]
+    c = cliente.get("/api/encaminhar", params={"origem": u["id"], "hora": "07:00", "servico": "pre-natal"}).json()
+    por_id = {x["id"]: x for x in cliente.get("/api/unidades").json()["unidades"]}
+    assert "pre-natal" in por_id[c["destino_unidade"]["id"]]["servicos"]
+
+
+def test_encaminhar_unidade_inexistente_da_404_e_hora_invalida_da_422():
+    assert cliente.get("/api/encaminhar", params={"origem": "nao-existe"}).status_code == 404
+    u = _clinicas_citadas()[0]
+    assert cliente.get("/api/encaminhar", params={"origem": u["id"], "hora": "25:99"}).status_code == 422
+
+
+def test_encaminhar_cobre_toda_a_atencao_primaria():
+    """Toda CF e CMS do cadastro tem destino às 07:00; a única exceção é coordenada fora do município,
+    e aí a resposta diz que o cadastro está errado em vez de inventar um destino."""
+    from app.api.dados import _no_municipio
+    from app.contratos import Unidade
+    from app.ferramentas import no_escopo
+
+    todas = cliente.get("/api/unidades").json()["unidades"]
+    ap = [u for u in todas if no_escopo(Unidade(id=u["id"], nome=u["nome"], lat=u["lat"], lon=u["lon"],
+                                                servicos=[], hora_abertura="07:00"))]
+    assert len(ap) > 200
+    for u in ap:
+        c = cliente.get("/api/encaminhar", params={"origem": u["id"], "hora": "07:00"}).json()
+        if _no_municipio(u):
+            assert c["destino_unidade"] is not None, u["id"]
+            assert _no_municipio(c["destino_unidade"])
+        else:
+            assert c["destino_unidade"] is None and "cadastro" in c["motivo"]

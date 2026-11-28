@@ -456,6 +456,8 @@ export function MapaComando(p: {
   selecionado?: string
   onSelecionar: (s: Selecao) => void
   camera?: Camera
+  /** Muda quando a caixa do mapa muda de tamanho por fora: o mapa mede de novo. */
+  tamanho?: unknown
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const mapa = useRef<maplibregl.Map | null>(null)
@@ -661,6 +663,11 @@ export function MapaComando(p: {
     if (reduzMovimento()) m.jumpTo(alvo)
     else m.flyTo({ ...alvo, duration: 4200, essential: true })
   }, [p.tocando])
+
+  // a caixa mudou de tamanho por fora (a sala encolhe o mapa): mede antes de mover a câmera
+  useEffect(() => {
+    mapa.current?.resize()
+  }, [p.tamanho])
 
   // câmera conduzida de fora (discovery)
   const cam = p.camera ? JSON.stringify(p.camera) : ''

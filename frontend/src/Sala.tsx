@@ -37,7 +37,37 @@ function minutoDe(iso: string): number {
   return (h || 0) * 60 + (m || 0)
 }
 
+const LARGURA_PADRAO = 440
+const LARGURA_MIN = 340
+const CHAVE_LARGURA = 'sl-painel-largura'
+
+/** Largura que cabe: nem estreita demais para ler, nem cobrindo o mapa. */
+function limitarLargura(px: number): number {
+  const max = Math.max(LARGURA_MIN, Math.min(900, window.innerWidth - 360))
+  return Math.round(Math.min(max, Math.max(LARGURA_MIN, px)))
+}
+
+function lerLargura(): number {
+  try {
+    const n = Number(localStorage.getItem(CHAVE_LARGURA))
+    return n > 0 ? limitarLargura(n) : LARGURA_PADRAO
+  } catch {
+    return LARGURA_PADRAO
+  }
+}
+
 export function Sala() {
+  const [largura, setLargura] = useState(lerLargura)
+  const [arrastando, setArrastando] = useState(false)
+  const guardarLargura = (px: number) => {
+    const l = limitarLargura(px)
+    setLargura(l)
+    try {
+      localStorage.setItem(CHAVE_LARGURA, String(l))
+    } catch {
+      /* sem armazenamento: vale só nesta visita */
+    }
+  }
   const { tema, alternar } = useTema()
   const [painel, setPainel] = useState<Painel | null>(null)
   const [pendencias, setPendencias] = useState<Pendencia[]>([])
@@ -207,7 +237,7 @@ export function Sala() {
   }, [selecionada, porId, centro, unidades])
 
   return (
-    <div className="sl" data-tema={tema}>
+    <div className={arrastando ? 'sl arrastando' : 'sl'} data-tema={tema} style={{ ['--sl-painel' as string]: `${largura}px` }}>
       <header className="sl-topo">
         <button className="sl-marca" onClick={() => ir('manifesto')}>
           LEPV Rio
@@ -311,6 +341,33 @@ export function Sala() {
       </section>
 
       <aside className="sl-painel">
+        <div
+          className="sl-alca"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Largura do painel: arraste ou use as setas"
+          aria-valuenow={largura}
+          aria-valuemin={LARGURA_MIN}
+          tabIndex={0}
+          title="Arraste para mudar a largura. Dois cliques voltam ao padrão."
+          onPointerDown={(e) => {
+            e.preventDefault()
+            e.currentTarget.setPointerCapture(e.pointerId)
+            setArrastando(true)
+          }}
+          onPointerMove={(e) => {
+            if (arrastando) guardarLargura(window.innerWidth - e.clientX)
+          }}
+          onPointerUp={() => setArrastando(false)}
+          onPointerCancel={() => setArrastando(false)}
+          onDoubleClick={() => guardarLargura(LARGURA_PADRAO)}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowLeft') guardarLargura(largura + 24)
+            else if (e.key === 'ArrowRight') guardarLargura(largura - 24)
+            else return
+            e.preventDefault()
+          }}
+        />
         <div className="sl-abas" role="tablist">
           <BotaoAba aba="decisoes" atual={aba} setAba={setAba} rotulo="Decisões" n={pendentesAprov.length} />
           <BotaoAba aba="pendencias" atual={aba} setAba={setAba} rotulo="Perguntas" n={pendencias.length} alerta />

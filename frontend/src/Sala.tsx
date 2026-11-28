@@ -266,7 +266,6 @@ export function Sala() {
           <b className="ponto" />
         </button>
         <nav className="sl-nav">
-          <button onClick={() => ir('comando')}>Comando</button>
           <button className="ativo">Sala da gerente</button>
           <button onClick={() => ir('validacao')}>Validação</button>
         </nav>

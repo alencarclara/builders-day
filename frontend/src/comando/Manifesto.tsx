@@ -88,13 +88,22 @@ const PASSOS: Passo[] = [
     camera: { center: [-43.293, -22.838], zoom: 13.9, pitch: 0, bearing: 0 },
   },
   {
+    id: 'panorama',
+    min: minutos('10:00'),
+    rotulo: '06 · o panorama',
+    frase: 'A manhã inteira, num painel só',
+    camera: { center: [-43.279, -22.849], zoom: 13.6, pitch: 0, bearing: 0 },
+  },
+  {
     id: 'fim',
-    min: minutos('07:20'),
-    rotulo: '06 · o comando',
-    frase: 'Agora, o comando',
-    camera: { center: [-43.293, -22.838], zoom: 13.4, pitch: 0, bearing: 0 },
+    min: minutos('10:00'),
+    rotulo: '07 · a sala da gerente',
+    frase: 'Agora é com você: entre como gerente',
+    camera: { center: [-43.279, -22.849], zoom: 13.4, pitch: 0, bearing: 0 },
   },
 ]
+
+const NIVEIS_PAINEL = ['baixo', 'medio', 'alto', 'critico'] as const
 
 export function Manifesto() {
   const { tema, alternar } = useTema()
@@ -132,13 +141,6 @@ export function Manifesto() {
     secoes.forEach((s) => obs.observe(s))
     return () => obs.disconnect()
   }, [])
-
-  // o fim da rolagem é o comando: chegando no último passo, ele abre sozinho
-  useEffect(() => {
-    if (ativo !== PASSOS.length - 1) return
-    const t = window.setTimeout(() => ir('comando'), 900)
-    return () => clearTimeout(t)
-  }, [ativo])
 
   const hora10 = hhmm(Math.floor(min / 10) * 10)
   useEffect(() => {
@@ -183,6 +185,19 @@ export function Manifesto() {
   }, [ativo, rota, passo, unidades])
 
   const visiveis = useMemo(() => tiros.filter((t) => minutoRio(t.quando) <= min), [tiros, min])
+  const porNivel = useMemo(() => {
+    const c = { baixo: 0, medio: 0, alto: 0, critico: 0 }
+    for (const u of unidades) c[risco[u.id]?.nivel ?? 'baixo'] += 1
+    return c
+  }, [unidades, risco])
+  const afetados = useMemo(
+    () =>
+      agenda.filter((a) => {
+        const n = risco[a.unidade_id]?.nivel
+        return n === 'alto' || n === 'critico' || (n === 'medio' && a.tipo === 'visita')
+      }).length,
+    [agenda, risco],
+  )
   const origem = unidades.find((u) => u.id === ORIGEM_ROTA)
   const rOrigem = riscoBase[ORIGEM_ROTA]
 
@@ -194,7 +209,6 @@ export function Manifesto() {
           <b className="ponto" />
         </span>
         <nav>
-          <button onClick={() => ir('comando')}>Comando</button>
           <button onClick={() => ir('sala')}>Sala do gerente</button>
           <button onClick={() => ir('validacao')}>Validação</button>
           <button className="ativo" aria-current="page">
@@ -359,9 +373,54 @@ export function Manifesto() {
                   </div>
                 )}
 
+                {p.id === 'panorama' && (
+                  <div className="dc-comp dc-panorama">
+                    <span className="dc-mini">dado histórico · 24/01/2025 · situação às {hhmm(min)}</span>
+                    <div className="dc-pn-numeros">
+                      <div>
+                        <b>{unidades.length || '…'}</b>
+                        <span>unidades monitoradas</span>
+                      </div>
+                      <div className={visiveis.length ? 'destaque' : ''}>
+                        <b>{visiveis.length}</b>
+                        <span>tiroteios até {hhmm(min)}</span>
+                      </div>
+                      <div className={afetados ? 'destaque' : ''}>
+                        <b>{afetados}</b>
+                        <span>atendimentos afetados</span>
+                      </div>
+                    </div>
+                    <div className="dc-pn-niveis">
+                      {NIVEIS_PAINEL.map((n) => (
+                        <span key={n} className={`nv ${n}`}>
+                          <b>{porNivel[n]}</b> {ROTULO[n]}
+                        </span>
+                      ))}
+                    </div>
+                    <ol className="dc-pn-trilho" aria-label="Fluxo do produto">
+                      <li>
+                        <b>1</b> Sinal <small>tiroteio ou relato</small>
+                      </li>
+                      <li>
+                        <b>2</b> Agente investiga <small>regra, tiroteios, agenda</small>
+                      </li>
+                      <li>
+                        <b>3</b> Gerente decide <small>alto e crítico só com aprovação</small>
+                      </li>
+                      <li>
+                        <b>4</b> Paciente avisado <small>unidade aberta e ônibus</small>
+                      </li>
+                    </ol>
+                    <small className="dc-pn-fontes">
+                      Tiroteios: Fogo Cruzado · Unidades: CNES · Agenda e pacientes fictícios · Níveis: regra-guarda, proposta
+                      do time para a SMS calibrar · Linha: GTFS da SMTR
+                    </small>
+                  </div>
+                )}
+
                 {p.id === 'fim' && (
-                  <button className="mf-cta" onClick={() => ir('comando')}>
-                    abrir o comando →
+                  <button className="mf-cta" onClick={() => ir('sala')}>
+                    entrar na sala da gerente →
                   </button>
                 )}
               </div>

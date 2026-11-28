@@ -228,3 +228,30 @@ def test_limitador_libera_depois_de_uma_hora():
         lim.registrar("2.2.2.2")  # total estourou
     agora[0] = 3601
     lim.registrar("2.2.2.2")
+
+
+def test_pedido_do_gerente_dispara_o_agente(modelo):
+    modelo.roteiro = fase_a()
+    r = cliente.post("/avaliacao/rodar", json={"unidade_id": "cf-a", "gerente": "Gerente A"})
+    assert r.status_code == 202
+    e = cliente.get(f"/execucoes/{r.json()['execucao_id']}").json()
+    assert e["gatilho"]["tipo"] == "manual" and "Gerente A" in e["gatilho"]["observacao"]
+    assert cliente.post("/avaliacao/rodar", json={"unidade_id": "x"}).status_code == 404
+
+
+def test_agenda_da_unidade(modelo):
+    agenda = cliente.get("/unidades/cf-a/agenda").json()
+    assert agenda["origem"] == "sintetico" and len(agenda["atendimentos"]) == 5
+    assert all(a["remarcacao"] is None for a in agenda["atendimentos"])
+    assert cliente.get("/unidades/x/agenda").status_code == 404
+
+
+def test_saude_diz_quem_roda_cada_tarefa_do_agente(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "y")
+    for v in ("AGENTE_PROVEDOR", "AGENTE_PROVEDOR_FASE_A", "AGENTE_PROVEDOR_FASE_B", "AGENTE_MODELO_FASE_A",
+              "AGENTE_MODELO_FASE_B"):
+        monkeypatch.delenv(v, raising=False)
+    agente = cliente.get("/saude").json()["agente"]
+    assert agente["fase_a"] == "anthropic:claude-opus-5-5"
+    assert agente["fase_b"].startswith("openrouter:")

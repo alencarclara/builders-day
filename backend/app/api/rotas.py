@@ -318,3 +318,52 @@ def exportar_decisoes() -> StreamingResponse:
                     **{k: ";".join(map(str, d.get(k) or [])) for k in ("acoes", "ids_tiroteios", "ids_relatos")}})
     return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv; charset=utf-8",
                              headers={"Content-Disposition": "attachment; filename=decisoes.csv"})
+
+
+# ------------------------------------------------------------------ agenda da clínica (gerente)
+@router.get("/unidades/{unidade_id}/agenda")
+def agenda_da_unidade(unidade_id: str) -> dict[str, Any]:
+    """Agenda do dia da clínica para o gerente: situação de cada paciente e a remarcação, se houve.
+
+    Junta a agenda fictícia com as ofertas de remarcação da fase B (docs/REMARCACAO.md): o link enviado,
+    o que o paciente escolheu e o que o agente fez com a escolha.
+    """
+    p = servicos.plataforma()
+    u = p.obter_unidade(unidade_id)
+    if u is None:
+        raise HTTPException(404, f"unidade '{unidade_id}' não existe")
+    itens = []
+    for a in p.ler_agenda(unidade_id):
+        ofertas = p.ofertas_do_atendimento(a.id)
+        ultima = ofertas[-1] if ofertas else None
+        resultado = (ultima or {}).get("resultado") or {}
+        itens.append({
+            "id": a.id, "paciente": a.paciente, "tipo": a.tipo, "servico": a.servico, "hora": a.hora,
+            "prioridade": a.prioridade, "microarea": a.microarea, "situacao": a.status,
+            "remarcacao": None if ultima is None else {
+                "oferta_id": ultima["id"], "estado": ultima["status"], "escolha": ultima.get("escolha"),
+                "resultado": resultado.get("tipo"), "novo_horario": resultado.get("inicio"),
+                "link": p.url_da_oferta(ultima["token"]) if ultima.get("token") else None,
+            },
+        })
+    return _local({"unidade_id": unidade_id, "nome": u.nome, "origem": "sintetico", "atendimentos": itens})
+
+
+# ------------------------------------------------------------------ pedido do gerente (gatilho "manual")
+class PedidoAvaliacao(BaseModel):
+    unidade_id: str
+    gerente: str = Field(default="", max_length=120)
+    observacao: str = Field(default="", max_length=500)
+
+
+@router.post("/avaliacao/rodar", status_code=202)
+def pedir_avaliacao(x: PedidoAvaliacao, request: Request) -> dict[str, Any]:
+    """O gerente pede uma avaliação da unidade agora. Entra no limite de custo."""
+    p = servicos.plataforma()
+    if p.obter_unidade(x.unidade_id) is None:
+        raise HTTPException(404, f"unidade '{x.unidade_id}' não existe")
+    contar_execucao(request)
+    quem = f"Pedido do gerente {x.gerente}".strip() if x.gerente else "Pedido do gerente"
+    obs = quem + (f": {x.observacao}" if x.observacao else ".")
+    eid = servicos.iniciar_fase_a(Gatilho("manual", x.unidade_id, observacao=obs))
+    return {"execucao_id": eid, "status": "rodando"}

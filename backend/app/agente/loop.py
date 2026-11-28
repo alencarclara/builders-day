@@ -36,7 +36,7 @@ class Fase:
     max_iteracoes: int
 
 
-FASE_A = Fase("A", (_PROMPTS / "fase_a.md").read_text(encoding="utf-8"), "fase_a-v4", DEFINICOES, 15)
+FASE_A = Fase("A", (_PROMPTS / "fase_a.md").read_text(encoding="utf-8"), "fase_a-v5", DEFINICOES, 15)
 FASE_B = Fase("B", (_PROMPTS / "fase_b.md").read_text(encoding="utf-8"), "fase_b-v1", DEFINICOES_B, 25)
 _FASES = {"A": FASE_A, "B": FASE_B}
 PROMPT_VERSAO = FASE_A.prompt_versao

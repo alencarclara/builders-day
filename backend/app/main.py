@@ -11,7 +11,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import clock, servicos
-from app.api import dados, health, ligacao, ligacao_agendada, remarcacao, rotas
+from app.api import dados, health, ligacao, ligacao_agendada, remarcacao, rotas, simulacao
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -34,6 +34,7 @@ app = FastAPI(title="LEPV Rio: Linha de Evidências para Proteger Vidas", lifesp
 app.include_router(health.router)
 app.include_router(rotas.router)
 app.include_router(remarcacao.router)
+app.include_router(simulacao.router)
 app.include_router(ligacao.router)
 app.include_router(ligacao_agendada.router)
 app.include_router(dados.router)

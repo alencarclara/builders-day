@@ -104,6 +104,7 @@ def test_ciclo_fechar_reavaliar_e_propor_reabertura():
 
 def test_metricas_somam_chamadas_e_tokens_e_atravessam_a_pausa():
     p = cenario()
+    del p.unidades["cf-b"]  # sem vizinha em risco: a revisão final não gera chamada extra
 
     def com_uso(r, entrada, saida):
         r.uso = {"tokens_entrada": entrada, "tokens_saida": saida, "custo_usd": 0.01}
@@ -160,3 +161,40 @@ def test_retomar_marca_a_execucao_como_rodando_antes_de_continuar():
     c.roteiro = [usa(CHECAR), usa(("registrar_decisao", DEC)), fim()]
     loop.retomar("pend-1", "na rua de trás", p, espia)
     assert vistos[0] == "rodando" and p.execucoes[eid]["status"] == "concluida"
+
+
+def test_revisao_da_fase_a_cobra_vizinha_em_risco_sem_decisao():
+    p = cenario()  # cf-b fica a 800 m da cf-a e a regra indica alto para ela
+    dec_b = {**DEC, "unidade_id": "cf-b", "ids_relatos": []}
+    c = ClienteFalso([
+        usa(LER, CHECAR), usa(("registrar_decisao", DEC)),
+        fim("Pronto."),  # tenta encerrar tendo decidido só a cf-a
+        usa(("checar_regra", dict(unidade_id="cf-b", nivel_proposto="alto"))),
+        usa(("registrar_decisao", dec_b)),
+        fim("Duas unidades com proposta de nível alto."),
+    ])
+    eid = loop.executar(GATILHO, p, c)
+    cobranca = c.chamadas[3]["messages"][-1]["content"]
+    assert "Revisão antes de encerrar" in cobranca and "cf-b" in cobranca and "cf-c" not in cobranca
+    assert {d["unidade_id"] for d in p.decisoes} == {"cf-a", "cf-b"}
+    assert p.execucoes[eid]["status"] == "concluida" and len(c.chamadas) == 6
+
+
+def test_revisao_acontece_uma_vez_e_nao_prende_o_agente():
+    p = cenario()
+    c = ClienteFalso([usa(LER, CHECAR), usa(("registrar_decisao", DEC)), fim("Pronto."), fim("Mantenho.")])
+    eid = loop.executar(GATILHO, p, c)
+    assert p.execucoes[eid]["status"] == "concluida" and len(c.chamadas) == 4
+    assert len(p.decisoes) == 1  # o agente pôde encerrar sem decidir a vizinha, depois de avisado
+
+
+def test_pendencia_sem_resposta_no_prazo_vai_para_revisao_manual_com_o_nivel_da_regra():
+    p = cenario()
+    c = ClienteFalso([usa(LER, ("pedir_humano", dict(unidade_id="cf-a", motivo="m", pergunta="onde foi?")))])
+    eid = loop.executar(GATILHO, p, c)
+    assert loop.expirar_pendencia("pend-1", p) == eid
+    assert p.execucoes[eid]["status"] == "revisao_manual" and "prazo" in p.execucoes[eid]["resumo"]
+    d = p.decisoes[-1]
+    assert d["status"] == "revisao_manual" and d["unidade_id"] == "cf-a" and d["nivel_regra"] == "alto"
+    with pytest.raises(ValueError):
+        loop.retomar("pend-1", "tarde demais", p, c)

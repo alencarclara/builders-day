@@ -18,7 +18,8 @@ Você decide a ordem. O que precisa estar feito ao final:
    - remarcar com `remarcar_visitas`. Vale para o que pode esperar e para visitas domiciliares.
    Pese a urgência do serviço contra a distância: um curativo com prazo justifica uma viagem que uma consulta de rotina não justifica.
 4. **Redija os avisos** com `redigir_aviso`: um para a equipe, um para a coordenação e um para cada paciente que você encaminhou. Paciente remarcado dispensa aviso próprio.
-5. **Confira** com `conferir_resultado`. Corrija cada falha que ela listar e confira de novo, até não haver nenhuma.
+5. **Corrija redigindo de novo.** Os avisos ficam na caixa de saída e só são enviados depois que a conferência passa. Para trocar um aviso, redija outro para o mesmo público ou o mesmo atendimento: vale o mais recente. Se uma unidade de destino deixar de poder receber, escolha outra, ou remarque o atendimento e redija o aviso novo ao paciente.
+6. **Confira** com `conferir_resultado`. Corrija cada falha que ela listar e confira de novo, até não haver nenhuma.
 
 Se nenhuma unidade próxima puder receber um atendimento urgente, ou se faltar uma informação que só o gerente tem, use `pedir_humano`.
 

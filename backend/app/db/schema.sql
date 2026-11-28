@@ -184,3 +184,25 @@ CREATE TABLE IF NOT EXISTS ofertas (
     concluida_em   TEXT
 );
 CREATE INDEX IF NOT EXISTS ofertas_atendimento ON ofertas (atendimento_id);
+
+-- Contato que QUEM TESTA informou na tela para receber os avisos daquele teste (PLANO 2.7).
+-- Pacientes são fictícios e nunca recebem nada.
+CREATE TABLE IF NOT EXISTS contatos_teste (
+    execucao_id TEXT PRIMARY KEY,                   -- a execução da fase A que o relato abriu
+    email       TEXT,
+    celular     TEXT,                               -- E.164, por exemplo +5521999990000
+    criado_em   TEXT NOT NULL
+);
+
+-- Cada tentativa de envio de um aviso, por canal. Só acréscimo.
+CREATE TABLE IF NOT EXISTS envios (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    aviso_id   TEXT NOT NULL,
+    canal      TEXT NOT NULL,                       -- email | sms
+    destino    TEXT NOT NULL,
+    status     TEXT NOT NULL,                       -- enviado | nao_enviado
+    motivo     TEXT NOT NULL DEFAULT '',
+    criado_em  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS envios_aviso ON envios (aviso_id);
+CREATE INDEX IF NOT EXISTS envios_destino ON envios (destino, criado_em);

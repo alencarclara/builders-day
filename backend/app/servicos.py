@@ -72,7 +72,8 @@ def plataforma() -> PlataformaSQLite:
             _plataforma = PlataformaSQLite(os.environ.get("DATABASE_PATH", "/data/copiloto.db"),
                                            fogo_cruzado=FogoCruzado.do_ambiente(),
                                            rotas=transito.rota,
-                                           geocodificador=_geocodificador())
+                                           geocodificador=_geocodificador(),
+                                           ao_salvar_aviso=lambda aid: _em_fundo(lambda: enviar_aviso(aid)))
             # o GTFS leva cerca de 20 s para carregar: fora do caminho da primeira execução do agente
             threading.Thread(target=transito.carregar, name="gtfs", daemon=True).start()
             _tipos = carregar_dados(_plataforma)
@@ -130,14 +131,14 @@ def iniciar_resposta(oferta_id: str) -> str:
     return eid
 
 
-def iniciar_fase_a(gatilho: Gatilho) -> str:
+def iniciar_fase_a(gatilho: Gatilho, execucao_id: str | None = None) -> str:
     """Cria a execução, devolve o id na hora e roda a fase A em fundo.
 
     Decisão que sai valendo em nível médio segue direto para a fase B (o agente age sozinho
     no médio). Alto, crítico e reabertura esperam o gerente aprovar.
     """
     p = plataforma()
-    eid = p.criar_execucao(gatilho)
+    eid = execucao_id or p.criar_execucao(gatilho)
 
     def rodar() -> None:
         loop.executar(gatilho, p, _chamar, execucao_id=eid)
@@ -248,3 +249,66 @@ def iniciar_backtest() -> bool:
 
     _em_fundo(rodar)
     return True
+
+
+
+# ---------------------------------------------------------------- envio real dos avisos (PLANO 2.7)
+LIMITE_EMAIL_HORA = int(os.environ.get("LIMITE_EMAIL_HORA", "25"))
+LIMITE_SMS_HORA = int(os.environ.get("LIMITE_SMS_HORA", "5"))
+_PUBLICO = {"equipe": "à equipe", "paciente": "ao paciente", "coordenacao": "à coordenação"}
+
+
+def _texto_email(aviso: dict, unidade: str) -> str:
+    return (
+        "Este é um aviso de TESTE do Copiloto do Programa Acesso (Builders Day Rio).\n"
+        "Você recebe porque informou este e-mail na tela. Pacientes, agenda e contatos são fictícios.\n\n"
+        f"Aviso {_PUBLICO.get(aviso.get('publico'), '')} · {unidade}\n"
+        "------------------------------------------------------------\n"
+        f"{aviso.get('texto', '')}\n"
+        "------------------------------------------------------------\n"
+        "Redigido pelo agente; a decisão de fechar ou reabrir a unidade é sempre do gerente.\n"
+    )
+
+
+def enviar_aviso(aviso_id: str, p: PlataformaSQLite | None = None) -> list[dict]:
+    """Manda o aviso para o contato de quem testa. Devolve o que foi registrado em `envios`.
+
+    E-mail: todos os avisos daquele teste. SMS: só o aviso ao paciente (o que leva o link), para
+    gastar pouco. Nada sai se a decisão não estiver valendo, nem acima do limite por destinatário.
+    """
+    from datetime import timedelta
+
+    from app.clients import avisos as canal
+    p = p or plataforma()
+    aviso = p.obter_aviso(aviso_id)
+    contato = p.contato_da_decisao(aviso.get("decisao_id")) if aviso else None
+    if not contato:
+        return []  # ninguém pediu para receber: fica só na caixa de saída
+    decisao = p.obter_decisao(aviso["decisao_id"])
+    u = p.obter_unidade(aviso.get("unidade_id") or "")
+    unidade = u.nome if u else ""
+    desde = p.agora() - timedelta(hours=1)
+    registros = []
+
+    def registrar(c: str, destino: str, r: "canal.Resultado") -> None:
+        status = "enviado" if r.enviado else "nao_enviado"
+        p.registrar_envio(aviso_id, c, destino, status, r.motivo)
+        registros.append({"canal": c, "status": status, "motivo": r.motivo})
+
+    alvos = []
+    if contato.get("email"):
+        alvos.append(("email", contato["email"], LIMITE_EMAIL_HORA))
+    if contato.get("celular") and aviso.get("publico") == "paciente":
+        alvos.append(("sms", contato["celular"], LIMITE_SMS_HORA))
+    for c, destino, limite in alvos:
+        if not decisao or decisao.get("status") != "vigente":
+            registrar(c, destino, canal.Resultado(False, "a decisão ainda não está valendo (espera o gerente)"))
+        elif p.envios_recentes(destino, desde) >= limite:
+            registrar(c, destino, canal.Resultado(False, f"limite de {limite} envios por hora para este contato"))
+        elif c == "email":
+            registrar(c, destino, canal.enviar_email(
+                destino, f"[Teste · Copiloto] Aviso {_PUBLICO.get(aviso.get('publico'), '')} · {unidade}",
+                _texto_email(aviso, unidade)))
+        else:
+            registrar(c, destino, canal.enviar_sms(destino, f"[Teste] {aviso.get('texto', '')}"))
+    return registros

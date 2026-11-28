@@ -253,6 +253,7 @@ O loop garante:
 
 ```
 POST /relatos                  {unidade_id, texto}        → {execucao_id}   # dispara o agente
+                               # opcional: contato_email, contato_celular (quem testa recebe os avisos)
 POST /avaliacao/rodar          {unidade_ids?, hora_ref?}  → {execucao_id}
 GET  /painel?hora_ref=         → unidades com nível vigente, status, pendências
 GET  /decisoes/{id}            → decisão + por quê + avisos + passos
@@ -262,6 +263,7 @@ POST /decisoes/{id}/descartar  {motivo}
 GET  /pendencias               → perguntas do agente ao gerente (pedir_humano)
 POST /pendencias/{id}/responder {gerente, resposta}       # retoma o agente
 GET  /avisos                   → caixa de saída simulada
+GET  /avisos/canais            → e-mail e SMS ligados? texto do campo de contato (inclui o aviso da conta trial)
 GET  /decisoes.csv             → exportação para auditoria
 GET  /execucoes/{id}/stream    → SSE com os passos do agente ao vivo (o "agente pensando" da demo)
 POST /replay/backtest                                     → roda o agente de verdade em 24/01/2025 (minutos, em fundo)

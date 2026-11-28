@@ -56,6 +56,32 @@ class NovoRelato(BaseModel):
     unidade_id: str
     texto: str = Field(min_length=3, max_length=2000)
     autor: str = Field(default="", max_length=120)
+    # "Receber os avisos deste teste": contato de QUEM TESTA (opcional). Pacientes são fictícios.
+    contato_email: str | None = Field(default=None, max_length=200)
+    contato_celular: str | None = Field(default=None, max_length=30)
+
+
+def _validar_contato(email: str | None, celular: str | None) -> tuple[str | None, str | None]:
+    from app.clients import avisos as canal
+    e, c = canal.normalizar_email(email), canal.normalizar_celular(celular)
+    if (email and email.strip() and not e) or (celular and celular.strip() and not c):
+        raise HTTPException(422, "contato inválido: confira o e-mail ou o celular (com DDD)")
+    return e, c
+
+
+def _guardar_contato(eid: str, e: str | None, c: str | None) -> dict[str, Any]:
+    """Guarda o contato já validado; devolve o que a tela deve mostrar sobre o envio."""
+    from app.clients import avisos as canal
+    if e or c:
+        servicos.plataforma().salvar_contato(eid, e, c)
+    saida: dict[str, Any] = {}
+    if e:
+        saida["email"] = canal.mascarar(e)
+    if c:
+        saida["celular"] = canal.mascarar(c)
+        if canal.sms_em_trial():
+            saida["aviso"] = canal.AVISO_TRIAL
+    return saida
 
 
 @router.post("/relatos", status_code=202)
@@ -67,10 +93,14 @@ def criar_relato(r: NovoRelato, request: Request) -> dict[str, Any]:
     repetido = p.execucao_de_relato_repetido(r.unidade_id, r.texto, p.agora() - REPETIDO_EM)
     if repetido:
         return {"execucao_id": repetido, "relato_id": None, "status": "repetido"}
+    email, celular = _validar_contato(r.contato_email, r.contato_celular)
     contar_execucao(request)
     rid = p.salvar_relato(r.unidade_id, r.texto.strip(), r.autor.strip())
-    eid = servicos.iniciar_fase_a(Gatilho("relato", r.unidade_id, relato_id=rid))
-    return {"execucao_id": eid, "relato_id": rid, "status": "rodando"}
+    gatilho = Gatilho("relato", r.unidade_id, relato_id=rid)
+    eid = p.criar_execucao(gatilho)
+    envio = _guardar_contato(eid, email, celular)  # antes de o agente começar
+    servicos.iniciar_fase_a(gatilho, execucao_id=eid)
+    return {"execucao_id": eid, "relato_id": rid, "status": "rodando", "envio": envio}
 
 
 # ------------------------------------------------------------------ painel
@@ -254,12 +284,21 @@ def responder(pendencia_id: str, r: Resposta, request: Request) -> dict[str, Any
 
 
 # ------------------------------------------------------------------ caixa de saída
+@router.get("/avisos/canais")
+def canais_de_envio() -> dict[str, Any]:
+    """Para o campo "receber os avisos deste teste": o que está ligado e o texto que avisa quem testa."""
+    from app.clients import avisos as canal
+    return canal.canais()
+
+
 @router.get("/avisos")
 def avisos() -> list[dict[str, Any]]:
     """Caixa de saída: avisos redigidos pelo agente. Pacientes são fictícios; envio simulado."""
     p = servicos.plataforma()
     nomes = {u.id: u.nome for u in p.listar_unidades()}
+    from app.clients import avisos as canal
     return _local([{**a, "unidade_nome": nomes.get(a.get("unidade_id"), a.get("unidade_id")),
+                    "envios": [{**x, "destino": canal.mascarar(x["destino"])} for x in p.envios_do_aviso(a["id"])],
                     "unidade_destino_nome": nomes.get(a.get("unidade_destino_id")) if a.get("unidade_destino_id")
                     else None, "origem": "simulado"}
                    for a in p.listar_todos_avisos()])

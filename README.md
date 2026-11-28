@@ -23,3 +23,12 @@ Bibliotecas e serviços de terceiros usados (o restante do código foi escrito n
 ## Remarcação pelo paciente
 
 Quando uma unidade fecha, o agente oferece remarcação a quem ficou sem atendimento: grava na caixa de saída um aviso com um link de uso único (`/r/<código>`). Na página, o paciente escolhe um dos próximos horários livres, pede outra clínica próxima ou diz que não consegue. A escolha volta ao agente, que grava a nova data, encaminha o paciente ou aciona a equipe. Pacientes e agenda são fictícios. Próximos passos: agenda real da unidade, envio por SMS e e-mail, lembretes. Detalhes em `docs/REMARCACAO.md`.
+
+## Avisos por e-mail e SMS (para quem testa)
+
+Ao enviar um relato, informe o seu e-mail (e, se quiser, o celular) no campo "Receber os avisos deste teste". Os avisos que o agente redigir para aquele teste chegam a esse contato, marcados como TESTE. Os pacientes são fictícios e nunca recebem nada.
+
+- **E-mail:** chega a qualquer endereço.
+- **SMS:** estamos na conta gratuita (trial) da Twilio, que só envia para celulares cadastrados pela equipe. **Se você está avaliando o projeto, apenas o e-mail será enviado.** O aviso por SMS aparece na caixa de saída como "não enviado (conta trial)", sem erro.
+- Todos os avisos, inclusive o link de remarcação do paciente, ficam na caixa de saída da tela, com o link clicável.
+- Nada é enviado antes de o gerente aprovar uma decisão de nível alto ou crítico, e há limite de envios por contato e por hora.

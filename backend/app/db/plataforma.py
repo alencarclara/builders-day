@@ -68,7 +68,8 @@ class PlataformaSQLite:
                  agora: Callable[[], datetime] = clock.agora,
                  fogo_cruzado: FonteTiroteios | None = None,
                  rotas: Callable[..., dict[str, Any] | None] | None = None,
-                 geocodificador: Callable[..., dict[str, Any] | None] | None = None):
+                 geocodificador: Callable[..., dict[str, Any] | None] | None = None,
+                 ao_salvar_aviso: Callable[[str], None] | None = None):
         if caminho != ":memory:":
             Path(caminho).parent.mkdir(parents=True, exist_ok=True)
         self._con = sqlite3.connect(str(caminho), check_same_thread=False, isolation_level=None)
@@ -78,6 +79,7 @@ class PlataformaSQLite:
         self._fonte = fogo_cruzado
         self._rotas = rotas                    # rota(origem, destino, quando) -> dict | None
         self._geocodificador = geocodificador  # localizar(texto, perto) -> dict | None
+        self._ao_salvar_aviso = ao_salvar_aviso  # dispara o envio real (e-mail, SMS) em fundo
         self._sincronizado: tuple[datetime, datetime] | None = None  # (desde, quando)
         self.ultima_consulta_fc: dict[str, str] | None = None  # para o /saude
         with self._trava:
@@ -376,12 +378,49 @@ class PlataformaSQLite:
             return None
 
     def salvar_aviso(self, aviso: dict[str, Any]) -> str:
+        """Grava na caixa de saída e avisa quem envia de verdade (só para o contato de quem testa)."""
         aid = _novo_id("av")
         self._x("INSERT INTO avisos (id, execucao_id, decisao_id, unidade_id, publico, texto, dados, criado_em) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (aid, aviso["execucao_id"], aviso.get("decisao_id"), aviso.get("unidade_id"), aviso.get("publico"),
                  aviso.get("texto", ""), _dump(aviso), self._agora_iso()))
+        if self._ao_salvar_aviso is not None:
+            try:
+                self._ao_salvar_aviso(aid)
+            except Exception:  # o envio nunca derruba o agente
+                log.exception("falha ao disparar o envio do aviso %s", aid)
         return aid
+
+    def obter_aviso(self, aviso_id: str) -> dict[str, Any] | None:
+        r = self._q("SELECT * FROM avisos WHERE id = ?", (aviso_id,))
+        return {**json.loads(r[0]["dados"]), "id": r[0]["id"], "criado_em": r[0]["criado_em"]} if r else None
+
+    # ---------------------------------------------------------------- envio real (contato de quem testa)
+    def salvar_contato(self, execucao_id: str, email: str | None, celular: str | None) -> None:
+        self._x("INSERT OR REPLACE INTO contatos_teste VALUES (?, ?, ?, ?)",
+                (execucao_id, email, celular, self._agora_iso()))
+
+    def contato_da_decisao(self, decisao_id: str | None) -> dict[str, Any] | None:
+        """Contato informado no relato que abriu a execução onde a decisão nasceu."""
+        if not decisao_id:
+            return None
+        r = self._q("SELECT c.email, c.celular FROM decisoes d JOIN contatos_teste c ON c.execucao_id = d.execucao_id "
+                    "WHERE d.id = ?", (decisao_id,))
+        return dict(r[0]) if r else None
+
+    def registrar_envio(self, aviso_id: str, canal: str, destino: str, status: str, motivo: str = "") -> None:
+        self._x("INSERT INTO envios (aviso_id, canal, destino, status, motivo, criado_em) VALUES (?, ?, ?, ?, ?, ?)",
+                (aviso_id, canal, destino, status, motivo, self._agora_iso()))
+
+    def envios_do_aviso(self, aviso_id: str) -> list[dict[str, Any]]:
+        return [dict(r) for r in self._q("SELECT canal, destino, status, motivo, criado_em FROM envios "
+                                          "WHERE aviso_id = ? ORDER BY id", (aviso_id,))]
+
+    def envios_recentes(self, destino: str, desde: datetime) -> int:
+        """Quantos envios de verdade este destino recebeu desde `desde` (limite por destinatário)."""
+        r = self._q("SELECT count(*) AS n FROM envios WHERE destino = ? AND status = 'enviado' AND criado_em >= ?",
+                    (destino, _iso(desde)))
+        return r[0]["n"]
 
     def avisos_da_decisao(self, decisao_id: str) -> list[dict[str, Any]]:
         return [{**json.loads(r["dados"]), "id": r["id"], "envio": r["envio"], "criado_em": r["criado_em"]}

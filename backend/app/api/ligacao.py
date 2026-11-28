@@ -89,6 +89,19 @@ def _audio_da_ultima_fala(ligacao_id: str, falas_do_agente: list[str]) -> str | 
     return None
 
 
+def voz_da_primeira_fala(ligacao_id: str, fala: str, base: str) -> str | None:
+    """URL do áudio da primeira fala (ElevenLabs), ou None sem voz. Usada ao abrir a ligação e ao atender a agendada.
+
+    A primeira fala vira áudio antes de discar: /voz/{id}/inicio só toca o que já está pronto.
+    """
+    if not voz.configurado():
+        return None
+    audio = _audio_url(base, _com_voz(ligacao_id, {"fala": fala}).get("audio_id"))
+    if not (voz.fixo_pronto(tel.ESPERE) and voz.fixo_pronto(ligacao.FALA_DE_CONTINGENCIA)):
+        _executor.submit(_aquecer_frases_fixas)
+    return audio
+
+
 @router.get("/voz/audio/{audio_id}.mp3", include_in_schema=False)
 def audio_da_voz(audio_id: str) -> Response:
     audio = voz.obter(audio_id)
@@ -126,13 +139,9 @@ def abrir_ligacao(atendimento_id: str, pedido: Pedido, request: Request) -> dict
     lid, base = inicio["ligacao_id"], _base(request)
     saida: dict[str, Any] = {"ligacao_id": lid, "primeira_fala": inicio["fala"], "pagina": f"{base}/ligacao/{lid}",
                              "canal": "navegador", "origem": "sintetico"}
-    if voz.configurado():
-        # a primeira fala vira áudio antes de discar: /voz/{id}/inicio só toca o que já está pronto
-        audio = _audio_url(base, _com_voz(lid, {"fala": inicio["fala"]}).get("audio_id"))
-        if audio:
-            saida["audio_url"] = audio
-        if not (voz.fixo_pronto(tel.ESPERE) and voz.fixo_pronto(ligacao.FALA_DE_CONTINGENCIA)):
-            _executor.submit(_aquecer_frases_fixas)
+    audio = voz_da_primeira_fala(lid, inicio["fala"], base)
+    if audio:
+        saida["audio_url"] = audio
     if numero:
         r = tel.ligar(numero, f"{base}/voz/{lid}/inicio")
         saida.update(canal="telefone" if r["ok"] else "navegador", telefone=tel.mascarar(numero),
@@ -235,27 +244,18 @@ def voz_continua(ligacao_id: str, request: Request) -> Response:
 
 
 # ------------------------------------------------------------------ ligação simulada no navegador
-_PAGINA = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Ligação simulada</title>
-<style>
-body{font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;padding:16px;background:#f3f5f2;color:#17211c}
-.faixa{background:#fbeed3;border:1px solid #e0c98f;border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:12px}
-#falas{display:flex;flex-direction:column;gap:8px;min-height:220px}
+# Peças da conversa no navegador, usadas aqui e na página da ligação agendada (api/ligacao_agendada.py).
+# O JS espera `id` (a ligação) declarado antes e os elementos #falas, #f, #t, #mic e #fim.
+CSS_CONVERSA = """#falas{display:flex;flex-direction:column;gap:8px;min-height:220px}
 .f{padding:10px 12px;border-radius:12px;max-width:85%;line-height:1.45}
 .agente{background:#fff;border:1px solid #c9d1ca;align-self:flex-start}
 .paciente{background:#dff2ea;align-self:flex-end}
 form{display:flex;gap:8px;margin-top:14px}input{flex:1;padding:10px;border:1px solid #c9d1ca;border-radius:8px;font-size:16px}
 button{padding:10px 14px;border-radius:8px;border:1px solid #0e6a52;background:#0e6a52;color:#fff;font-size:15px;cursor:pointer}
 button.sec{background:#fff;color:#0e6a52}.ouvir{display:block;margin-top:6px;padding:4px 10px;font-size:13px}#fim{margin-top:14px;font-size:14px;color:#56635b}
-</style></head><body>
-<div class="faixa"><b>Ligação simulada no navegador.</b> Dados fictícios: nenhum paciente real. As falas do agente
-são geradas na hora pelo modelo; a voz é sintetizada (ElevenLabs quando configurado, senão a do seu navegador).</div>
-<div id="falas"></div>
-<form id="f"><input id="t" placeholder="Fale ou digite a resposta do paciente" autocomplete="off">
-<button type="button" class="sec" id="mic" hidden>Falar</button><button>Enviar</button></form>
-<div id="fim"></div>
-<script>
-const id = __ID__, falas = document.getElementById('falas'), t = document.getElementById('t');
+"""
+
+JS_CONVERSA = """const falas = document.getElementById('falas'), t = document.getElementById('t');
 let encerrada = false, tocando = null;
 function vozDoNavegador(texto){ if ('speechSynthesis' in window){ const u = new SpeechSynthesisUtterance(texto);
   u.lang = 'pt-BR'; speechSynthesis.speak(u); } }
@@ -282,7 +282,23 @@ if (Rec){ const mic = document.getElementById('mic'); mic.hidden = false; const 
   rec.onresult = e => enviar(e.results[0][0].transcript); rec.onend = () => { mic.textContent = 'Falar'; };
   mic.addEventListener('click', () => { speechSynthesis.cancel(); if (tocando) tocando.pause(); mic.textContent = 'Ouvindo…';
     rec.start(); }); }
-fetch('/ligacao/' + id + '/estado').then(r => r.json()).then(e => { const ts = e.transcricao || [];
+"""
+
+_PAGINA = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Ligação simulada</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:560px;margin:0 auto;padding:16px;background:#f3f5f2;color:#17211c}
+.faixa{background:#fbeed3;border:1px solid #e0c98f;border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:12px}
+""" + CSS_CONVERSA + """</style></head><body>
+<div class="faixa"><b>Ligação simulada no navegador.</b> Dados fictícios: nenhum paciente real. As falas do agente
+são geradas na hora pelo modelo; a voz é sintetizada (ElevenLabs quando configurado, senão a do seu navegador).</div>
+<div id="falas"></div>
+<form id="f"><input id="t" placeholder="Fale ou digite a resposta do paciente" autocomplete="off">
+<button type="button" class="sec" id="mic" hidden>Falar</button><button>Enviar</button></form>
+<div id="fim"></div>
+<script>
+const id = __ID__;
+""" + JS_CONVERSA + """fetch('/ligacao/' + id + '/estado').then(r => r.json()).then(e => { const ts = e.transcricao || [];
   // só a última fala é dita ao abrir a página (com a voz do ElevenLabs, se veio audio_url)
   ts.forEach((x, i) => dizer(x.quem, x.texto, i === ts.length - 1 ? e.audio_url : null, i === ts.length - 1 && !e.encerrada));
   if (e.encerrada){ encerrada = true; document.getElementById('f').hidden = true;

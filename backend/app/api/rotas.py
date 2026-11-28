@@ -16,7 +16,8 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from app import clock, servicos
-from app.api import remarcacao
+from app.api import ligacao_agendada, remarcacao
+from app.api.ligacao import _base
 from app.limites import contar_execucao
 from app.contratos import Gatilho
 from app.regra import placar
@@ -346,7 +347,7 @@ def exportar_decisoes() -> StreamingResponse:
 
 # ------------------------------------------------------------------ agenda da clínica (gerente)
 @router.get("/unidades/{unidade_id}/agenda")
-def agenda_da_unidade(unidade_id: str) -> dict[str, Any]:
+def agenda_da_unidade(unidade_id: str, request: Request) -> dict[str, Any]:
     """Agenda do dia da clínica para o gerente: situação de cada paciente e a remarcação, se houve.
 
     Junta a agenda fictícia com as ofertas de remarcação da fase B (docs/REMARCACAO.md): o link enviado,
@@ -356,7 +357,7 @@ def agenda_da_unidade(unidade_id: str) -> dict[str, Any]:
     u = p.obter_unidade(unidade_id)
     if u is None:
         raise HTTPException(404, f"unidade '{unidade_id}' não existe")
-    itens = []
+    itens, base = [], _base(request)
     for a in p.ler_agenda(unidade_id):
         ofertas = p.ofertas_do_atendimento(a.id)
         ultima = ofertas[-1] if ofertas else None
@@ -369,6 +370,7 @@ def agenda_da_unidade(unidade_id: str) -> dict[str, Any]:
                 "resultado": resultado.get("tipo"), "novo_horario": resultado.get("inicio"),
                 "link": p.url_da_oferta(ultima["token"]) if ultima.get("token") else None,
             },
+            "ligacao_agendada": ligacao_agendada.resumo(p, a.id, base),  # docs/LIGACAO.md, ligação agendada
         })
     return _local({"unidade_id": unidade_id, "nome": u.nome, "origem": "sintetico", "atendimentos": itens})
 

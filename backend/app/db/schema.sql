@@ -184,3 +184,18 @@ CREATE TABLE IF NOT EXISTS ofertas (
     concluida_em   TEXT
 );
 CREATE INDEX IF NOT EXISTS ofertas_atendimento ON ofertas (atendimento_id);
+
+-- Ligação agendada pelo gerente: a página /l/{codigo} "toca" no celular de quem testa na hora marcada
+-- (simulação do Twilio, docs/LIGACAO.md). 'tocando' e 'perdida' não são gravados: saem da hora.
+CREATE TABLE IF NOT EXISTS ligacoes_agendadas (
+    id             TEXT PRIMARY KEY,
+    codigo         TEXT NOT NULL UNIQUE,
+    atendimento_id TEXT NOT NULL,
+    unidade_id     TEXT NOT NULL,
+    hora           TEXT NOT NULL,                -- UTC
+    status         TEXT NOT NULL DEFAULT 'agendada',  -- agendada | atendida | cancelada
+    ligacao_id     TEXT,                         -- execução da ligação aberta ao atender
+    criada_em      TEXT NOT NULL,
+    atualizada_em  TEXT
+);
+CREATE INDEX IF NOT EXISTS ligacoes_agendadas_atendimento ON ligacoes_agendadas (atendimento_id);

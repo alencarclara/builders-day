@@ -1430,3 +1430,108 @@
 .dc-cena-foto {
   height: min(60vh, 560px);
 }
+
+/* ------------------------------------------------------------- o problema numa seção, com carrossel */
+.dc-problema {
+  grid-template-columns: 1fr 1.1fr;
+  min-height: 88vh;
+}
+.dc-problema-dados {
+  display: grid;
+  gap: 20px;
+  max-width: 560px;
+}
+.dc-problema-dados ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.dc-problema-dados li {
+  display: grid;
+  gap: 8px;
+  padding: 18px 0 18px 20px;
+  border-left: 2px solid var(--mc-linha);
+  cursor: pointer;
+  opacity: 0.45;
+  transition: opacity 0.3s ease, border-color 0.3s ease;
+}
+.dc-problema-dados li:hover {
+  opacity: 0.75;
+}
+.dc-problema-dados li.on {
+  opacity: 1;
+  border-left-color: var(--mc-acento);
+}
+.dc-problema-dados h2 {
+  margin: 0;
+  font-weight: 600;
+  font-size: clamp(26px, 2.6vw, 40px);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  color: var(--mc-tinta);
+}
+.dc-problema-dados p {
+  margin: 0;
+  font-size: clamp(15px, 1.15vw, 18px);
+  line-height: 1.45;
+  color: var(--mc-tinta-2);
+}
+.dc-problema-dados small {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--mc-mudo);
+}
+.dc-carrossel img {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+.dc-carrossel img.on {
+  opacity: 1;
+}
+.dc-carrossel-pontos {
+  position: absolute;
+  left: 16px;
+  bottom: 12px;
+  z-index: 1;
+  display: flex;
+  gap: 6px;
+}
+.dc-carrossel-pontos button {
+  width: 28px;
+  height: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.45);
+  cursor: pointer;
+}
+.dc-carrossel-pontos button.on {
+  background: #fff;
+}
+@media (max-width: 860px) {
+  .dc-problema {
+    grid-template-columns: 1fr;
+  }
+  .dc-problema .dc-carrossel {
+    order: -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dc-carrossel img,
+  .dc-problema-dados li {
+    transition: none;
+  }
+}
+/* sombra no rodapé da foto: crédito e pontos legíveis mesmo sobre parede branca */
+.dc-carrossel::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 80px;
+  background: linear-gradient(to bottom, transparent, rgba(0, 0, 0, 0.5));
+  pointer-events: none;
+}

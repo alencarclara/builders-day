@@ -285,6 +285,7 @@ export function Manifesto() {
           selecionado={ativo >= 3 && ativo <= 4 ? ORIGEM_ROTA : undefined}
           onSelecionar={() => {}}
           camera={camera}
+          corRota="#d0142c"
         />
         <div className={`dc-cidade${ativo === 0 ? ' on' : ''}`} aria-hidden>
           Rio de Janeiro

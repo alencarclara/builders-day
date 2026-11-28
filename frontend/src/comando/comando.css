@@ -1701,3 +1701,19 @@
     height: 38vh;
   }
 }
+
+/* página inicial: o destaque passa de laranja a vermelho (o laranja do nível "Alto" continua) */
+.dc[data-tema='claro'] {
+  --mc-acento: #c8102e;
+}
+.dc[data-tema='escuro'] {
+  --mc-acento: #ff4d5e;
+}
+
+/* seção "o protocolo existe": texto à esquerda, os quatro níveis à direita */
+.dc-cena > .dc-escala {
+  order: 2;
+}
+.dc-cena:has(> .dc-escala) {
+  grid-template-columns: 1fr 1fr;
+}

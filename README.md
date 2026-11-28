@@ -3,6 +3,8 @@
 
 Bibliotecas e serviços de terceiros usados (o restante do código foi escrito no evento):
 
+- [Matéria da CNN Brasil de 24/01/2025](https://www.cnnbrasil.com.br/nacional/sudeste/rj/megaoperacao-combate-o-crime-organizado-no-complexo-do-alemao/): fonte do gabarito da Validação (`data/gabarito.csv`), digitado à mão pelo time. As 4 unidades de controle são suposição do time (não citadas na matéria).
+
 - [OpenRouter](https://openrouter.ai): serviço por onde passam as chamadas de modelo dos agentes (Claude Opus 5.5).
 - [FastAPI](https://pypi.org/project/fastapi/): framework das rotas da API.
 - [Uvicorn](https://pypi.org/project/uvicorn/): servidor que roda a aplicação.

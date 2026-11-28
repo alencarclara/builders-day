@@ -89,12 +89,12 @@ def avaliar(
     hits = [ev(t, d) for t, d, h in eventos
             if t.acao_policial and d < cc["raio_policial_m"] and h <= cc["janela_policial_h"]]
     if hits:
-        return ResultadoRegra("critico", "R1a", versao,
+        return ResultadoRegra("critico", "G1a", versao,
                               f"tiroteio com ação policial a < {cc['raio_policial_m']} m nas últimas {cc['janela_policial_h']}h", hits)
     hits = [ev(t, d) for t, d, h in eventos
             if t.vitimas > 0 and d < cc["raio_vitima_m"] and h <= cc["janela_vitima_h"]]
     if hits:
-        return ResultadoRegra("critico", "R1b", versao,
+        return ResultadoRegra("critico", "G1b", versao,
                               f"tiroteio com vítima a < {cc['raio_vitima_m']} m nas últimas {cc['janela_vitima_h']}h", hits)
 
     ca = c["alto"]
@@ -102,13 +102,13 @@ def avaliar(
     inicio_alto = (abertura if agora <= abertura else agora) - timedelta(hours=ca["janela_h"])
     hits = [ev(t, d) for t, d, _ in eventos if d < ca["raio_m"] and t.quando >= inicio_alto]
     if hits:
-        return ResultadoRegra("alto", "R2", versao,
+        return ResultadoRegra("alto", "G2", versao,
                               f"tiroteio a < {ca['raio_m']} m nas {ca['janela_h']}h antes da abertura (ou últimas {ca['janela_h']}h)", hits)
 
     cm = c["medio"]
     hits = [ev(t, d) for t, d, h in eventos if d < cm["raio_m"] and h <= cm["janela_h"]]
     if hits:
-        return ResultadoRegra("medio", "R3a", versao,
+        return ResultadoRegra("medio", "G3a", versao,
                               f"tiroteio a < {cm['raio_m']} m nas últimas {cm['janela_h']}h", hits)
     hits = [{"tipo": "relato", "id": r.id,
              "quando": r.quando.astimezone(FUSO).isoformat(timespec="minutes")}
@@ -116,7 +116,7 @@ def avaliar(
             if r.unidade_id == unidade.id and r.quando <= agora
             and (agora - r.quando) <= timedelta(hours=cm["relato_janela_h"])]
     if hits:
-        return ResultadoRegra("medio", "R3b", versao,
+        return ResultadoRegra("medio", "G3b", versao,
                               f"relato da equipe sem confirmação nas últimas {cm['relato_janela_h']}h", hits)
 
-    return ResultadoRegra("baixo", "R0", versao, "nenhuma regra disparou", [])
+    return ResultadoRegra("baixo", "G4", versao, "nenhuma regra disparou", [])

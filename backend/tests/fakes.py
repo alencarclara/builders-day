@@ -31,6 +31,7 @@ class PlataformaMemoria:
         self.avisos: list[dict[str, Any]] = []
         self.reavaliacoes: list[dict[str, Any]] = []
         self.rotas_disponiveis = True
+        self.lugares: dict[str, dict[str, Any]] = {}
         self.origem = "sintetico"
 
     # ---- fase A
@@ -67,8 +68,12 @@ class PlataformaMemoria:
                                                                  decisao["nivel_agente"], "vigente")
         return did
 
-    def finalizar_execucao(self, execucao_id, status, resumo):
-        self.execucoes[execucao_id].update(status=status, resumo=resumo)
+    def finalizar_execucao(self, execucao_id, status, resumo, metricas=None):
+        self.execucoes[execucao_id].update(status=status, resumo=resumo, metricas=metricas)
+
+    def localizar(self, texto, perto):
+        achado = self.lugares.get(texto.strip().lower())
+        return dict(achado) if achado else None
 
     def criar_pendencia(self, execucao_id, unidade_id, motivo, pergunta, tool_use_id):
         pid = f"pend-{len(self.pendencias) + 1}"
@@ -154,7 +159,7 @@ def decisao_vigente(p: PlataformaMemoria, unidade_id: str, nivel: str, minutos: 
     """Cria uma decisão já valendo, como se a fase A e a aprovação tivessem acontecido."""
     did = p.salvar_decisao({
         "execucao_id": "exec-0", "unidade_id": unidade_id, "nivel_agente": nivel, "nivel_regra": nivel,
-        "regra_id": "R2", "regra_versao": "v0", "diverge_da_regra": False, "divergencia_da_regra": "",
+        "regra_id": "G2", "regra_versao": "v0", "diverge_da_regra": False, "divergencia_da_regra": "",
         "acoes": ["adiar a abertura"], "justificativa": "tiroteios a menos de 500 m",
         "ids_tiroteios": ["t1", "t2"], "ids_relatos": [], "status": "pendente_aprovacao",
         "reabertura": False, "abaixo_da_regra": False, "motivo_pendencia": "", "nivel_anterior": None,

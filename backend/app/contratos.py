@@ -95,7 +95,16 @@ class DecisaoVigente:
 
 
 class Plataforma(Protocol):
-    """O que a plataforma oferece ao agente."""
+    """O que a plataforma oferece ao agente.
+
+    Quando chamar o agente:
+      - relato novo ou tiroteio novo perto de uma unidade -> loop.executar(Gatilho(...))
+      - chegou a hora marcada por uma decisão (reavaliar_em) ou por agendar_reavaliacao
+        -> loop.executar(Gatilho("reavaliacao", unidade_id))
+      - uma decisão passou a valer (médio na hora; alto, crítico, reabertura ou nível abaixo da
+        regra depois de o gerente aprovar ou mudar) -> loop.executar_fase_b(decisao_id)
+      - o gerente respondeu a uma pendência -> loop.retomar(pendencia_id, resposta)
+    """
 
     # relógio único (real no ao vivo, simulado na Validação)
     def agora(self) -> datetime: ...
@@ -116,7 +125,12 @@ class Plataforma(Protocol):
         saida: str, duracao_ms: int, origem: str | None, erro: bool,
     ) -> None: ...
     def salvar_decisao(self, decisao: dict[str, Any]) -> str: ...
-    def finalizar_execucao(self, execucao_id: str, status: StatusExecucao, resumo: str) -> None: ...
+    # metricas: chamadas_modelo, tokens_entrada, tokens_saida, custo_usd (se o provedor informar), duracao_s
+    def finalizar_execucao(self, execucao_id: str, status: StatusExecucao, resumo: str,
+                           metricas: dict[str, Any] | None = None) -> None: ...
+    # Geocodificação do texto de um relato (Google Maps), perto de um ponto. None = não achou ou
+    # serviço indisponível. Devolve ao menos: lat, lon, descricao; 'ambiguo': True se houver dúvida.
+    def localizar(self, texto: str, perto: tuple[float, float]) -> dict[str, Any] | None: ...
 
     # ---- fase B: cuidar de quem dependia da unidade ----
     # obter_decisao devolve ao menos: id, unidade_id, status, nivel (o que está valendo: o do

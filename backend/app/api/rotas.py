@@ -164,6 +164,8 @@ def mudar(decisao_id: str, m: Mudanca, request: Request) -> dict[str, Any]:
     with _acoes:
         d = _decisao_ou_404(decisao_id)
         _exige_status(d, ("pendente_aprovacao", "revisao_manual", "vigente"))
+        if d["status"] == "vigente" and m.nivel == d["nivel"]:
+            raise HTTPException(409, f"a decisão já vale no nível '{m.nivel}'; escolha outro nível para mudar")
         contar_execucao(request)
         servicos.plataforma().aprovar(decisao_id, m.nivel, gerente=m.gerente, motivo=m.motivo)
     return {"decisao_id": decisao_id, "status": "vigente", "nivel": m.nivel,

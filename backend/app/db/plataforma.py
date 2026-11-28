@@ -572,3 +572,23 @@ class PlataformaSQLite:
     def carregar_conversa(self, execucao_id: str) -> dict[str, Any] | None:
         r = self._q("SELECT conversa FROM conversas WHERE execucao_id = ?", (execucao_id,))
         return json.loads(r[0]["conversa"]) if r else None
+
+    # ---------------------------------------------------------------- fase B sem repetição
+    def decisao_substituida_por(self, decisao_id: str) -> str | None:
+        """A decisão que valia antes desta e foi substituída por ela (ver `_substituir_vigente`)."""
+        r = self._q("SELECT decisao_id FROM decisoes_eventos WHERE status = 'substituida' AND motivo = ? "
+                    "ORDER BY id DESC LIMIT 1", (f"substituída por {decisao_id}",))
+        return r[0]["decisao_id"] if r else None
+
+    def fase_b_concluida_da_decisao(self, decisao_id: str) -> str | None:
+        """Id da execução da fase B que chegou a `concluida` para a decisão; se a fase B dela foi
+        dispensada (nível mantido), a execução concluída que a dispensa herdou."""
+        r = self._q("SELECT id FROM execucoes WHERE status = 'concluida' AND json_extract(gatilho, '$.tipo') = "
+                    "'fase_b' AND json_extract(gatilho, '$.decisao_id') = ? ORDER BY rowid DESC LIMIT 1",
+                    (decisao_id,))
+        if r:
+            return r[0]["id"]
+        r = self._q("SELECT json_extract(entrada, '$.execucao_fase_b') AS eid FROM passos_agente "
+                    "WHERE ferramenta = 'fase_b_dispensada' AND json_extract(entrada, '$.decisao_id') = ? "
+                    "ORDER BY id DESC LIMIT 1", (decisao_id,))
+        return r[0]["eid"] if r else None

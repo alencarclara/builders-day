@@ -203,3 +203,19 @@ Branch `plataforma/envio-por-email`. SMS ficou fora por decisão do time.
 - **Banco:** `marcar_envio(aviso_id, estado)`; a coluna `envio` do aviso passa a valer `caixa_de_saida`, `nao_enviado` ou `enviado:<endereço>`.
 - **Domínio:** `avisos.lepv.online` já foi adicionado na conta do Resend e espera três registros de DNS na Hostinger (um TXT de DKIM e dois CNAME). Enquanto não forem criados, `EMAIL_FROM=onboarding@resend.dev` só entrega no e-mail de quem criou a conta do Resend.
 - **Falta no front:** um campo de e-mail que chame a rota depois de a execução concluir, e mostrar o estado de envio de cada aviso. `GET /avisos` ainda devolve `origem: simulado` para tudo.
+
+## Simulação de 24/01/2025 (aba Validação)
+
+Cada clique em "Simular" abre uma simulação isolada (`backend/app/simulacoes.py`, rotas em `backend/app/api/simulacao.py`, tela em `frontend/src/Simulacao.tsx`): banco em memória só dela, com as unidades do CNES, os tiroteios do Fogo Cruzado de 24/01/2025 registrados até as 06:40 e a agenda fictícia, e relógio só dela, parado em 06:40. O agente roda de verdade (fase A, fase B e resposta do paciente, com o modelo de cada tarefa) e não vê o que aconteceu depois. O modo ao vivo não é tocado, e duas pessoas simulando não se misturam.
+
+| Rota | Uso |
+|---|---|
+| `GET /simulacoes/clinicas` | Clínicas que podem ser simuladas (as do gabarito) e a hora inicial |
+| `POST /simulacoes` `{unidade_id?}` | Abre a simulação e acorda o agente com o tiroteio mais próximo. Conta no limite de execuções |
+| `GET /simulacoes/{id}` | Estado inteiro: relógio, tiroteios, execuções com passos, decisões com ofertas, perguntas, avisos, agenda e o que aconteceu de fato |
+| `POST /simulacoes/{id}/decisoes/{decisao_id}/aprovar\|mudar\|descartar` | O gerente da simulação decide; aprovar e mudar disparam a fase B |
+| `POST /simulacoes/{id}/pendencias/{pendencia_id}/responder` | Resposta a uma pergunta do agente |
+
+O link do paciente (`/r/{token}`) encontra a simulação pelo token. Limites: 12 simulações abertas, duas horas de vida cada. A tela rotula tudo: relógio simulado, tiroteios como dado histórico, pacientes fictícios. Medido em 28/11: fase A em 64 s, fase B em menos de 50 s, resposta do paciente em 6 s.
+
+Não feito: avançar o relógio para a reavaliação das 09:00; envio de e-mail dentro da simulação.

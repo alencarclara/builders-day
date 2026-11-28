@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useState } from 'react'
 import { api, type LinhaReplay, type Nivel, type PlacarLado, type PlacarReplay } from './api'
 import { useTema } from './comando/tema'
 import { hora, ir, NIVEL_ROTULO, nomeCurto } from './util'
+import { Simulacao } from './Simulacao'
 import './sala.css'
 
 /**
@@ -75,6 +76,7 @@ export function Validacao() {
       </header>
 
       <main className="vl-corpo">
+        <Simulacao />
         <section className="vl-abre">
           <span className="meta">{placar?.rotulo ?? 'REPLAY · 24/01/2025 · relógio simulado · dado histórico'}</span>
           <h1>O que teria sido decidido às 07:00 de 24/01/2025, contra o que as unidades fizeram</h1>

@@ -285,6 +285,146 @@ const VarianteD = () => <Simples estado="decidir" />
 const VarianteE = () => <Simples estado="calmo" />
 const VarianteF = () => <Simples estado="pergunta" />
 
+/* ------------------------------------------------------------------ G: decisão + avisos + linha do tempo
+   Baseada na referência da Milena: cartão de decisão à esquerda, avisos que saem ao aprovar à
+   direita, linha do tempo embaixo. O mapa continua na página, colapsado num quadrado. */
+const AVISOS_G = [
+  { para: 'Equipe', quantos: '8 pessoas', canal: 'SMS', texto: 'Bom dia. Por avaliação de risco, a abertura de hoje está adiada. Não saiam para o território. Nova avaliação às 9h.' },
+  { para: 'Pacientes com horário', quantos: '12 pacientes', canal: 'SMS e e-mail', texto: 'Olá. A Clínica da Família vai abrir mais tarde hoje por segurança. Responda REMARCAR para uma nova data ou aguarde novo aviso às 9h.' },
+  { para: 'Coordenação da área', quantos: '1 pessoa', canal: 'E-mail', texto: 'Unidade em nível ALTO desde 06:40. Motivo e fontes no registro.' },
+]
+const LINHA_G = [
+  { hora: '05:10', titulo: 'Tiroteio · 480 m · ação policial', fonte: 'Fogo Cruzado', tipo: 'fogo' },
+  { hora: '06:15', titulo: 'Tiroteio · 320 m', fonte: 'Fogo Cruzado', tipo: 'fogo' },
+  { hora: '06:22', titulo: '“Cinco disparos na rua de trás”', fonte: 'Relato da equipe', tipo: 'relato' },
+  { hora: '06:30', titulo: 'Disparos relatados · 1,1 km', fonte: 'Relato de outra clínica', tipo: 'relato' },
+  { hora: '07:00', titulo: 'Abertura prevista', fonte: '', tipo: 'marco' },
+  { hora: '09:00', titulo: 'Reavaliação automática', fonte: 'Agendada pelo agente', tipo: 'futuro' },
+]
+
+function VarianteG() {
+  const [mapaAberto, setMapaAberto] = useState(false)
+  const [editando, setEditando] = useState<string | null>(null)
+  return (
+    <div className="pt pt-g">
+      <header className="pt-topo">
+        <b>LEPV Rio</b>
+        <span className="pt-aba">Sala da gerente</span>
+        <span className="pt-mudo">Validação</span>
+        <span className="pt-hora">24/01/2025 · 06:40</span>
+        <span className="pt-flex" />
+        <span className="pt-quem">Gerente de <b>Clínica da Família Felippe Cardoso</b></span>
+        <button className="pt-btn">+ Novo relato</button>
+      </header>
+
+      <div className={mapaAberto ? 'pt-g-grade mapa-aberto' : 'pt-g-grade'}>
+        <section className="pt-g-cartao pt-g-decisao">
+          <div className="pt-g-cab">
+            <span>Clínica da Família Felippe Cardoso</span>
+            <em>esperando você</em>
+          </div>
+          <small>O agente propõe</small>
+          <div className="pt-g-nivel">
+            <strong>ALTO</strong>
+            <div>
+              <b>Adiar a abertura até 09:00</b>
+              <span>Confiança moderada a alta</span>
+            </div>
+          </div>
+          <h4>Por quê</h4>
+          <ol>
+            <li>Relato da própria equipe às 06:22: cerca de cinco disparos na rua de trás, “bem perto”.</li>
+            <li>2 tiroteios a menos de 500 m entre 05:10 e 06:15, um com ação policial.</li>
+            <li>Outra clínica, a 1,1 km, relatou disparos às 06:30. Pode ser o mesmo episódio.</li>
+          </ol>
+          <div className="pt-g-diverge">
+            <b>O agente foi além da regra</b>
+            <span>A regra indicaria MÉDIO. O agente propõe ALTO porque o relato é da própria equipe, de 18 minutos atrás, e o Fogo Cruzado chega com atraso.</span>
+            <u>Ver o raciocínio completo</u>
+          </div>
+          <div className="pt-g-duas">
+            <div>
+              <h4>Já feito sozinho</h4>
+              <p>✓ 3 visitas domiciliares remarcadas</p>
+              <p>✓ Equipe orientada a não sair ao território</p>
+              <p>✓ Reavaliação agendada para 09:00</p>
+            </div>
+            <div>
+              <h4>Aguardando</h4>
+              <p>Pergunta à equipe: “Os disparos continuam?”</p>
+              <p className="pt-mudo">enviada às 06:35 · o nível é recalculado quando responderem</p>
+            </div>
+          </div>
+          <div className="pt-botoes">
+            <button className="pt-btn primario">Aprovar ALTO e enviar avisos</button>
+            <button className="pt-btn">Mudar nível</button>
+            <button className="pt-btn quieto">Descartar</button>
+          </div>
+        </section>
+
+        <aside className="pt-g-lado">
+          <section className="pt-g-cartao">
+            <h3>Avisos prontos</h3>
+            <p className="pt-mudo">Saem por SMS e e-mail quando você aprovar o nível. Nada foi enviado ainda.</p>
+            {AVISOS_G.map((a) => (
+              <article key={a.para} className="pt-g-aviso">
+                <header>
+                  <span><b>{a.para}</b> · {a.quantos}</span>
+                  <button onClick={() => setEditando(editando === a.para ? null : a.para)}>{editando === a.para ? 'Pronto' : 'Editar'}</button>
+                </header>
+                <i>{a.canal}</i>
+                {editando === a.para ? <textarea defaultValue={a.texto} rows={4} /> : <p>{a.texto}</p>}
+              </article>
+            ))}
+          </section>
+          <section className="pt-g-cartao pt-g-reav">
+            <div>
+              <h4>Próxima reavaliação</h4>
+              <p>O agente reabre se a situação acalmar</p>
+            </div>
+            <strong>09:00</strong>
+          </section>
+        </aside>
+
+        <section className="pt-g-cartao pt-g-mapa">
+          <header>
+            <h4>Onde fica</h4>
+            <button onClick={() => setMapaAberto(!mapaAberto)}>{mapaAberto ? '⤡ Recolher mapa' : '⤢ Ampliar mapa'}</button>
+          </header>
+          <svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Localização da clínica e das unidades vizinhas">
+            <rect width="200" height="200" className="chao" />
+            <path d="M-10 70 L80 60 L140 90 L210 80 M60 -10 L80 60 L70 140 L90 210 M140 90 L150 210 M-10 150 L70 140 L150 160 L210 150" className="rua" />
+            <circle cx="46" cy="44" r="5" className="viz" />
+            <circle cx="158" cy="62" r="5" className="viz" />
+            <circle cx="132" cy="168" r="5" className="viz" />
+            <circle cx="96" cy="108" r="9" className="aqui" />
+            <circle cx="96" cy="108" r="3.5" className="miolo" />
+          </svg>
+          <small>● sua clínica · ● unidades vizinhas. Na tela real entra o mapa de verdade neste quadro.</small>
+        </section>
+
+        <section className="pt-g-cartao pt-g-linha">
+          <header>
+            <h3>Linha do tempo de hoje · raio de 1,5 km</h3>
+            <span className="pt-mudo">O Fogo Cruzado chega com atraso: relatos da equipe podem aparecer antes</span>
+          </header>
+          <ol>
+            {LINHA_G.map((e) => (
+              <li key={e.hora} className={e.tipo}>
+                <i />
+                <time>{e.hora}</time>
+                <b>{e.titulo}</b>
+                <span>{e.fonte}</span>
+              </li>
+            ))}
+          </ol>
+          <footer><i className="fogo" /> Registro do Fogo Cruzado <i className="relato" /> Relato de equipe</footer>
+        </section>
+      </div>
+    </div>
+  )
+}
+
 const VARIANTES = [
   { chave: 'A', nome: 'Fila e detalhe', C: VarianteA },
   { chave: 'B', nome: 'Uma decisão por vez', C: VarianteB },
@@ -292,6 +432,7 @@ const VARIANTES = [
   { chave: 'D', nome: 'Simples · decidir', C: VarianteD },
   { chave: 'E', nome: 'Simples · tudo normal', C: VarianteE },
   { chave: 'F', nome: 'Simples · pergunta do agente', C: VarianteF },
+  { chave: 'G', nome: 'Decisão, avisos e linha do tempo', C: VarianteG },
 ]
 
 export function varianteDaUrl(): string | null {

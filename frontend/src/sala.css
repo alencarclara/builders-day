@@ -1887,3 +1887,19 @@ body:has(.sl) {
   position: relative;
   z-index: 1;
 }
+
+.sl-faixa-sim .emails {
+  margin-left: 12px;
+  white-space: nowrap;
+}
+.sl-faixa-sim .emails input {
+  margin-left: 6px;
+  width: 300px;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid color-mix(in srgb, var(--mc-fundo) 40%, transparent);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}

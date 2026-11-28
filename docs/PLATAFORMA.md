@@ -65,10 +65,10 @@ Da documentação da API v2 (api.fogocruzado.org.br/docs):
 - [x] Push e aviso ao Marcell
 
 ### Até 13h00: protótipo
-- [ ] `db/`: esquema e `PlataformaSQLite`, uma conexão compartilhada com trava
-- [ ] Teste de contrato contra `PlataformaMemoria`
+- [x] `db/`: esquema e `PlataformaSQLite`, uma conexão compartilhada com trava
+- [x] Teste de contrato contra `PlataformaMemoria`, e o agente (fases A e B, pausa e retomada) rodando sobre o SQLite
 - [ ] Carga de `data/` na subida (arquivos de exemplo até os dados reais chegarem)
-- [ ] `clients/fogo_cruzado.py`: login com `FOGO_CRUZADO_EMAIL` e `FOGO_CRUZADO_PASSWORD`, renovação do token, tempo limite, nova tentativa, cache
+- [x] `clients/fogo_cruzado.py`: login com `FOGO_CRUZADO_EMAIL` e `FOGO_CRUZADO_PASSWORD`, renovação do token, tempo limite, nova tentativa, cache
 - [ ] Rotas: `POST /relatos`, `GET /painel`, `GET /decisoes/{id}`, `POST /decisoes/{id}/aprovar|mudar|descartar`
 - [ ] Junção com o agente e teste no deploy
 

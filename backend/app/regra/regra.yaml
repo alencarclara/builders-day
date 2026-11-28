@@ -16,3 +16,19 @@ medio:
   raio_m: 1000
   janela_h: 6
   relato_janela_h: 6     # relato da equipe sem confirmação
+
+# Encaminhamento a outra unidade (app/regra/encaminhamento.py). PROPOSTA DO TIME, para a SMS calibrar.
+# Uma rota de ônibus cai quando algum ponto dela (embarque, paradas da viagem, desembarque, saída do
+# paciente e unidade de destino) fica a até raio_tiroteio_m de tiroteio das últimas janela_tiroteio_h.
+# A condição do paciente vem só da agenda: pré-natal é gestante; depois, prioridade alta; depois, os demais.
+encaminhamento:
+  raio_tiroteio_m: 500
+  janela_tiroteio_h: 3
+  gestante:
+    max_min: 30          # viagem inteira: caminhada + ônibus + metade do intervalo
+    max_caminhada_m: 500
+  prioridade_alta:
+    max_min: 40
+    max_caminhada_m: 500
+  demais:
+    max_min: 60          # sem limite de caminhada

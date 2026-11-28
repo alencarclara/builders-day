@@ -158,3 +158,30 @@ def test_encaminhar_sem_dado_de_tiroteio_nao_indica_destino(monkeypatch):
     u = _clinicas_citadas()[0]
     c = cliente.get("/api/encaminhar", params={"origem": u["id"], "hora": "07:00"}).json()
     assert c["destino_unidade"] is None and "Fogo Cruzado" in c["motivo"]
+
+
+def test_encaminhar_descarta_linha_perto_de_tiroteio_e_aplica_limite_de_gestante(monkeypatch):
+    from app.api import dados
+    from app.clients import transito
+
+    u = _clinicas_citadas()[0]
+    x = (-23.05, -43.60)  # ponto longe de toda unidade: só a linha 1 passa por ele
+
+    def rota_falsa(origem, destino, quando=None, gtfs=None):
+        um = {"linha": "1", "duracao_min": 20, "caminhada_m": 100, "resumo": "linha 1", "origem": "historico",
+              "embarque": {"lat": origem[0], "lon": origem[1]}, "desembarque": {"lat": destino[0], "lon": destino[1]},
+              "pontos": [list(origem), [x[0] + 0.002, x[1]], list(destino)]}  # ~220 m do tiroteio
+        dois = {**um, "linha": "2", "duracao_min": 45, "pontos": [list(origem), list(destino)]}
+        return {**um, "opcoes": [um, dois]}
+
+    monkeypatch.setattr(transito, "rota", rota_falsa)
+    monkeypatch.setattr(dados, "_tiroteios_do_dia", lambda dia: (
+        [{"id": "tx", "quando": "2025-01-24T09:30:00+00:00", "lat": x[0], "lon": x[1]}], "historico"))
+    c = cliente.get("/api/encaminhar", params={"origem": u["id"], "hora": "07:00"}).json()
+    motivos = [d["motivo"] for d in c["descartadas"]]
+    assert any("Linha 1 descartada: passa a 22" in m and "registrado às 06:30" in m for m in motivos), motivos
+    assert c["destino_unidade"] is not None and c["linha"] == "2" and c["duracao_min"] == 45
+    c = cliente.get("/api/encaminhar", params={"origem": u["id"], "hora": "07:00", "servico": "pre-natal"}).json()
+    motivos = [d["motivo"] for d in c["descartadas"]]
+    assert any("45 min acima do limite de 30 min para gestante" in m for m in motivos), motivos
+    assert c["destino_unidade"] is None and "opcoes" not in c

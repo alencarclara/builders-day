@@ -1,0 +1,115 @@
+"""Montagem da plataforma: banco, dados fixos, cliente do Fogo Cruzado e execução do agente em fundo.
+
+As rotas pegam tudo daqui. Os testes trocam as peças com `configurar(...)`.
+"""
+from __future__ import annotations
+
+import logging
+import os
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from typing import Callable
+
+from app.agente import loop
+from app.agente.modelo import Chamador
+from app.clients.fogo_cruzado import FogoCruzado
+from app.contratos import Gatilho
+from app.db import PlataformaSQLite
+from app.regra import placar
+
+log = logging.getLogger(__name__)
+
+_trava = threading.Lock()
+_plataforma: PlataformaSQLite | None = None
+_tipos: dict[str, str] = {}
+_chamar: Chamador | None = None  # None = modelo real (OpenRouter ou Anthropic)
+_fundo: Callable[[Callable[[], None]], None] | None = None
+_executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="agente")
+
+
+def carregar_dados(p: PlataformaSQLite) -> dict[str, str]:
+    """Unidades do CNES e tiroteios de 24/01/2025 (data/), gerados por scripts/preparar_dados.py."""
+    pasta = placar.dados_dir()
+    tipos: dict[str, str] = {}
+    try:
+        unidades, tipos = placar.carregar_unidades(pasta / "unidades.csv")
+        p.inserir_unidades(unidades)
+        log.info("%d unidades carregadas de %s", len(unidades), pasta)
+    except FileNotFoundError:
+        log.warning("sem data/unidades.csv: o painel sobe vazio")
+    try:
+        n = p.inserir_tiroteios(placar.carregar_tiroteios(), "historico")
+        log.info("%d tiroteios históricos carregados", n)
+    except FileNotFoundError:
+        log.warning("sem tiroteios históricos: a Validação fica sem dados")
+    return tipos
+
+
+def plataforma() -> PlataformaSQLite:
+    global _plataforma, _tipos
+    with _trava:
+        if _plataforma is None:
+            _plataforma = PlataformaSQLite(os.environ.get("DATABASE_PATH", "/data/copiloto.db"),
+                                           fogo_cruzado=FogoCruzado.do_ambiente())
+            _tipos = carregar_dados(_plataforma)
+        return _plataforma
+
+
+def tipos() -> dict[str, str]:
+    plataforma()
+    return _tipos
+
+
+def configurar(p: PlataformaSQLite, *, tipos_cnes: dict[str, str] | None = None,
+               chamar: Chamador | None = None,
+               fundo: Callable[[Callable[[], None]], None] | None = None) -> None:
+    """Para testes: banco em memória, modelo falso e execução síncrona."""
+    global _plataforma, _tipos, _chamar, _fundo
+    with _trava:
+        _plataforma, _tipos, _chamar, _fundo = p, tipos_cnes or {}, chamar, fundo
+
+
+def _em_fundo(tarefa: Callable[[], None]) -> None:
+    if _fundo is not None:
+        _fundo(tarefa)
+    else:
+        _executor.submit(tarefa)
+
+
+def _protegido(nome: str, execucao_id: str, tarefa: Callable[[], None]) -> Callable[[], None]:
+    """Erro inesperado não some na thread: a execução vai para revisão manual com o motivo."""
+    def rodar() -> None:
+        try:
+            tarefa()
+        except Exception as e:
+            log.exception("%s falhou na execução %s", nome, execucao_id)
+            plataforma().finalizar_execucao(execucao_id, "revisao_manual", f"falha interna: {type(e).__name__}")
+    return rodar
+
+
+def iniciar_fase_b(decisao_id: str) -> str:
+    """Cria a execução da fase B e roda o agente em fundo. Devolve o id da execução."""
+    p = plataforma()
+    d = p.obter_decisao(decisao_id)
+    eid = p.criar_execucao(Gatilho("fase_b", d["unidade_id"], decisao_id=decisao_id))
+    _em_fundo(_protegido("fase B", eid, lambda: loop.executar_fase_b(decisao_id, p, _chamar, execucao_id=eid)))
+    return eid
+
+
+def iniciar_fase_a(gatilho: Gatilho) -> str:
+    """Cria a execução, devolve o id na hora e roda a fase A em fundo.
+
+    Decisão que sai valendo em nível médio segue direto para a fase B (o agente age sozinho
+    no médio). Alto, crítico e reabertura esperam o gerente aprovar.
+    """
+    p = plataforma()
+    eid = p.criar_execucao(gatilho)
+
+    def rodar() -> None:
+        loop.executar(gatilho, p, _chamar, execucao_id=eid)
+        for d in p.decisoes_da_execucao(eid):
+            if d["status"] == "vigente" and d["nivel"] == "medio":
+                iniciar_fase_b(d["id"])
+
+    _em_fundo(_protegido("fase A", eid, rodar))
+    return eid

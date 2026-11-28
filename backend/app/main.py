@@ -9,10 +9,11 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import clock
-from app.api import health
+from app.api import health, rotas
 
 app = FastAPI(title="Copiloto do Programa Acesso")
 app.include_router(health.router)
+app.include_router(rotas.router)
 
 # O front entra por último, para não esconder as rotas da API.
 _FRONTEND = Path(os.environ.get("FRONTEND_DIR", Path(__file__).resolve().parents[2] / "frontend"))

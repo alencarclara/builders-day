@@ -248,6 +248,27 @@ class PlataformaSQLite:
                 return True
         return False
 
+    def decisoes_da_execucao(self, execucao_id: str) -> list[dict[str, Any]]:
+        ids = [r["id"] for r in self._q("SELECT id FROM decisoes WHERE execucao_id = ? ORDER BY rowid",
+                                        (execucao_id,))]
+        return [self.obter_decisao(i) for i in ids]
+
+    def eventos_da_decisao(self, decisao_id: str) -> list[dict[str, Any]]:
+        return [dict(r) for r in self._q("SELECT status, nivel, gerente, motivo, criado_em FROM decisoes_eventos "
+                                          "WHERE decisao_id = ? ORDER BY id", (decisao_id,))]
+
+    def situacao_das_unidades(self) -> dict[str, dict[str, Any]]:
+        """Para o painel: por unidade, a decisão vigente e a mais recente que espera o gerente."""
+        situacao: dict[str, dict[str, Any]] = {}
+        for r in self._q("SELECT id, unidade_id FROM decisoes ORDER BY criada_em, rowid"):
+            status, nivel = self._estado(r["id"])
+            s = situacao.setdefault(r["unidade_id"], {"vigente": None, "aguardando": None})
+            if status == "vigente":
+                s["vigente"] = {"decisao_id": r["id"], "nivel": nivel}
+            elif status in ("pendente_aprovacao", "revisao_manual"):
+                s["aguardando"] = {"decisao_id": r["id"], "nivel": nivel, "status": status}
+        return situacao
+
     # o que o gerente faz pela tela (rotas /decisoes/{id}/...)
     def aprovar(self, decisao_id: str, nivel: str | None = None, gerente: str = "", motivo: str = "") -> None:
         """Aprova a decisão; com `nivel`, o gerente mudou o nível e é esse que vale."""
@@ -323,6 +344,14 @@ class PlataformaSQLite:
                 (aid, aviso["execucao_id"], aviso.get("decisao_id"), aviso.get("unidade_id"), aviso.get("publico"),
                  aviso.get("texto", ""), _dump(aviso), self._agora_iso()))
         return aid
+
+    def avisos_da_decisao(self, decisao_id: str) -> list[dict[str, Any]]:
+        return [{**json.loads(r["dados"]), "id": r["id"], "envio": r["envio"], "criado_em": r["criado_em"]}
+                for r in self._q("SELECT * FROM avisos WHERE decisao_id = ? ORDER BY rowid", (decisao_id,))]
+
+    def listar_todos_avisos(self, limite: int = 200) -> list[dict[str, Any]]:
+        return [{**json.loads(r["dados"]), "id": r["id"], "envio": r["envio"], "criado_em": r["criado_em"]}
+                for r in self._q("SELECT * FROM avisos ORDER BY rowid DESC LIMIT ?", (limite,))]
 
     def listar_avisos(self, execucao_id: str) -> list[dict[str, Any]]:
         return [{**json.loads(r["dados"]), "id": r["id"], "envio": r["envio"]}

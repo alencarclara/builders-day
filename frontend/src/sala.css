@@ -1794,3 +1794,70 @@ body:has(.sl) {
     justify-self: start;
   }
 }
+
+/* entrada da aba Validação: poucas palavras e o botão Simular */
+.ve {
+  display: grid;
+  grid-template-rows: 64px 1fr;
+}
+.ve-palco {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 24px;
+  padding: 48px 24px 96px;
+  text-align: center;
+}
+.ve-data {
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--mc-acento);
+}
+.ve-palco h1 {
+  margin: 0;
+  max-width: 22ch;
+  font-size: clamp(32px, 5vw, 56px);
+  line-height: 1.08;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.ve-palco p {
+  margin: 0;
+  max-width: 52ch;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--mc-tinta-2);
+}
+.ve .ve-simular {
+  margin-top: 8px;
+  height: 56px;
+  padding: 0 44px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mc-acento);
+  color: #fff;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.ve-simular:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.ve-simular:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.ve-placar {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  color: var(--mc-mudo);
+  text-decoration: underline;
+  cursor: pointer;
+}

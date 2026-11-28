@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import { api, type LinhaReplay, type Nivel, type PlacarLado, type PlacarReplay } from './api'
 import { useTema } from './comando/tema'
-import { hora, ir, NIVEL_ROTULO, nomeCurto } from './util'
+import { hora, ir, lerGerente, NIVEL_ROTULO, nomeCurto } from './util'
 import { usarSimulacao } from './lib/api'
 import { Sala } from './Sala'
 import { abrirSimulacao, retomarSimulacao, type SimulacaoAberta } from './Simulacao'
@@ -76,8 +76,47 @@ export function Validacao() {
     )
   }
   usarSimulacao('')
-  // sem simulação aberta, a aba é a mesma Sala (ao vivo) com o botão que volta a 24/01/2025
-  return <Sala key="antes" antes={{ simular, ocupado, erro: erroSim }} verPlacar={() => setVerPlacar(true)} />
+  // sem simulação aberta: uma entrada curta com o botão; ao simular, a aba vira a Sala da gerente
+  return <Entrada simular={() => simular(lerGerente())} ocupado={ocupado} erro={erroSim} verPlacar={() => setVerPlacar(true)} />
+}
+
+/** Entrada da aba: poucas palavras e um botão. O que é simulado fica dito aqui e na faixa da sala. */
+function Entrada(p: { simular: () => void; ocupado: boolean; erro: string | null; verPlacar: () => void }) {
+  const { tema, alternar } = useTema()
+  return (
+    <div className="vl ve" data-tema={tema}>
+      <header className="sl-topo">
+        <button className="sl-marca" onClick={() => ir('manifesto')}>
+          LEPV Rio
+          <b className="ponto" />
+        </button>
+        <nav className="sl-nav">
+          <button onClick={() => ir('sala')}>Sala da gerente</button>
+          <button className="ativo">Validação</button>
+        </nav>
+        <span className="sl-espaco" />
+        <button className="sl-tema" onClick={alternar} aria-label="Alternar tema">
+          {tema === 'escuro' ? 'claro' : 'escuro'}
+        </button>
+      </header>
+      <main className="ve-palco">
+        <span className="ve-data">sexta · 24/01/2025 · 06:40</span>
+        <h1>
+          Quatro clínicas adiaram a abertura naquela manhã.
+          <br />
+          Veja o agente decidir, ao vivo.
+        </h1>
+        <p>Você é a gerente. Os tiroteios são os registros reais do Fogo Cruzado; os pacientes são fictícios.</p>
+        <button className="ve-simular" disabled={p.ocupado} onClick={p.simular}>
+          {p.ocupado ? 'Abrindo a sala' : 'Simular'}
+        </button>
+        {p.erro && <p className="vl-erro">{p.erro}</p>}
+        <button className="ve-placar" onClick={p.verPlacar}>
+          ver o placar do dia
+        </button>
+      </main>
+    </div>
+  )
 }
 
 function Placar({ voltar }: { voltar: () => void }) {

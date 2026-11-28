@@ -1,5 +1,5 @@
 import maplibregl, { type GeoJSONSource, type StyleSpecification } from 'maplibre-gl'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ir } from '../util'
 import {
   categoria,
@@ -20,10 +20,9 @@ import {
 } from './dados'
 import { useTema } from './tema'
 
-const INICIO = 4 * 60 // 04:00 do Rio
-const FIM = 10 * 60 // 10:00
-const PASSO_MS = 110 // 1 minuto simulado
+const FIM = 10 * 60 // 10:00: o comando mostra a situação final da manhã de 24/01/2025
 export const FOCO: [number, number] = [-43.2765, -22.8545] // Alemão e Penha
+const CAMERA_FINAL: Camera = { center: [-43.279, -22.849], zoom: 13.6 } // cabe a rota do paciente inteira
 export const ORIGEM_ROTA = '6664075' // CF Felippe Cardoso: adiou a abertura em 24/01/2025
 
 const NIVEIS: Nivel[] = ['baixo', 'medio', 'alto', 'critico']
@@ -162,8 +161,7 @@ export function Comando() {
   const [risco, setRisco] = useState<Record<string, RiscoUnidade>>({})
   const [erro, setErro] = useState<string | null>(null)
   const [carregando, setCarregando] = useState(true)
-  const [min, setMin] = useState(INICIO)
-  const [tocando, setTocando] = useState(false)
+  const min = FIM
   const [sel, setSel] = useState<Selecao>(null)
 
   useEffect(() => {
@@ -177,22 +175,7 @@ export function Comando() {
       .finally(() => setCarregando(false))
   }, [])
 
-  // relógio do replay
-  useEffect(() => {
-    if (!tocando) return
-    const t = setInterval(() => {
-      setMin((m) => {
-        if (m >= FIM) {
-          setTocando(false)
-          return m
-        }
-        return m + 1
-      })
-    }, PASSO_MS)
-    return () => clearInterval(t)
-  }, [tocando])
-
-  // risco da regra-guarda a cada 10 minutos simulados
+  // risco da regra-guarda no horário mostrado
   const passo10 = Math.floor(min / 10) * 10
   useEffect(() => {
     const t = setTimeout(() => {
@@ -247,11 +230,6 @@ export function Comando() {
     (!!unidadeClicada ||
       nivelOrigem === 'alto' || nivelOrigem === 'critico' || (min >= minutos('07:00') && (origemGab === 'alto' || origemGab === 'critico')))
 
-  const play = useCallback(() => {
-    if (min >= FIM) setMin(INICIO)
-    setTocando((t) => !t)
-  }, [min])
-
   const unidadeSel = sel?.tipo === 'unidade' ? unidades.find((u) => u.id === sel.id) : undefined
   const tiroSel = sel?.tipo === 'tiroteio' ? tiros.find((t) => t.id === sel.id) : undefined
 
@@ -265,14 +243,11 @@ export function Comando() {
         risco={risco}
         min={min}
         rota={rotaVisivel ? rota : null}
-        tocando={tocando}
+        tocando={false}
         selecionado={sel?.id}
         onSelecionar={setSel}
+        camera={CAMERA_FINAL}
       />
-
-      <div className={`dc-cidade mc-cidade${!tocando && min === INICIO && !sel ? ' on' : ''}`} aria-hidden>
-        Rio de Janeiro
-      </div>
 
       <header className="mc-topo">
         <div className="mc-marca">
@@ -290,29 +265,8 @@ export function Comando() {
         </nav>
       </header>
 
-      <section className="mc-relogio" aria-live="polite">
-        <span className="mc-selo">replay · dado histórico · 24/01/2025</span>
-        <div className="mc-hora">{hhmm(min)}</div>
-        <div className="mc-controles">
-          <button className="mc-play" onClick={play} aria-label={tocando ? 'Pausar' : 'Tocar'}>
-            {tocando ? '❚❚' : '▶'}
-          </button>
-          <input
-            type="range"
-            min={INICIO}
-            max={FIM}
-            value={min}
-            onChange={(e) => setMin(Number(e.target.value))}
-            aria-label="Horário do replay"
-          />
-        </div>
-        <p className="mc-legenda">
-          {min < minutos('04:30')
-            ? 'Madrugada tranquila. As clínicas abrem às 07:00.'
-            : min < minutos('07:00')
-              ? 'Operação policial começa. Faltam ' + (minutos('07:00') - min) + ' min para as clínicas abrirem.'
-              : 'Horário de abertura. Quem decide o que abre?'}
-        </p>
+      <section className="mc-relogio">
+        <span className="mc-selo">dado histórico · 24/01/2025 · situação às {hhmm(min)}</span>
       </section>
 
       <section className="mc-kpis">

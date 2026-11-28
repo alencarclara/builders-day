@@ -3,7 +3,7 @@ import { defineConfig } from 'vite'
 
 // Rotas da API (PLANO, seção 2.5). Em `npm run dev` vão para o FastAPI local; no deploy o
 // próprio FastAPI serve o front (FRONTEND_DIR=frontend/dist), então é a mesma origem.
-const ROTAS_API = ['/relatos', '/avaliacao', '/painel', '/decisoes', '/pendencias', '/avisos', '/execucoes', '/replay', '/saude']
+const ROTAS_API = ['/api', '/relatos', '/avaliacao', '/painel', '/decisoes', '/pendencias', '/avisos', '/execucoes', '/replay', '/saude']
 const BACKEND = process.env.BACKEND_URL ?? 'http://localhost:8000'
 
 export default defineConfig({

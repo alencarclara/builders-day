@@ -53,9 +53,9 @@ backend/app/
   agente/       loop, prompts, fases A e B
   ferramentas/  uma função por ferramenta do agente
   regra/        regra-guarda pura + regra.yaml
-  clientes/     um módulo por serviço externo (fogo_cruzado, maps, resend, twilio, openrouter)
+  clients/      um módulo por serviço externo (fogo_cruzado, maps, resend, twilio, openrouter)
   db/           esquema e acesso ao SQLite
-  relogio.py    a única fonte de "agora"
+  clock.py      a única fonte de "agora"
 backend/tests/
 scripts/        preparação de dados
 data/           arquivos fixos gerados pelos scripts
@@ -65,9 +65,9 @@ docs/
 
 **Práticas**
 
-- **Hora:** leia sempre de `relogio.agora()`. Grave em UTC; converta para `America/Sao_Paulo` na saída.
+- **Hora:** leia sempre de `clock.agora()`. Grave em UTC; converta para `America/Sao_Paulo` na saída.
 - **Regra-guarda:** função pura, com limites em `regra.yaml`. Toda mudança de limite vem com teste.
-- **Serviços externos:** só pelos módulos de `clientes/`. Cada chamada tem tempo limite, nova tentativa, cache e uma resposta de reserva marcada com `origem: cache`.
+- **Serviços externos:** só pelos módulos de `clients/`. Cada chamada tem tempo limite, nova tentativa, cache e uma resposta de reserva marcada com `origem: cache`.
 - **Dado ruidoso:** registro duplicado, sem coordenada ou com hora inválida é descartado com uma linha de log e a execução segue. Relato ambíguo vira `pedir_humano`.
 - **Contrato da API:** a seção 2.5 do PLANO é a referência. Mudou uma rota ou um campo, atualize o PLANO no mesmo commit e avise quem faz o front.
 - **Idempotência:** o mesmo gatilho gera uma única execução e uma única decisão por unidade.

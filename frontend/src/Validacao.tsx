@@ -1,5 +1,7 @@
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import { api, type LinhaReplay, type Nivel, type PlacarLado, type PlacarReplay } from './api'
+import { MapaComando } from './comando/Comando'
+import { dados, type UnidadeMapa } from './comando/dados'
 import { useTema } from './comando/tema'
 import { hora, ir, lerGerente, NIVEL_ROTULO, nomeCurto } from './util'
 import { usarSimulacao } from './lib/api'
@@ -80,11 +82,45 @@ export function Validacao() {
   return <Entrada simular={() => simular(lerGerente())} ocupado={ocupado} erro={erroSim} verPlacar={() => setVerPlacar(true)} />
 }
 
+// Complexo da Penha e do Alemão, onde foi a operação de 24/01/2025
+const CAMERA_DA_ENTRADA = { center: [-43.277, -22.848] as [number, number], zoom: 13.4, padding: { left: 0, top: 0, right: 0, bottom: 0 } }
+
 /** Entrada da aba: poucas palavras e um botão. O que é simulado fica dito aqui e na faixa da sala. */
 function Entrada(p: { simular: () => void; ocupado: boolean; erro: string | null; verPlacar: () => void }) {
   const { tema, alternar } = useTema()
+  // o mapa da região da operação de 24/01/2025 fica de fundo, só como cenário
+  const [unidades, setUnidades] = useState<UnidadeMapa[]>([])
+  // o mapa mede de novo quando a janela muda de tamanho
+  const [largura, setLargura] = useState(0)
+  useEffect(() => {
+    const medir = () => setLargura(window.innerWidth * 10000 + window.innerHeight)
+    medir()
+    window.addEventListener('resize', medir)
+    return () => window.removeEventListener('resize', medir)
+  }, [])
+  useEffect(() => {
+    dados
+      .unidades()
+      .then((r) => setUnidades(r.unidades))
+      .catch(() => {})
+  }, [])
   return (
     <div className="vl ve" data-tema={tema}>
+      <div className="ve-fundo" aria-hidden="true">
+        <MapaComando
+          tema={tema}
+          unidades={unidades}
+          tiros={[]}
+          agenda={[]}
+          risco={{}}
+          min={400}
+          rota={null}
+          tocando={false}
+          onSelecionar={() => {}}
+          camera={CAMERA_DA_ENTRADA}
+          tamanho={largura}
+        />
+      </div>
       <header className="sl-topo">
         <button className="sl-marca" onClick={() => ir('manifesto')}>
           LEPV Rio

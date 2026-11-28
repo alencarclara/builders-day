@@ -1861,3 +1861,29 @@ body:has(.sl) {
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* entrada da Validação: o mapa da região fica de fundo, atrás do título e do botão */
+.ve {
+  position: relative;
+  overflow: hidden;
+}
+.ve-fundo {
+  position: absolute;
+  inset: 64px 0 0 0;
+  pointer-events: none;
+}
+.ve-fundo .mc-mapa {
+  position: absolute;
+  inset: 0;
+}
+.ve-fundo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--mc-fundo) 78%, transparent) 0%, color-mix(in srgb, var(--mc-fundo) 20%, transparent) 75%);
+}
+.ve > .sl-topo,
+.ve-palco {
+  position: relative;
+  z-index: 1;
+}

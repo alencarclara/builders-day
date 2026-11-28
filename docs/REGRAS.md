@@ -40,7 +40,7 @@ O critério vale 20 pontos e pede: tarefa de ponta a ponta, cada decisão rastre
 - **Toda decisão guarda de onde veio:** ids dos tiroteios e relatos usados, `regra_id`, versão da regra, modelo, versão do prompt, quem aprovou e quando.
 - **Erro de ferramenta é mensagem para o agente:** devolva `is_error` com um texto que diga o que corrigir.
 - **Prompts são arquivos** em `backend/app/agente/prompts/`, versionados no git. Datas e dados variáveis entram pela mensagem do usuário, depois do prompt fixo.
-- **Claude API:** SDK oficial `anthropic`, modelo `claude-opus-5-5`, `tool_choice` em `auto`, ferramentas com `strict: true`, pensamento adaptativo, `stop_reason` lido antes do conteúdo. Blocos `tool_result` de uma mesma rodada voltam juntos numa única mensagem.
+- **Modelo:** chamado pelo **OpenRouter** (`OPENROUTER_API_KEY`), identificador em `AGENTE_MODELO` (Claude Opus 5.5). `tool_choice` em `auto`, motivo de parada lido antes do conteúdo. Os resultados das ferramentas de uma mesma rodada voltam todos antes da próxima chamada ao modelo.
 
 ## 4. Backend
 
@@ -52,7 +52,7 @@ backend/app/
   agente/       loop, prompts, fases A e B
   ferramentas/  uma função por ferramenta do agente
   regra/        regra-guarda pura + regra.yaml
-  clientes/     um módulo por serviço externo (fogo_cruzado, maps, resend, twilio, anthropic)
+  clientes/     um módulo por serviço externo (fogo_cruzado, maps, resend, twilio, openrouter)
   db/           esquema e acesso ao SQLite
   relogio.py    a única fonte de "agora"
 backend/tests/

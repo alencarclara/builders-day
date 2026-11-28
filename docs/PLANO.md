@@ -50,7 +50,7 @@ Onde não houve resposta explícita na entrevista, vale a recomendação. Quem d
 | Persistência | SQLite em volume do Railway, instância única; dados fixos dentro do repo |
 | Serviços | Um só no Railway: o backend serve o front. Pastas `backend/` e `frontend/` |
 | Git | Commits pequenos direto na `main`, cada pessoa na sua pasta |
-| Chaves | `.env` local, fora do git e da imagem; as mesmas variáveis no Railway. Anthropic e Fogo Cruzado já estão no `.env` |
+| Chaves | `.env` local, fora do git e da imagem; as mesmas variáveis no Railway. A chave do **OpenRouter** já está no Railway para testar; Fogo Cruzado está no `.env` |
 
 ### 0.3 Pendências do time (só vocês resolvem)
 
@@ -155,10 +155,10 @@ Consequência para nós: **a ordem das ferramentas não pode ser fixa no código
 ### 2.1 Stack
 
 - **Python 3.12 + FastAPI + SQLite** (um arquivo só; dá para fazer deploy sem montar infraestrutura).
-- **Claude API** pelo SDK oficial `anthropic`, modelo **`claude-opus-5-5`**, `thinking: {type: "adaptive"}`, `output_config.effort: "medium"` (esse já é o padrão do Opus 5.5, mas vamos deixar escrito explicitamente; subir para `high` se as decisões saírem rasas).
+- **Modelo via OpenRouter.** As chamadas ao modelo passam pelo OpenRouter (roteamento), com a chave `OPENROUTER_API_KEY`, que **já está nas variáveis do Railway para testar**. Modelo: Claude Opus 5.5, pelo identificador que o OpenRouter usa para ele (conferir no catálogo deles; fica na variável `AGENTE_MODELO`). Esforço de raciocínio médio, subindo se as decisões saírem rasas.
 - **Loop manual de tool use** (`while stop_reason == "tool_use"`) em vez do Tool Runner. Motivo: precisamos interceptar cada chamada para (a) gravar o passo no log, (b) barrar a execução de ação grave sem aprovação e (c) servir o cache quando a API cair. O Tool Runner tem ganchos para isso, mas o loop manual é mais transparente para mostrar à banca.
-- Atenção no Opus 5.5: `tool_choice` forçado (`any`/`tool`) **retorna 400**. Usar `auto` + `strict: true` nas ferramentas e dizer no prompt quais ferramentas usar. Sem prefill. Ler `stop_reason` antes do conteúdo (tratar `refusal`) e ligar `fallbacks: "default"` (beta `server-side-fallback-2026-07-01`).
-- Deploy: **Railway**, uma instância só (o agendador de reavaliação exige processo único). O disco do contêiner é apagado a cada deploy, então o SQLite fica num **volume persistente**; os dados fixos (unidades, tiroteios de 24/01/2025, gabarito) ficam no repo e são carregados na subida. A chave `ANTHROPIC_API_KEY` e o token do Fogo Cruzado ficam nas variáveis do Railway, **nunca no repo**.
+- Consequências do OpenRouter para o loop: a API é no formato de chat com `tools` (compatível com OpenAI), então o loop usa esse formato em vez do SDK `anthropic`. `tool_choice` fica em `auto`, com o prompt dizendo quais ferramentas usar. O recurso de reserva em caso de recusa (`fallbacks` da API da Anthropic) não se aplica; no lugar, o OpenRouter aceita uma lista de modelos de reserva. O que o OpenRouter repassa de modo estrito de ferramentas e de controle de raciocínio precisa ser **testado na primeira chamada real**. Erro ou resposta sem decisão continuam caindo em revisão manual.
+- Deploy: **Railway**, uma instância só (o agendador de reavaliação exige processo único). O disco do contêiner é apagado a cada deploy, então o SQLite fica num **volume persistente**; os dados fixos (unidades, tiroteios de 24/01/2025, gabarito) ficam no repo e são carregados na subida. A chave `OPENROUTER_API_KEY` e o acesso ao Fogo Cruzado ficam nas variáveis do Railway, **nunca no repo**.
 
 **Desenvolvimento em Docker**
 

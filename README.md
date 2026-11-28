@@ -32,6 +32,7 @@ Bibliotecas e serviços de terceiros usados (o restante do código foi escrito n
 - Agenda do dia em `data/agenda.csv`: **fictícia**, gerada por `scripts/gerar_agenda.py` com semente fixa (8 atendimentos por Clínica da Família, pacientes identificados só como "Paciente 12").
 - [GTFS planejado da SMTR](https://github.com/jucmaluco/builders-day-rio): `data/gtfs_schedule.zip`, do repositório do evento. Base de `app/clients/transito.py`, a rota de ônibus sem chave (linha direta, horário programado, `origem: historico`).
 - [OpenStreetMap / Nominatim](https://nominatim.openstreetmap.org): localiza o lugar citado num relato, perto da unidade (`app/clients/geocodificacao.py`). Dados © colaboradores do OpenStreetMap, licença ODbL. Sem chave; uma consulta por segundo, com cache.
+- [Resend](https://resend.com): envio de e-mail dos avisos para quem informa o próprio endereço no teste (`app/clients/email_resend.py`). Sem chave, o aviso fica só na caixa de saída.
 
 ## Remarcação pelo paciente
 

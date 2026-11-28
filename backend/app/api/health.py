@@ -1,17 +1,18 @@
 """GET /saude: o que está no ar, o que está sem chave e em que relógio estamos.
 
-Por enquanto diz só se cada serviço tem credencial. Quando os clientes de
-`app/clients/` existirem, cada um informa se a última chamada foi ao vivo ou cache.
+Diz se cada serviço tem credencial e como foi a última consulta ao Fogo Cruzado
+(ao vivo ou cache). Não chama nenhuma API: o Railway consulta esta rota o tempo todo.
 """
 from __future__ import annotations
 
 import os
+from datetime import datetime
 from typing import Literal
 
 from fastapi import APIRouter
 from pydantic import BaseModel
 
-from app import clock
+from app import clock, servicos as montagem
 
 router = APIRouter()
 
@@ -33,11 +34,19 @@ class Relogio(BaseModel):
     agora_local: str
 
 
+class ConsultaFogoCruzado(BaseModel):
+    origem: Literal["ao_vivo", "cache"]
+    quando: str
+    erro: str = ""
+
+
 class Saude(BaseModel):
     status: Literal["ok"]
     versao: str
     relogio: Relogio
     servicos: dict[str, StatusServico]
+    # última consulta ao Fogo Cruzado: ao_vivo ou cache (API fora). None = ainda não consultou.
+    fogo_cruzado: ConsultaFogoCruzado | None = None
 
 
 def _status(variaveis: tuple[str, ...]) -> StatusServico:
@@ -62,4 +71,14 @@ def saude() -> Saude:
         relogio=Relogio(modo=clock.modo(), agora_utc=agora.isoformat(),
                         agora_local=clock.local(agora).isoformat()),
         servicos=_servicos(),
+        fogo_cruzado=_ultima_consulta_fc(),
     )
+
+
+def _ultima_consulta_fc() -> ConsultaFogoCruzado | None:
+    p = montagem.atual()
+    c = p.ultima_consulta_fc if p else None
+    if not c:
+        return None
+    return ConsultaFogoCruzado(origem=c["origem"], quando=clock.local(datetime.fromisoformat(c["quando"])).isoformat(
+        timespec="seconds"), erro=c.get("erro", ""))

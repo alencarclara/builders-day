@@ -52,6 +52,8 @@ Outros pontos do contrato que valem saber:
 - **`take=200` funcionou.** A resposta traz `pageMeta` com `itemCount`, `pageCount` e `hasNextPage`.
 - **Volume:** 24/01/2025 tem 18 registros no estado e 17 na cidade do Rio, 16 deles com ação policial. Nos últimos 7 dias, a cidade teve de 2 a 7 registros por dia. **Hoje, até 12h30, zero.**
 - **Fuso de `date`: provavelmente é horário de Brasília com um `Z` no fim, e não UTC.** Indício: os 16 registros com ação policial de 24/01/2025 se concentram entre `04:30` e `07:40`, o que bate com uma operação ao amanhecer em horário local (as clínicas adiaram a abertura das 7h). Se fosse UTC, seriam 01:30 a 04:40 locais. Não é prova. **Isso muda o resultado da regra** ("3h antes da abertura"), então vale conferir com um registro de horário conhecido antes do backtest.
+- **Atualização das 13h: o fuso é horário de Brasília.** Os dados da frente de dados (`data/tiroteios_2025-01-24.json`) já foram convertidos assim, e o placar confirma: lidos como horário local, os tiroteios com ação policial entre 04:30 e 06:26 ficam a menos de 1,3 km das seis clínicas citadas pela CNN. `Z_E_HORA_DE_BRASILIA` já está `True` em `clients/fogo_cruzado.py` (commit `ef40928`, 12h37), e uma chamada real às 13h10 confirmou: a primeira ação policial de 24/01/2025 sai como 04:30 em Brasília.
+- **Para a página Validação, além de `app.regra.placar.placar_do_dia()`:** `app.agente.backtest` tem `rodar_agente()` (o agente contra o gabarito, com chamadas reais; cerca de 5 minutos para as 6 citadas e 8 controles, então roda em segundo plano) e `comentar_erros()` (o agente analisa os erros da regra e sugere ajuste, sem aplicar). Sem argumentos, os dois usam os arquivos de `data/`. A última execução real está gravada em `data/placar_agente_2025-01-24.json`, com `executado_em`; a tela pode mostrar esse resultado com a hora e oferecer o botão para rodar de novo.
 - **Campos:** `latitude` e `longitude` como texto; `victims` é lista; `policeAction` e `agentPresence` são booleanos; há também `neighborhood`, `locality` e `address`, que não devem ir para a tela nem para os avisos (regra do produto: nada de bairro).
 
 ## Combinar com o Marcell
@@ -89,29 +91,29 @@ Outros pontos do contrato que valem saber:
 ### Até 13h00: protótipo
 - [x] `db/`: esquema e `PlataformaSQLite`, uma conexão compartilhada com trava
 - [x] Teste de contrato contra `PlataformaMemoria`, e o agente (fases A e B, pausa e retomada) rodando sobre o SQLite
-- [ ] Carga de `data/` na subida (arquivos de exemplo até os dados reais chegarem)
+- [x] Carga de `data/` na subida (arquivos de exemplo até os dados reais chegarem)
 - [x] `clients/fogo_cruzado.py`: login com `FOGO_CRUZADO_EMAIL` e `FOGO_CRUZADO_PASSWORD`, renovação do token, tempo limite, nova tentativa, cache
-- [ ] Rotas: `POST /relatos`, `GET /painel`, `GET /decisoes/{id}`, `POST /decisoes/{id}/aprovar|mudar|descartar`
+- [x] Rotas: `POST /relatos`, `GET /painel`, `GET /decisoes/{id}`, `POST /decisoes/{id}/aprovar|mudar|descartar`
 - [ ] Junção com o agente e teste no deploy
 
 ### Até 14h30: rastro e pendências
-- [ ] `GET /execucoes/{id}/stream` (SSE lendo `passos_agente`)
-- [ ] `GET /pendencias`, `POST /pendencias/{id}/responder` chamando `retomar`
-- [ ] `GET /avisos` (caixa de saída)
-- [ ] Idempotência e limites de custo (40 por hora no total, 10 por IP)
+- [x] `GET /execucoes/{id}/stream` (SSE lendo `passos_agente`)
+- [x] `GET /pendencias`, `POST /pendencias/{id}/responder` chamando `retomar`
+- [x] `GET /avisos` (caixa de saída)
+- [x] Idempotência e limites de custo (40 por hora no total, 10 por IP)
 
 ### Até 15h30: P0 completo
-- [ ] Reserva do Fogo Cruzado: API fora → cache com `origem: cache`; `/saude` mostra isso
-- [ ] Métodos da fase B no `PlataformaSQLite` (agenda, unidades abertas, remarcar, avisos)
+- [x] Reserva do Fogo Cruzado: API fora → cache com `origem: cache`; `/saude` mostra isso
+- [x] Métodos da fase B no `PlataformaSQLite` (agenda, unidades abertas, remarcar, avisos)
 - [ ] `clients/avisos.py`: caixa de saída com a trava de envio e a reserva "não enviado"
-- [ ] Testes dos clientes com respostas falsas (fora do ar, tempo limite, dado sujo)
+- [x] Testes dos clientes com respostas falsas (fora do ar, tempo limite, dado sujo)
 
 ### Até 16h30: P1
 - [ ] E-mail pelo Resend
 - [ ] `clients/maps.py`: geocodificação (`localizar`) e rota em transporte público, com limite por execução e reserva em linha reta
-- [ ] Agendador da reavaliação (APScheduler), chamando `executar` com gatilho `reavaliacao`
-- [ ] `POST /replay/iniciar` (relógio simulado) e `GET /replay/placar`
-- [ ] `GET /decisoes.csv`
+- [x] Agendador da reavaliação (APScheduler), chamando `executar` com gatilho `reavaliacao`
+- [x] `GET /replay/placar` e `POST /replay/backtest` (sem trocar o relógio global; ver PLANO 2.5)
+- [x] `GET /decisoes.csv`
 
 ### 16h30–17h00: congelar
 - [ ] Teste no deploy numa aba anônima, seguindo o README
@@ -126,3 +128,35 @@ Outros pontos do contrato que valem saber:
 4. Agendador (reavaliação só manual, por `POST /avaliacao/rodar`)
 
 O que nunca se corta: `/saude`, cache do Fogo Cruzado, rótulo `origem`, aprovação em alto ou crítico, registro dos passos.
+
+
+## Roteamento: o que o agente espera de `rota()` e `localizar()` (Milena, 13h30)
+
+Os dois métodos de `PlataformaSQLite` devolvem `None` hoje. O agente funciona assim (cai para linha reta e pergunta ao gerente), mas a fase B fica sem linha de ônibus no aviso ao paciente.
+
+### `rota(origem, destino)`
+
+- **Entrada:** dois pontos `(lat, lon)`. **Saída:** dicionário ou `None` quando não há rota.
+- **Campos que o agente usa:** `duracao_min` (número; ordena as clínicas), `resumo` (texto curto com linha e ponto) e `origem` (`historico` para o GTFS, `ao_vivo` para o Google).
+- **Já existe:** `clients/transito.rota(origem, destino, quando)` devolve esse formato com `origem: historico`. A ligação é chamar essa função dentro de `PlataformaSQLite.rota()`, passando o relógio da plataforma (`self._agora()`), para valer também com o relógio simulado.
+- **Quem chama:** a ferramenta `melhor_clinica_e_rota`, no máximo 6 vezes por atendimento (as unidades abertas mais próximas). Antes desta mudança eram todas as unidades em 15 km.
+- **Cuidados:**
+  - a primeira chamada lê o GTFS e leva cerca de 20 s: carregar na subida do servidor (`transito.carregar()`), fora da execução do agente;
+  - só há linhas diretas, então muitos pares devolvem `None`; está certo, o agente ordena por linha reta;
+  - devolver `None` em vez de levantar exceção (a ferramenta captura, mas o passo fica registrado como falha);
+  - o `resumo` é copiado para o aviso ao paciente: sem bairro e sem nada sobre segurança do trajeto. Linha e nome de ponto podem. O resumo atual do GTFS atende;
+  - a origem hoje é a própria unidade fechada, porque a agenda fictícia não tem coordenada de paciente. Se a agenda ganhar `lat` e `lon`, a rota passa a sair de lá sem mudar nada.
+- **Se a chave do Google chegar:** Google primeiro, GTFS de reserva, `None` por último; mesmo formato com `origem: ao_vivo`; cache por par de pontos e limite de chamadas por execução.
+
+### `localizar(texto, perto)`
+
+- **Entrada:** a descrição do lugar citada no relato e o ponto da unidade. **Saída:** `lat`, `lon`, `descricao`, e `ambiguo: True` quando houver mais de um lugar plausível; `None` quando não achar.
+- Busca restrita a cerca de 2 km de `perto`.
+- Sem chave do Google, o Nominatim do OpenStreetMap resolve: uma consulta por segundo, cache no banco, e uma linha em "O que veio pronto".
+- O texto vem de um relato público: mandar ao geocodificador só a descrição do lugar.
+
+### Como saber que funcionou
+
+- Referência de comportamento: `PlataformaMemoria` em `backend/tests/fakes.py`.
+- Teste com dado real: rota entre duas unidades de `data/unidades.csv` devolve linha e duração, ou `None` sem erro.
+- No ciclo: depois de aprovar um nível alto, o aviso ao paciente em `GET /avisos` cita a linha.

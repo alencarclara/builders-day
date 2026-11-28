@@ -36,7 +36,7 @@ class Fase:
     max_iteracoes: int
 
 
-FASE_A = Fase("A", (_PROMPTS / "fase_a.md").read_text(encoding="utf-8"), "fase_a-v3", DEFINICOES, 15)
+FASE_A = Fase("A", (_PROMPTS / "fase_a.md").read_text(encoding="utf-8"), "fase_a-v5", DEFINICOES, 15)
 FASE_B = Fase("B", (_PROMPTS / "fase_b.md").read_text(encoding="utf-8"), "fase_b-v1", DEFINICOES_B, 25)
 _FASES = {"A": FASE_A, "B": FASE_B}
 PROMPT_VERSAO = FASE_A.prompt_versao
@@ -278,6 +278,9 @@ def retomar(pendencia_id: str, resposta: str, plataforma: Plataforma,
     else:
         ferr = Ferramentas(p, execucao_id, conversa["estado"])
     ferr.pendencias_abertas = max(0, ferr.pendencias_abertas - 1)
+    # A execução volta a rodar: a tela que acompanha os passos precisa ver isso na hora.
+    p.finalizar_execucao(execucao_id, "rodando", "retomada depois da resposta do gerente",
+                         conversa.get("metricas"))
     return _rodar(execucao_id, conversa["unidade_id"], fase, mensagens, ferr, p,
                   chamar or modelo.chamador_padrao(), ordem=conversa["ordem"],
                   cobrancas=conversa["cobrancas"], extra=extra)

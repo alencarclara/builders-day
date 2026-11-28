@@ -72,6 +72,7 @@ class PlataformaSQLite:
         self._agora = agora
         self._fonte = fogo_cruzado
         self._sincronizado: tuple[datetime, datetime] | None = None  # (desde, quando)
+        self.ultima_consulta_fc: dict[str, str] | None = None  # para o /saude
         with self._trava:
             if caminho != ":memory:":
                 self._con.execute("PRAGMA journal_mode=WAL")
@@ -86,13 +87,23 @@ class PlataformaSQLite:
         with self._trava:
             self._con.execute(sql, tuple(args))
 
+    def _muitos(self, sql: str, linhas: list[tuple[Any, ...]]) -> None:
+        """Várias linhas numa transação só (sem isso, cada linha é um commit no disco)."""
+        with self._trava:
+            self._con.execute("BEGIN")
+            try:
+                self._con.executemany(sql, linhas)
+            except Exception:
+                self._con.execute("ROLLBACK")
+                raise
+            self._con.execute("COMMIT")
+
     def _agora_iso(self) -> str:
         return _iso(self._agora())
 
     # ---------------------------------------------------------------- carga (só a plataforma usa)
     def inserir_unidades(self, unidades: Iterable[Unidade]) -> None:
-        with self._trava:
-            self._con.executemany(
+        self._muitos(
                 "INSERT OR REPLACE INTO unidades VALUES (?, ?, ?, ?, ?, ?)",
                 [(u.id, u.nome, u.lat, u.lon, _dump(u.servicos), u.hora_abertura) for u in unidades])
 
@@ -104,17 +115,15 @@ class PlataformaSQLite:
                 log.warning("tiroteio %s descartado: sem coordenada ou sem hora", t.id)
                 continue
             linhas.append((t.id, _iso(t.quando), t.lat, t.lon, int(t.acao_policial), t.vitimas, origem, recebido))
-        with self._trava:
-            self._con.executemany(
+        self._muitos(
                 "INSERT INTO tiroteios VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET "
                 "quando=excluded.quando, lat=excluded.lat, lon=excluded.lon, acao_policial=excluded.acao_policial, "
                 "vitimas=excluded.vitimas, origem=excluded.origem, recebido_em=excluded.recebido_em", linhas)
         return len(linhas)
 
     def inserir_relatos(self, relatos: Iterable[Relato]) -> None:
-        with self._trava:
-            self._con.executemany("INSERT OR REPLACE INTO relatos VALUES (?, ?, ?, ?, ?)",
-                                  [(r.id, r.unidade_id, r.texto, _iso(r.quando), r.autor) for r in relatos])
+        self._muitos("INSERT OR REPLACE INTO relatos VALUES (?, ?, ?, ?, ?)",
+                     [(r.id, r.unidade_id, r.texto, _iso(r.quando), r.autor) for r in relatos])
 
     def salvar_relato(self, unidade_id: str, texto: str, autor: str = "",
                       quando: datetime | None = None) -> str:
@@ -124,9 +133,8 @@ class PlataformaSQLite:
         return rid
 
     def inserir_agenda(self, atendimentos: Iterable[Atendimento]) -> None:
-        with self._trava:
-            self._con.executemany(
-                "INSERT OR REPLACE INTO agenda VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        self._muitos(
+                "INSERT OR IGNORE INTO agenda VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",  # não desfaz remarcação
                 [(a.id, a.unidade_id, a.paciente, a.tipo, a.servico, a.hora, a.prioridade, a.microarea,
                   a.lat, a.lon, a.status) for a in atendimentos])
 
@@ -162,9 +170,11 @@ class PlataformaSQLite:
             novos = self._fonte.buscar(desde, max(ate, agora))
         except Exception as e:  # a API caiu: segue com o cache e avisa pela origem
             log.warning("Fogo Cruzado indisponível (%s); usando o cache", e)
+            self.ultima_consulta_fc = {"origem": "cache", "quando": _iso(agora), "erro": type(e).__name__}
             return "cache"
         self.inserir_tiroteios(novos, "ao_vivo")
         self._sincronizado = (desde, agora)
+        self.ultima_consulta_fc = {"origem": "ao_vivo", "quando": _iso(agora), "erro": ""}
         return "ao_vivo"
 
     def buscar_tiroteios(self, lat: float, lon: float, raio_m: float, desde: datetime,
@@ -248,6 +258,27 @@ class PlataformaSQLite:
                 return True
         return False
 
+    def decisoes_da_execucao(self, execucao_id: str) -> list[dict[str, Any]]:
+        ids = [r["id"] for r in self._q("SELECT id FROM decisoes WHERE execucao_id = ? ORDER BY rowid",
+                                        (execucao_id,))]
+        return [self.obter_decisao(i) for i in ids]
+
+    def eventos_da_decisao(self, decisao_id: str) -> list[dict[str, Any]]:
+        return [dict(r) for r in self._q("SELECT status, nivel, gerente, motivo, criado_em FROM decisoes_eventos "
+                                          "WHERE decisao_id = ? ORDER BY id", (decisao_id,))]
+
+    def situacao_das_unidades(self) -> dict[str, dict[str, Any]]:
+        """Para o painel: por unidade, a decisão vigente e a mais recente que espera o gerente."""
+        situacao: dict[str, dict[str, Any]] = {}
+        for r in self._q("SELECT id, unidade_id FROM decisoes ORDER BY criada_em, rowid"):
+            status, nivel = self._estado(r["id"])
+            s = situacao.setdefault(r["unidade_id"], {"vigente": None, "aguardando": None})
+            if status == "vigente":
+                s["vigente"] = {"decisao_id": r["id"], "nivel": nivel}
+            elif status in ("pendente_aprovacao", "revisao_manual"):
+                s["aguardando"] = {"decisao_id": r["id"], "nivel": nivel, "status": status}
+        return situacao
+
     # o que o gerente faz pela tela (rotas /decisoes/{id}/...)
     def aprovar(self, decisao_id: str, nivel: str | None = None, gerente: str = "", motivo: str = "") -> None:
         """Aprova a decisão; com `nivel`, o gerente mudou o nível e é esse que vale."""
@@ -269,6 +300,13 @@ class PlataformaSQLite:
         self._x("INSERT INTO execucoes (id, gatilho, unidade_id, status, criada_em) VALUES (?, ?, ?, ?, ?)",
                 (eid, _dump(asdict(gatilho)), gatilho.unidade_id, "rodando", self._agora_iso()))
         return eid
+
+    def execucao_de_relato_repetido(self, unidade_id: str, texto: str, desde: datetime) -> str | None:
+        """Idempotência: o mesmo texto para a mesma unidade, desde `desde`, já gerou uma execução?"""
+        r = self._q("SELECT e.id FROM relatos r JOIN execucoes e ON json_extract(e.gatilho, '$.relato_id') = r.id "
+                    "WHERE r.unidade_id = ? AND lower(trim(r.texto)) = lower(trim(?)) AND r.quando >= ? "
+                    "ORDER BY r.quando DESC LIMIT 1", (unidade_id, texto, _iso(desde)))
+        return r[0]["id"] if r else None
 
     def finalizar_execucao(self, execucao_id: str, status: StatusExecucao, resumo: str,
                            metricas: dict[str, Any] | None = None) -> None:
@@ -324,6 +362,14 @@ class PlataformaSQLite:
                  aviso.get("texto", ""), _dump(aviso), self._agora_iso()))
         return aid
 
+    def avisos_da_decisao(self, decisao_id: str) -> list[dict[str, Any]]:
+        return [{**json.loads(r["dados"]), "id": r["id"], "envio": r["envio"], "criado_em": r["criado_em"]}
+                for r in self._q("SELECT * FROM avisos WHERE decisao_id = ? ORDER BY rowid", (decisao_id,))]
+
+    def listar_todos_avisos(self, limite: int = 200) -> list[dict[str, Any]]:
+        return [{**json.loads(r["dados"]), "id": r["id"], "envio": r["envio"], "criado_em": r["criado_em"]}
+                for r in self._q("SELECT * FROM avisos ORDER BY rowid DESC LIMIT ?", (limite,))]
+
     def listar_avisos(self, execucao_id: str) -> list[dict[str, Any]]:
         return [{**json.loads(r["dados"]), "id": r["id"], "envio": r["envio"]}
                 for r in self._q("SELECT * FROM avisos WHERE execucao_id = ? ORDER BY rowid", (execucao_id,))]
@@ -331,6 +377,31 @@ class PlataformaSQLite:
     def agendar_reavaliacao(self, unidade_id: str, quando: datetime, execucao_id: str) -> None:
         self._x("INSERT INTO reavaliacoes (unidade_id, quando, execucao_id, criada_em) VALUES (?, ?, ?, ?)",
                 (unidade_id, _iso(quando), execucao_id, self._agora_iso()))
+
+    def marcar_reavaliacoes(self, ids: list[int], status: str) -> None:
+        with self._trava:
+            for i in ids:
+                self._x("UPDATE reavaliacoes SET status = ? WHERE id = ?", (status, i))
+
+    def salvar_backtest(self, resultado: dict[str, Any]) -> None:
+        self._x("INSERT INTO backtests (executado_em, resultado) VALUES (?, ?)",
+                (resultado.get("executado_em") or self._agora_iso(), _dump(resultado)))
+
+    def ultimo_backtest(self) -> dict[str, Any] | None:
+        r = self._q("SELECT resultado FROM backtests ORDER BY id DESC LIMIT 1")
+        return json.loads(r[0]["resultado"]) if r else None
+
+    def todas_decisoes(self) -> list[dict[str, Any]]:
+        """Para a exportação: cada decisão com o estado atual e o último ato do gerente."""
+        saida = []
+        for r in self._q("SELECT id FROM decisoes ORDER BY criada_em, rowid"):
+            d = self.obter_decisao(r["id"])
+            eventos = [e for e in self.eventos_da_decisao(r["id"]) if e["gerente"]]
+            d["gerente"] = eventos[-1]["gerente"] if eventos else ""
+            d["motivo_gerente"] = eventos[-1]["motivo"] if eventos else ""
+            d["decidido_em"] = eventos[-1]["criado_em"] if eventos else ""
+            saida.append(d)
+        return saida
 
     def reavaliacoes_vencidas(self) -> list[dict[str, Any]]:
         """Para o agendador: reavaliações cuja hora já chegou."""

@@ -90,14 +90,14 @@ const PASSOS: Passo[] = [
   {
     id: 'fim',
     min: minutos('07:20'),
-    rotulo: '06 · ao vivo',
+    rotulo: '06 · o comando',
     frase: 'Agora, o comando',
     camera: { center: [-43.293, -22.838], zoom: 13.4, pitch: 0, bearing: 0 },
   },
 ]
 
 export function Manifesto() {
-  const { tema } = useTema()
+  const { tema, alternar } = useTema()
   const [ativo, setAtivo] = useState(0)
   const [unidades, setUnidades] = useState<UnidadeMapa[]>([])
   const [tiros, setTiros] = useState<TiroteioMapa[]>([])
@@ -193,6 +193,17 @@ export function Manifesto() {
           LEPV Rio
           <b className="ponto" />
         </span>
+        <nav>
+          <button onClick={() => ir('comando')}>Comando</button>
+          <button onClick={() => ir('sala')}>Sala do gerente</button>
+          <button onClick={() => ir('validacao')}>Validação</button>
+          <button className="ativo" aria-current="page">
+            Como funciona
+          </button>
+          <button className="mf-tema" onClick={alternar} aria-label="Alternar tema">
+            {tema === 'escuro' ? 'claro' : 'escuro'}
+          </button>
+        </nav>
       </header>
 
       <section className="dc-abre">

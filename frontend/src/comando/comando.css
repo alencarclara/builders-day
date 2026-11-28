@@ -694,6 +694,15 @@
   background: var(--mc-tinta);
   color: var(--mc-fundo);
 }
+.dc-topo nav button.ativo {
+  color: var(--mc-tinta);
+  border-color: var(--mc-tinta);
+}
+@media (max-width: 720px) {
+  .dc-topo nav button:not(.mf-tema):not(:first-child) {
+    display: none;
+  }
+}
 .dc .ponto {
   background: var(--mc-acento);
 }

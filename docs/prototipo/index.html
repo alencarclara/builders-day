@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Copiloto Acesso · protótipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Protótipo de telas (docs/TELAS.md). Dados de exemplo nos formatos do PLANO 2.5. Sem dependências. */
+:root{
+  --paper:#f4f1ea; --card:#fffdf8; --ink:#1c1e1b; --muted:#66625a; --line:#e1dbcd; --line2:#cfc7b5;
+  --accent:#1f4e8c; --accent-ink:#fff;
+  --baixo:#2f7a4c; --baixo-bg:#e6f1ea;
+  --medio:#a86b12; --medio-bg:#faefdb;
+  --alto:#c2481a; --alto-bg:#fbe6dc;
+  --critico:#8f1830; --critico-bg:#f6dde2;
+  --ok:#2f7a4c; --warn:#a86b12;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --sans:"Atkinson Hyperlegible",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:#e7e2d6;color:var(--ink);font:16px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+.app{max-width:440px;margin:0 auto;min-height:100vh;background:var(--paper);position:relative;padding-bottom:84px;box-shadow:0 0 0 1px var(--line)}
+button,input,textarea,select{font:inherit;color:inherit}
+a{color:var(--accent)}
+.proto{background:var(--ink);color:#f4f1ea;font:600 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:7px 16px;display:flex;justify-content:space-between}
+.proto span:last-child{opacity:.6}
+
+/* topo */
+.top{padding:14px 16px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;background:var(--paper);position:sticky;top:0;z-index:5}
+.top .who{flex:1;min-width:0}
+.top .who b{display:block;font-size:15px}
+.top .who small{color:var(--muted);font-size:13px}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.back{border:0;background:none;padding:6px 8px 6px 0;font-size:15px;color:var(--accent);cursor:pointer}
+
+main{padding:16px}
+h1{font-size:26px;line-height:1.15;margin:4px 0 10px;letter-spacing:-.01em}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:24px 0 10px;font-weight:700}
+p{margin:0 0 10px}
+.lead{font-size:17px;color:#3b3a35}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card.hero{border-width:2px}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.stack>*+*{margin-top:8px}
+
+/* nível */
+.nivel{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px;padding:4px 10px 4px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.nivel::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.n-baixo{color:var(--baixo);background:var(--baixo-bg)}
+.n-medio{color:var(--medio);background:var(--medio-bg)}
+.n-alto{color:var(--alto);background:var(--alto-bg)}
+.n-critico{color:var(--critico);background:var(--critico-bg)}
+.bar-alto{border-left:6px solid var(--alto)}
+.bar-critico{border-left:6px solid var(--critico)}
+.bar-medio{border-left:6px solid var(--medio)}
+
+/* origem */
+.origem{display:inline-flex;align-items:center;gap:5px;font:600 10.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);border:1px solid var(--line2);border-radius:5px;padding:3px 6px;white-space:nowrap;vertical-align:middle}
+.origem i{width:6px;height:6px;border-radius:50%;background:var(--muted);display:inline-block}
+.o-ao_vivo{color:var(--ok);border-color:#bcd8c6}.o-ao_vivo i{background:var(--ok);animation:pulse 1.6s infinite}
+.o-cache i{background:#9a9486}
+.o-historico{color:#5b4a86;border-color:#d4cce6}.o-historico i{background:#5b4a86}
+.o-sintetico{border-style:dashed}
+.o-simulado{color:#5b4a86;border-style:dashed}
+@keyframes pulse{50%{opacity:.25}}
+
+/* botões */
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px 16px;font-weight:700;font-size:16px;cursor:pointer;text-align:center;text-decoration:none}
+.btn-primary{background:var(--ink);color:var(--paper)}
+.btn-accent{background:var(--accent);color:#fff}
+.btn-ghost{background:transparent;border:1.5px solid var(--line2);color:var(--ink)}
+.btn-danger{background:transparent;border:1.5px solid var(--line2);color:var(--critico)}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btns3{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px}
+.btns3 .btn{padding:14px 8px}
+.link{background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;cursor:pointer;font-size:15px}
+
+/* pendência */
+.pend{background:#1c1e1b;color:#f4f1ea;border-radius:14px;padding:14px;margin-bottom:10px}
+.pend .tag{font:600 11px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:#f2b38f}
+.pend h3{margin:6px 0 4px;font-size:17px}
+.pend p{color:#cfcabd;font-size:14px;margin-bottom:10px}
+.pend .btn{background:#f4f1ea;color:#1c1e1b;padding:11px}
+.pend textarea{width:100%;border-radius:10px;border:0;padding:10px;margin-bottom:8px;min-height:44px;resize:vertical}
+
+/* listas */
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.li{display:flex;align-items:center;gap:10px;padding:13px 14px;border-top:1px solid var(--line)}
+.li:first-child{border-top:0}
+.li .t{flex:1;min-width:0}
+.li .t b{display:block;font-size:15px}
+.li .t small{color:var(--muted);font-size:13px}
+
+/* campos */
+label{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+.field{margin-bottom:14px}
+input[type=text],input[type=email],select,textarea{width:100%;background:#fff;border:1.5px solid var(--line2);border-radius:10px;padding:12px;font-size:16px}
+textarea{min-height:92px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:3px solid #bcd0ea;border-color:var(--accent)}
+.hint{font-size:13px;color:var(--muted);margin-top:4px}
+
+/* comparação agente x regra */
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.vs>div{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px}
+.vs small{display:block;color:var(--muted);font-size:12px;margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.diverge{background:var(--alto-bg);border-radius:12px;padding:12px;font-size:15px;margin:4px 0 6px}
+.diverge b{color:var(--alto)}
+.ev{padding:10px 0;border-top:1px dashed var(--line2)}
+.ev:first-child{border-top:0}
+.ev .h{font:600 13px var(--mono);color:var(--muted)}
+.acao{display:flex;gap:10px;padding:8px 0}
+.acao::before{content:"→";color:var(--muted);font-weight:700}
+
+/* aviso */
+.aviso{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px;background:var(--paper)}
+.aviso textarea{min-height:70px;font-size:15px;background:#fff}
+.aviso .h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px}
+.aviso .h b{font-size:14px}
+
+/* rastro do agente */
+.trace{background:#15171a;color:#d9dde3;border-radius:14px;padding:6px 0;font:13px/1.45 var(--mono);overflow:hidden}
+.step{padding:9px 14px;border-top:1px solid #23262b;cursor:pointer;animation:in .25s ease-out}
+.step:first-child{border-top:0}
+.step .l{display:flex;gap:8px;align-items:baseline}
+.step .ic{width:14px;flex:none;text-align:center}
+.step .nm{color:#fff;font-weight:600}
+.step .ar{color:#8a919c;margin-left:22px}
+.step .res{color:#9fd3a9;margin-left:22px}
+.step .res.err{color:#f2a07b}
+.step .ms{margin-left:auto;color:#6c727c;flex:none}
+.step pre{margin:8px 0 2px 22px;background:#0d0e10;border-radius:8px;padding:10px;white-space:pre-wrap;word-break:break-word;color:#c3c8cf;font-size:12px;display:none}
+.step.open pre{display:block}
+.step.run .ic{animation:pulse .9s infinite}
+.trace .foot{padding:10px 14px;color:#8a919c;border-top:1px solid #23262b}
+@keyframes in{from{opacity:0;transform:translateY(-4px)}}
+
+/* abas */
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:440px;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);z-index:10}
+.tabs a{padding:10px 4px 14px;text-align:center;text-decoration:none;color:var(--muted);font-size:12px;font-weight:700}
+.tabs a svg{display:block;margin:0 auto 4px;width:22px;height:22px}
+.tabs a.on{color:var(--ink)}
+.tabs a .dot{display:inline-block;min-width:16px;height:16px;border-radius:8px;background:var(--alto);color:#fff;font-size:10px;line-height:16px;margin-left:2px}
+
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.steps li:first-child{border-top:0}
+.steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-weight:700;flex:none}
+
+.banner-replay{background:#2c2440;color:#ece6fb;font:600 12px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.05em;padding:10px 16px}
+.score{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.score div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.score b{display:block;font-size:28px;line-height:1.1}
+.score small{color:var(--muted);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:700;font-size:12px;border-top:0}
+
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:12px 16px;border-radius:12px;font-size:14px;max-width:400px;width:calc(100% - 32px);z-index:20;animation:in .2s}
+.done{background:var(--baixo-bg);border:1px solid #bcd8c6;border-radius:14px;padding:14px;margin-bottom:12px}
+.done b{color:var(--baixo)}
+.sheet{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.lvlpick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.lvlpick button{border:1.5px solid var(--line2);background:#fff;border-radius:10px;padding:10px 2px;font-size:13px;font-weight:700;cursor:pointer}
+.lvlpick button.on{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+details summary{cursor:pointer;color:var(--accent);font-weight:700;padding:6px 0}
+
+/* página do paciente: mais simples, maior */
+.pac{background:#fff;min-height:100vh}
+.pac .head{background:var(--accent);color:#fff;padding:18px 16px}
+.pac .head b{font-size:18px}
+.pac main{font-size:19px;line-height:1.5}
+.pac h1{font-size:28px}
+.pac .box{border-left:6px solid var(--accent);background:#eef3fa;padding:14px 16px;margin:14px 0;border-radius:0 10px 10px 0}
+.pac dl{margin:0}
+.pac dt{font-weight:700;margin-top:14px;font-size:16px;color:var(--muted)}
+.pac dd{margin:2px 0 0}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script>
+/* ---------- dados de exemplo (formatos do PLANO 2.5) ---------- */
+const DB = {
+  saude: { fogo_cruzado:{status:"ok",origem:"ao_vivo",atualizado:"06:24"}, google_maps:{status:"ok",origem:"ao_vivo"}, email:{status:"ok"}, sms:{status:"sem_credito"} },
+  gerentes: [
+    {id:"g1", nome:"Ana", unidade_id:"u1"},
+    {id:"g2", nome:"Carlos", unidade_id:"u2"},
+    {id:"g3", nome:"Rita", unidade_id:"u3"},
+    {id:"coord", nome:"Coordenação da área", unidade_id:null}
+  ],
+  unidades: [
+    {id:"u1", nome:"CF Esperança", nivel:"alto", status:"pendente_aprovacao", decisao_id:"d1", feito:["Rastro de 9 passos registrado"], falta:"Aprovar adiamento da abertura"},
+    {id:"u2", nome:"CF Horizonte", nivel:"medio", status:"executada", feito:["4 visitas remarcadas","Equipe avisada","Reavaliação às 09:00"]},
+    {id:"u3", nome:"CF Aurora", nivel:"baixo", status:"executada", feito:[]},
+    {id:"u4", nome:"CF Primavera", nivel:"baixo", status:"executada", feito:[]},
+    {id:"u5", nome:"CF Nova Vida", nivel:"baixo", status:"executada", feito:[]},
+    {id:"u6", nome:"CF Serra Azul", nivel:"medio", status:"executada", feito:["2 visitas remarcadas"]}
+  ],
+  pendencias: [
+    {id:"p1", unidade_id:"u2", motivo:"relato ambíguo", pergunta:"O relato fala da “escola”. É a escola da Rua A ou a da Rua B?", respondida:false}
+  ],
+  decisoes: {
+    d1: {
+      id:"d1", unidade_id:"u1", execucao_id:"e41",
+      nivel_agente:"alto", nivel_regra:"medio", regra_id:"M2", regra_versao:"v0.3",
+      status:"pendente_aprovacao",
+      justificativa:"O relato da ACS situa os tiros a ~150 m da clínica, na rua de trás. A regra trata relato sem confirmação como médio, mas há 2 tiroteios confirmados a 700 m na última hora, na mesma direção. Juntos, indicam confronto se aproximando da unidade antes da abertura.",
+      evidencias:[
+        {hora:"05:10", texto:"Tiroteio a 690 m, sem ação policial", origem:"ao_vivo", fonte:"Fogo Cruzado"},
+        {hora:"06:15", texto:"Tiroteio a 720 m, com ação policial", origem:"ao_vivo", fonte:"Fogo Cruzado"},
+        {hora:"06:22", texto:"Relato da ACS: “ouvimos tiros na rua de trás da clínica” · localizado a ~150 m (sem confirmação)", origem:"ao_vivo", fonte:"Relato da equipe"}
+      ],
+      acoes:["Adiar a abertura das 07:00 para as 09:00","Suspender as visitas domiciliares da microárea 4","Indicar CF Aurora (1,8 km) para 3 atendimentos com prazo","Reavaliar às 08:30"],
+      avisos:[
+        {id:"a1", publico:"Equipe", canal:"e-mail", destino:"equipe da CF Esperança", origem:"sintetico", texto:"Abertura adiada para 9h por segurança. Visitas da microárea 4 suspensas hoje. Nova avaliação às 8h30; aguardem o aviso antes de sair."},
+        {id:"a2", publico:"Pacientes (3)", canal:"SMS", destino:"Paciente 12, Paciente 31, Paciente 47", origem:"sintetico", texto:"A CF Esperança vai abrir mais tarde hoje por segurança. Seu atendimento pode ser feito na CF Aurora, a 1,8 km. Acompanhe: [link]"},
+        {id:"a3", publico:"Coordenação", canal:"e-mail", destino:"coordenação da área", origem:"sintetico", texto:"CF Esperança em nível alto (agente) × médio (regra M2). Gerente aprovou adiamento até 9h. Rastro completo no registro."}
+      ],
+      modelo:"claude-opus-5-5 via OpenRouter", prompt_versao:"fase-a v7"
+    }
+  },
+  avisos_enviados: [
+    {publico:"Equipe", canal:"e-mail", destino:"equipe da CF Horizonte", status:"enviado", hora:"06:05", texto:"Visitas de hoje remarcadas por segurança. A unidade abre normalmente.", origem:"sintetico", decisao:"CF Horizonte · médio"},
+    {publico:"Paciente 8", canal:"SMS", destino:"Paciente 8", status:"so_caixa", hora:"06:05", texto:"Sua visita de hoje foi remarcada por segurança. A equipe vai entrar em contato com a nova data.", origem:"sintetico", decisao:"CF Horizonte · médio"}
+  ],
+  placar: { regra:{acertos:4,total:6}, agente:{acertos:5,total:6}, controle:{ok:3,total:3}, erros_para_baixo:{regra:1,agente:0},
+    linhas:[
+      {u:"Unidade 1", gab:"critico", regra:"critico", ag:"critico", c:""},
+      {u:"Unidade 2", gab:"alto", regra:"medio", ag:"alto", c:"Relato da equipe pesou mais que a distância."},
+      {u:"Unidade 3", gab:"alto", regra:"alto", ag:"alto", c:""},
+      {u:"Unidade 4", gab:"medio", regra:"medio", ag:"alto", c:"Errei para cima: contei duas vezes o mesmo tiroteio. Sugiro deduplicar por hora e distância."},
+      {u:"Unidade 5", gab:"baixo", regra:"baixo", ag:"baixo", c:""},
+      {u:"Unidade 6", gab:"medio", regra:"baixo", ag:"medio", c:""}
+    ]}
+};
+
+/* rastro de exemplo, igual ao que o SSE /execucoes/{id}/stream mandaria */
+const TRACE_RELATO = [
+  {f:"ler_relatos", a:"unidade CF Esperança · desde 05:00", r:"1 relato novo (06:22)", ms:38, o:"ao_vivo", in:{unidade_id:"u1",desde:"05:00"}, out:{relatos:[{hora:"06:22",texto:"ouvimos tiros na rua de trás da clínica"}]}},
+  {f:"localizar", a:"“rua de trás da clínica”", r:"ponto a ~150 m da unidade", ms:412, o:"ao_vivo", in:{texto:"rua de trás da clínica",perto_de:"u1"}, out:{distancia_m:150,confianca:"media"}},
+  {f:"buscar_tiroteios", a:"raio 1 km · últimas 3 h", r:"2 tiroteios (690 m, 720 m)", ms:640, o:"ao_vivo", in:{raio_m:1000,desde:"03:30",ate:"06:24"}, out:{tiroteios:[{hora:"05:10",distancia_m:690,acao_policial:false},{hora:"06:15",distancia_m:720,acao_policial:true}]}},
+  {f:"agenda_do_dia", a:"CF Esperança", r:"34 atendimentos · 3 com prazo", ms:22, o:"sintetico", in:{unidade_id:"u1"}, out:{total:34,prioritarios:["Paciente 12 · gestante","Paciente 31 · curativo","Paciente 47 · vacina"]}},
+  {f:"checar_regra", a:"nível proposto: alto", r:"regra M2 diz médio · diverge", ms:4, o:"ao_vivo", err:true, in:{nivel_proposto:"alto"}, out:{nivel_regra:"medio",regra_id:"M2",concorda:false}},
+  {f:"unidades_abertas", a:"vacina, curativo, pré-natal · perto", r:"CF Aurora (1,8 km), CF Primavera (2,6 km)", ms:51, o:"ao_vivo", in:{servico:["vacina","curativo","pre_natal"],perto_de:"u1"}, out:{unidades:["CF Aurora","CF Primavera"]}},
+  {f:"registrar_decisao", a:"alto · com justificativa da divergência", r:"pendente_aprovacao (o backend segura)", ms:19, o:"ao_vivo", in:{nivel:"alto",divergencia_da_regra:"relato a 150 m + 2 tiroteios na última hora"}, out:{decisao_id:"d1",status:"pendente_aprovacao"}},
+  {f:"redigir_aviso", a:"× 3 · equipe, pacientes, coordenação", r:"3 rascunhos", ms:1830, o:"ao_vivo", in:{decisao_id:"d1",publicos:["equipe","paciente","coordenacao"]}, out:{rascunhos:3}},
+  {f:"conferir_resultado", a:"execução e41", r:"1 falha: aviso da equipe sem horário", ms:12, o:"ao_vivo", err:true, in:{execucao_id:"e41"}, out:{falhas:["aviso a1 sem horário da reavaliação"]}},
+  {f:"redigir_aviso", a:"corrige aviso da equipe", r:"horário 8h30 incluído", ms:610, o:"ao_vivo", in:{aviso_id:"a1"}, out:{ok:true}},
+  {f:"conferir_resultado", a:"execução e41", r:"sem falhas · encerra", ms:9, o:"ao_vivo", in:{execucao_id:"e41"}, out:{falhas:[]}}
+];
+const TRACE_RESPOSTA = [
+  {f:"pedir_humano", a:"resposta do gerente: “Rua A”", r:"retomando a execução e39", ms:6, o:"ao_vivo", in:{pendencia:"p1"}, out:{resposta:"Rua A"}},
+  {f:"localizar", a:"“escola da Rua A”", r:"ponto a 420 m da unidade", ms:380, o:"ao_vivo", in:{texto:"escola da Rua A"}, out:{distancia_m:420}},
+  {f:"checar_regra", a:"nível proposto: médio", r:"regra M1 concorda", ms:3, o:"ao_vivo", in:{nivel_proposto:"medio"}, out:{concorda:true,regra_id:"M1"}},
+  {f:"registrar_decisao", a:"médio", r:"executada (médio segue sozinho)", ms:15, o:"ao_vivo", in:{nivel:"medio"}, out:{status:"executada"}},
+  {f:"conferir_resultado", a:"execução e39", r:"sem falhas · encerra", ms:8, o:"ao_vivo", in:{}, out:{falhas:[]}}
+];
+
+/* ---------- estado ---------- */
+const S = { gerente:null, contato:"", decisao:"pendente", mudarAberto:false, novoNivel:null, descAberto:false, trace:null, traceDe:null, backtest:null, relatoEnviado:false };
+
+const NV = {baixo:"Baixo", medio:"Médio", alto:"Alto", critico:"Crítico"};
+const ORIG = {ao_vivo:"ao vivo", cache:"cache", historico:"histórico", sintetico:"sintético", simulado:"simulado"};
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const nivel = n => `<span class="nivel n-${n}">${NV[n]}</span>`;
+const origem = o => `<span class="origem o-${o}"><i></i>${ORIG[o]}</span>`;
+const unidade = id => DB.unidades.find(u => u.id === id);
+const go = h => { location.hash = h; };
+function toast(t){ const d=document.createElement("div"); d.className="toast"; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),3200); }
+
+/* ---------- moldura ---------- */
+const ICON = {
+  painel:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg>',
+  saida:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg>',
+  validacao:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5"/><path d="M4 19h16"/><path d="m8 14 3-3 3 2 5-6"/></svg>',
+  como:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>'
+};
+function frame(route, body, opts={}){
+  const g = S.gerente;
+  const u = g && g.unidade_id ? unidade(g.unidade_id) : null;
+  const pend = DB.pendencias.filter(p=>!p.respondida).length + (S.decisao==="pendente"?1:0);
+  const top = opts.back
+    ? `<div class="top"><button class="back" onclick="history.back()">‹ Voltar</button><div class="who"><b>${opts.title||""}</b></div>${origem("ao_vivo")}</div>`
+    : `<div class="top"><div class="avatar">${g?g.nome[0]:"?"}</div><div class="who"><b>${g?esc(g.nome):"Sem gerente"}</b><small>${u?u.nome:"Todas as unidades da área"}</small></div><button class="link small" onclick="go('#entrada')">trocar</button></div>`;
+  const tab = (h,l,ic,badge) => `<a href="#${h}" class="${route===h?"on":""}">${ICON[ic]}${l}${badge?` <span class="dot">${badge}</span>`:""}</a>`;
+  return `<div class="proto"><span>Protótipo · dados de exemplo</span><span>docs/TELAS.md</span></div>
+    ${top}<main>${body}</main>
+    ${opts.noTabs?"":`<nav class="tabs">${tab("painel","Painel","painel",pend)}${tab("saida","Caixa de saída","saida")}${tab("validacao","Validação","validacao")}${tab("como","Como funciona","como")}</nav>`}`;
+}
+
+/* ---------- 1 · Entrada ---------- */
+function vEntrada(){
+  const s = DB.saude;
+  return `<div class="proto"><span>Protótipo · dados de exemplo</span><span>docs/TELAS.md</span></div>
+  <main>
+    <p class="small muted" style="margin-top:8px">Programa Acesso · Clínicas da Família</p>
+    <h1>Decidir a abertura da unidade antes das 7h, com um agente fazendo o trabalho pesado.</h1>
+    <p class="lead">Quando há tiroteio perto, o agente investiga, propõe o nível e cuida de quem tinha atendimento. Nível alto ou crítico espera você aprovar.</p>
+
+    <div class="card">
+      <div class="row between"><b>Fontes agora</b><span class="small muted">checado às ${s.fogo_cruzado.atualizado}</span></div>
+      <div class="stack" style="margin-top:10px">
+        <div class="row between"><span>Fogo Cruzado</span>${origem(s.fogo_cruzado.origem)}</div>
+        <div class="row between"><span>Rotas (Google Maps)</span>${origem(s.google_maps.origem)}</div>
+        <div class="row between"><span>Pacientes e agenda</span>${origem("sintetico")}</div>
+      </div>
+    </div>
+
+    <h2>Teste em 3 passos</h2>
+    <ol class="steps card" style="padding:4px 14px">
+      <li><div><b>Escolha um gerente.</b><br><span class="muted small">Você assume o papel dele.</span></div></li>
+      <li><div><b>Envie um relato da equipe.</b><br><span class="muted small">Ex.: “ouvimos tiros na rua de trás da clínica”.</span></div></li>
+      <li><div><b>Veja o agente trabalhar e decida.</b><br><span class="muted small">Aprovar, mudar ou descartar.</span></div></li>
+    </ol>
+
+    <div class="field" style="margin-top:18px">
+      <label for="ger">Gerente</label>
+      <select id="ger">${DB.gerentes.map(g=>`<option value="${g.id}">${g.nome}${g.unidade_id?" · "+unidade(g.unidade_id).nome:""}</option>`).join("")}</select>
+    </div>
+    <div class="field">
+      <label for="ct">Receber os avisos deste teste <span class="muted" style="font-weight:400">(opcional)</span></label>
+      <input id="ct" type="email" placeholder="seu e-mail ou celular" value="${esc(S.contato)}">
+      <div class="hint">Só quem preenche recebe envio real. Pacientes de exemplo ficam na caixa de saída.</div>
+    </div>
+    <button class="btn btn-primary" onclick="entrar()">Entrar como gerente</button>
+    <p style="text-align:center;margin-top:14px"><a href="#como">Como funciona</a></p>
+  </main>`;
+}
+function entrar(){ S.gerente = DB.gerentes.find(g=>g.id===$("#ger").value); S.contato=$("#ct").value.trim(); go("#painel"); }
+
+/* ---------- 2 · Painel ---------- */
+function vPainel(){
+  const g = S.gerente;
+  const minha = g.unidade_id ? unidade(g.unidade_id) : null;
+  const pendQ = DB.pendencias.filter(p=>!p.respondida);
+  let html = "";
+
+  const pends = [];
+  if (S.decisao==="pendente") pends.push(`<div class="pend"><div class="tag">Aguardando você · CF Esperança</div><h3>Adiar a abertura até 9h?</h3><p>O agente propõe nível alto. A regra diz médio. ${S.relatoEnviado?"Proposta de agora há pouco.":"Proposta das 06:24."}</p><button class="btn" onclick="go('#decisao')">Ver a decisão</button></div>`);
+  pendQ.forEach(p => pends.push(`<div class="pend"><div class="tag">Pergunta do agente · ${unidade(p.unidade_id).nome}</div><h3>${esc(p.pergunta)}</h3><p>Motivo: ${p.motivo}. O agente pausou só esta unidade.</p><textarea id="resp-${p.id}" placeholder="Sua resposta"></textarea><button class="btn" onclick="responder('${p.id}')">Responder e retomar</button></div>`));
+  if (pends.length) html += `<h2 style="margin-top:4px">Pendências (${pends.length})</h2>${pends.join("")}`;
+
+  const u = minha || DB.unidades[0];
+  const decidido = S.decisao!=="pendente";
+  const nivelAtual = u.id==="u1" && S.decisao==="mudado" && S.novoNivel ? S.novoNivel : (u.id==="u1" && S.decisao==="descartado" ? "medio" : u.nivel);
+  html += `<h2>${minha?"Sua unidade":"Destaque"}</h2>
+  <div class="card hero bar-${nivelAtual}">
+    <div class="row between"><b style="font-size:19px">${u.nome}</b>${nivel(nivelAtual)}</div>
+    <p class="small muted" style="margin:4px 0 10px">${u.id==="u1" ? (decidido?"Decidido por "+esc(g.nome)+" · 06:31":"Aguardando sua aprovação") : "Executada pelo agente (médio segue sozinho)"}</p>
+    ${u.id==="u1" && !decidido ? `<p style="margin-bottom:6px"><b>O agente já fez</b></p><div class="acao">Investigou 2 tiroteios e 1 relato</div><div class="acao">Separou 3 pacientes com prazo e uma unidade aberta para eles</div><div class="acao">Redigiu 3 avisos (nada foi enviado)</div><p style="margin:10px 0 6px"><b>Falta você decidir</b></p><button class="btn btn-primary" onclick="go('#decisao')">Abrir a decisão</button>`
+      : u.id==="u1" ? `<div class="acao">Abertura adiada até 9h</div><div class="acao">Avisos enviados: equipe, 3 pacientes, coordenação</div><div class="acao">Reavaliação às 08:30</div>`
+      : (u.feito.length? u.feito.map(f=>`<div class="acao">${f}</div>`).join("") : `<p class="muted">Nenhum tiroteio perto nas últimas 6h. Próxima checagem às 06:40.</p>`)}
+    <p style="margin:10px 0 0"><button class="link small" onclick="go('#agente')">Ver o rastro do agente</button></p>
+  </div>`;
+
+  html += `<h2>Enviar relato da equipe</h2>
+  <div class="card">
+    <label for="rel">O que a equipe viu ou ouviu? <span class="muted" style="font-weight:400">· ${u.nome}</span></label>
+    <textarea id="rel" placeholder="ouvimos tiros na rua de trás da clínica"></textarea>
+    <div class="hint" id="relerr"></div>
+    <button class="btn btn-accent" style="margin-top:10px" onclick="enviarRelato()">Enviar relato</button>
+  </div>`;
+
+  html += `<h2>Outras unidades da área</h2><div class="list">${DB.unidades.filter(x=>x.id!==u.id).map(x=>`<div class="li"><div class="t"><b>${x.nome}</b><small>${x.status==="executada"?"executada pelo agente":"aguardando aprovação"}</small></div>${nivel(x.nivel)}</div>`).join("")}</div>
+  <p class="small muted" style="margin-top:12px">Sem mapa e sem nome de bairro, por regra do programa. Tiroteios aparecem só como evidência dentro de uma decisão.</p>`;
+  return frame("painel", html);
+}
+function enviarRelato(){
+  const t = $("#rel").value.trim();
+  if(!t){ $("#relerr").textContent="Escreva o que a equipe viu ou ouviu."; $("#rel").focus(); return; }
+  S.relatoEnviado = true; S.decisao="pendente"; S.trace=null; S.traceDe="relato"; go("#agente");
+}
+function responder(id){
+  const v = ($("#resp-"+id)||{}).value||"";
+  if(!v.trim()){ toast("Escreva uma resposta curta, por exemplo “Rua A”."); return; }
+  DB.pendencias.find(p=>p.id===id).respondida = true; S.trace=null; S.traceDe="resposta"; go("#agente");
+}
+
+/* ---------- 4 · Agente trabalhando ---------- */
+let traceTimer = null;
+function vAgente(){
+  const script = S.traceDe==="resposta" ? TRACE_RESPOSTA : TRACE_RELATO;
+  const titulo = S.traceDe==="resposta" ? "CF Horizonte · execução e39" : "CF Esperança · execução e41";
+  const html = `
+    <p class="small muted">${titulo}</p>
+    <h1 style="font-size:22px">O agente escolhe os próprios passos</h1>
+    <p class="muted small">Cada linha é uma ferramenta chamada, gravada no registro antes de voltar ao modelo. Toque para ver entrada e saída.</p>
+    <div class="trace" id="trace"></div>
+    <div id="after" style="margin-top:14px"></div>`;
+  setTimeout(()=>runTrace(script), 0);
+  return frame("agente", html, {back:true, title:"Agente trabalhando", noTabs:true});
+}
+function stepHTML(s, i, running){
+  return `<div class="step ${running?"run":""}" onclick="this.classList.toggle('open')">
+    <div class="l"><span class="ic">${running?"●":(s.err?"!":"✓")}</span><span class="nm">${s.f}</span><span class="ms">${running?"…":s.ms+" ms"}</span></div>
+    <div class="ar">${esc(s.a)}</div>
+    ${running?"":`<div class="res ${s.err?"err":""}">${esc(s.r)}</div><pre>entrada ${esc(JSON.stringify(s.in,null,1))}\nsaída   ${esc(JSON.stringify(s.out,null,1))}\norigem  ${ORIG[s.o]}</pre>`}
+  </div>`;
+}
+function runTrace(script){
+  clearTimeout(traceTimer);
+  const box = $("#trace"); if(!box) return;
+  const done = S.trace && S.trace.length===script.length;
+  if(done){ box.innerHTML = script.map((s,i)=>stepHTML(s,i,false)).join("") + footer(script); after(); return; }
+  let i = 0; box.innerHTML = "";
+  const tick = () => {
+    if(!$("#trace")) return;
+    if(i>0){ box.lastElementChild.outerHTML = stepHTML(script[i-1], i-1, false); }
+    if(i===script.length){ box.insertAdjacentHTML("beforeend", footer(script)); S.trace = script.slice(); after(); return; }
+    box.insertAdjacentHTML("beforeend", stepHTML(script[i], i, true));
+    i++; traceTimer = setTimeout(tick, Math.min(1400, 450 + script[i-1].ms/2));
+  };
+  tick();
+}
+function footer(sc){ const t = sc.reduce((a,s)=>a+s.ms,0); return `<div class="foot">${sc.length} passos · ${(t/1000).toFixed(1)} s · ordem decidida pelo modelo · ${origem("ao_vivo")}</div>`; }
+function after(){
+  const el = $("#after"); if(!el) return;
+  el.innerHTML = S.traceDe==="resposta"
+    ? `<div class="done"><b>CF Horizonte segue em médio.</b><br>O agente remarcou as visitas e avisou a equipe sozinho. Nível médio não precisa de aprovação.</div><button class="btn btn-primary" onclick="go('#painel')">Voltar ao painel</button>`
+    : `<button class="btn btn-primary" onclick="go('#decisao')">Abrir a decisão</button><p class="small muted" style="margin-top:10px">O nível alto ficou <b>pendente</b>: quem segura é o backend, não o prompt.</p>`;
+}
+
+/* ---------- 3 · Decisão ---------- */
+function vDecisao(){
+  const d = DB.decisoes.d1; const u = unidade(d.unidade_id);
+  let html = `<p class="small muted">${u.nome} · decisão ${d.id} · ${S.relatoEnviado?"agora há pouco":"06:24"}</p>
+  <h1 style="font-size:24px">Adiar a abertura até 9h?</h1>`;
+
+  if(S.decisao!=="pendente"){
+    const msg = {
+      aprovado:`<b>Aprovado.</b> Avisos enviados para a equipe, 3 pacientes e a coordenação${S.contato?`, e uma cópia para ${esc(S.contato)}`:""}. Reavaliação às 8h30.`,
+      mudado:`<b>Nível mudado para ${NV[S.novoNivel]}.</b> O agente refez as ações com o seu nível. O registro guarda os dois.`,
+      descartado:`<b>Descartado.</b> A unidade segue com o nível da regra (médio). Seu motivo foi para o registro.`
+    }[S.decisao];
+    html += `<div class="done">${msg}</div><button class="btn btn-ghost" onclick="go('#saida')">Ver a caixa de saída</button><div style="height:16px"></div>`;
+  }
+
+  html += `<div class="card">
+    <div class="vs">
+      <div><small>Agente propõe</small>${nivel(d.nivel_agente)}</div>
+      <div><small>Regra ${d.regra_id} · ${d.regra_versao}</small>${nivel(d.nivel_regra)}</div>
+    </div>
+    <div class="diverge"><b>Por que o agente diverge:</b> ${esc(d.justificativa)}</div>
+    <p class="small muted" style="margin:0">A regra é uma proposta do time para a SMS calibrar.</p>
+  </div>
+
+  <h2>Por quê</h2>
+  <div class="card">${d.evidencias.map(e=>`<div class="ev"><div class="row between"><span class="h">${e.hora} · ${e.fonte}</span>${origem(e.origem)}</div><div>${esc(e.texto)}</div></div>`).join("")}</div>
+
+  <h2>Ações propostas</h2>
+  <div class="card">${d.acoes.map(a=>`<div class="acao">${a}</div>`).join("")}</div>
+
+  <h2>Avisos em rascunho</h2>
+  ${d.avisos.map(a=>`<div class="aviso"><div class="h"><b>${a.publico} · ${a.canal}</b>${origem(a.origem)}</div><textarea ${S.decisao!=="pendente"?"disabled":""}>${esc(a.texto)}</textarea></div>`).join("")}
+  <p class="small muted">Nada sai antes da sua decisão.</p>`;
+
+  if(S.decisao==="pendente"){
+    html += `<div style="position:sticky;bottom:12px;background:var(--paper);padding:10px 0 2px;margin-top:8px">
+      <div class="btns3">
+        <button class="btn btn-primary" onclick="decidir('aprovado')">Aprovar</button>
+        <button class="btn btn-ghost" onclick="S.mudarAberto=!S.mudarAberto;S.descAberto=false;render()">Mudar</button>
+        <button class="btn btn-danger" onclick="S.descAberto=!S.descAberto;S.mudarAberto=false;render()">Descartar</button>
+      </div>
+      ${S.mudarAberto?`<div class="sheet"><label>Qual nível?</label><div class="lvlpick">${["baixo","medio","alto","critico"].map(n=>`<button class="${S.novoNivel===n?"on":""}" onclick="S.novoNivel='${n}';render()">${NV[n]}</button>`).join("")}</div><label for="mot">Motivo curto</label><input id="mot" type="text" placeholder="ex.: a equipe confirmou que acalmou"><button class="btn btn-primary" style="margin-top:10px" onclick="mudar()">Confirmar e refazer as ações</button></div>`:""}
+      ${S.descAberto?`<div class="sheet"><label for="motd">Por que descartar?</label><input id="motd" type="text" placeholder="ex.: relato antigo, já verificado"><button class="btn btn-danger" style="margin-top:10px" onclick="descartar()">Descartar a proposta</button></div>`:""}
+    </div>`;
+  }
+  html += `<details style="margin-top:16px"><summary>Rastro e versões</summary><p class="small muted">Execução ${d.execucao_id} · ${d.modelo} · prompt ${d.prompt_versao} · regra ${d.regra_versao}</p><button class="btn btn-ghost" onclick="S.traceDe='relato';go('#agente')">Ver os passos do agente</button></details>`;
+  return frame("decisao", html, {back:true, title:"Decisão", noTabs:true});
+}
+function decidir(k){
+  S.decisao=k; S.mudarAberto=S.descAberto=false;
+  if(k==="aprovado"){
+    const d = DB.decisoes.d1;
+    d.avisos.forEach(a=>DB.avisos_enviados.unshift({publico:a.publico,canal:a.canal,destino:a.destino,status:a.publico.startsWith("Pacientes")?"so_caixa":"enviado",hora:"06:31",texto:a.texto,origem:"sintetico",decisao:"CF Esperança · alto"}));
+    if(S.contato) DB.avisos_enviados.unshift({publico:"Você (testador)",canal:S.contato.includes("@")?"e-mail":"SMS",destino:S.contato,status:"enviado",hora:"06:31",texto:d.avisos[1].texto,origem:"ao_vivo",decisao:"CF Esperança · alto"});
+    unidade("u1").nivel="alto"; unidade("u1").status="executada";
+  }
+  window.scrollTo(0,0); render();
+}
+function mudar(){ if(!S.novoNivel){ toast("Escolha um nível."); return; } if(!$("#mot").value.trim()){ toast("Escreva um motivo curto."); return; } unidade("u1").nivel=S.novoNivel; unidade("u1").status="executada"; decidir("mudado"); }
+function descartar(){ if(!$("#motd").value.trim()){ toast("Escreva o motivo."); return; } unidade("u1").nivel="medio"; unidade("u1").status="executada"; decidir("descartado"); }
+
+/* ---------- 7 · Caixa de saída ---------- */
+function vSaida(){
+  const st = {enviado:"enviado", nao_enviado:"não enviado", so_caixa:"só na caixa · sintético"};
+  const html = `<h1>Caixa de saída</h1>
+  <p class="muted">Todo aviso fica aqui. Pacientes de exemplo nunca recebem envio real; só o contato que você informou na entrada.</p>
+  ${DB.avisos_enviados.map(a=>`<div class="card">
+    <div class="row between"><b>${esc(a.publico)}</b><span class="small muted">${a.hora}</span></div>
+    <div class="row small muted" style="margin:2px 0 8px;flex-wrap:wrap">${a.canal} · ${esc(a.destino)} · <span style="color:${a.status==="enviado"?"var(--ok)":"var(--muted)"};font-weight:700">${st[a.status]}</span></div>
+    <p style="margin-bottom:8px">${esc(a.texto)}</p>
+    <div class="row between small muted"><span>de: ${a.decisao}</span>${origem(a.origem)}</div>
+  </div>`).join("")}
+  <p class="small muted">Nada em nível alto ou crítico sai antes da aprovação do gerente. <a href="#atendimento">Ver a página que o paciente abre pelo link ›</a></p>`;
+  return frame("saida", html);
+}
+
+/* ---------- 8 · Validação ---------- */
+function vValidacao(){
+  const p = DB.placar;
+  const html = `<h1>Validação</h1>
+  <p class="muted">A prova do mecanismo, não o roteiro da demo. Regra e agente rodam de verdade sobre um dia histórico, com relógio simulado.</p>
+  <button class="btn btn-primary" onclick="S.backtest='rodando';render();setTimeout(()=>{S.backtest=new Date().toTimeString().slice(0,5);render()},1600)" ${S.backtest==="rodando"?"disabled":""}>${S.backtest==="rodando"?"Rodando backtest…":"Rodar backtest"}</button>
+  <p class="small muted" style="margin-top:8px">${S.backtest && S.backtest!=="rodando" ? "Executado às "+S.backtest+" · gravado no registro" : "Último: executado às 11:52"}</p>
+  <div class="score" style="margin-top:12px">
+    <div><b>${p.regra.acertos}/${p.regra.total}</b><small>regra × gabarito</small></div>
+    <div><b>${p.agente.acertos}/${p.agente.total}</b><small>agente × gabarito</small></div>
+    <div><b>${p.controle.ok}/${p.controle.total}</b><small>vizinhas de controle em baixo</small></div>
+    <div><b>${p.erros_para_baixo.regra} · ${p.erros_para_baixo.agente}</b><small>erros para baixo (regra · agente)</small></div>
+  </div>
+  <h2>Por unidade</h2>
+  <div class="card" style="padding:6px 8px"><table><tr><th>Unidade</th><th>Gabarito</th><th>Regra</th><th>Agente</th></tr>
+  ${p.linhas.map(l=>`<tr><td>${l.u}</td><td>${NV[l.gab]}</td><td>${l.regra===l.gab?"✓":"✗ "+NV[l.regra]}</td><td>${l.ag===l.gab?"✓":"✗ "+NV[l.ag]}</td></tr>${l.c?`<tr><td colspan="4" class="small muted" style="border-top:0;padding-top:0">Agente: “${esc(l.c)}”</td></tr>`:""}`).join("")}
+  </table></div>
+  <p class="small muted">Limites: um dia e seis unidades, tirados da imprensa (CNN Brasil, 24/01/2025). Prova o mecanismo, não a taxa de acerto.</p>`;
+  return `<div class="banner-replay">Replay · 24/01/2025 · dados históricos · relógio simulado</div>` + frame("validacao", html).replace('<div class="proto">','<div class="proto" style="display:none">');
+}
+
+/* ---------- 10 · Como funciona ---------- */
+function vComo(){
+  const html = `<h1>Como funciona</h1>
+  <p class="lead">Um ciclo de quatro tempos, que se repete até a unidade voltar ao normal.</p>
+  <ol class="steps card" style="padding:4px 14px">
+    <li><div><b>Leitura.</b> Tiroteios por perto (Fogo Cruzado) e relatos da equipe.</div></li>
+    <li><div><b>Escolha.</b> O agente propõe um nível e confere com a regra. Se divergir, explica.</div></li>
+    <li><div><b>Proteção.</b> Remarca, indica outra unidade e rota, avisa equipe e pacientes.</div></li>
+    <li><div><b>Volta.</b> Reavalia no horário que escolheu e propõe reabrir.</div></li>
+  </ol>
+  <h2>Onde você decide</h2>
+  <div class="card"><div class="acao">Nível alto ou crítico</div><div class="acao">Reabrir uma unidade que estava em alto ou crítico</div><div class="acao">Perguntas do agente quando o relato é ambíguo</div><p class="small muted" style="margin:6px 0 0">Nível médio o agente executa sozinho: remarca visitas e avisa a equipe.</p></div>
+  <h2>O que é real e o que é exemplo</h2>
+  <div class="card stack">
+    <div class="row between"><span>Tiroteios</span>${origem("ao_vivo")}</div>
+    <div class="row between"><span>Se a API cair</span>${origem("cache")}</div>
+    <div class="row between"><span>Pacientes e agenda</span>${origem("sintetico")}</div>
+    <div class="row between"><span>Dia 24/01/2025</span>${origem("historico")}</div>
+  </div>
+  <p class="small muted">A regra-guarda é uma proposta do time para a SMS calibrar. Os quatro níveis são os oficiais.</p>`;
+  return S.gerente ? frame("como", html) : frame("como", html, {back:true, title:"Como funciona", noTabs:true});
+}
+
+/* ---------- 12 · Meu atendimento (paciente) ---------- */
+function vAtendimento(){
+  return `<div class="pac">
+    <div class="proto"><span>Protótipo · dados sintéticos · Paciente 12</span><span>tela 12</span></div>
+    <div class="head"><b>Seu atendimento</b><br><span style="opacity:.85;font-size:14px">Clínica da Família · atualizado às 06:31</span></div>
+    <main>
+      <h1>Sua unidade vai abrir mais tarde hoje.</h1>
+      <p>A CF Esperança vai abrir às 9h, por segurança. Você pode ser atendido hoje em outra unidade.</p>
+      <div class="box"><b>CF Aurora</b><br>Atende pré-natal hoje · aberta das 7h às 17h<br><span style="font-size:16px;color:var(--muted)">a 1,8 km</span></div>
+      <dl>
+        <dt>Como chegar</dt><dd>Ônibus linha 000, ponto em frente à praça · cerca de 14 min<br><span style="font-size:15px;color:var(--muted)">Rota calculada às 06:31.</span></dd>
+        <dt>Próxima avaliação da sua unidade</dt><dd>Hoje, às 8h30</dd>
+        <dt>Prefere remarcar?</dt><dd>Fale com a sua equipe de saúde da família:<br><b>(21) 0000-0000</b></dd>
+      </dl>
+      <p style="font-size:15px;color:var(--muted);margin-top:24px">Esta página só mostra o seu atendimento. O link expira em 48 horas.</p>
+      <p style="margin-top:20px"><button class="link" onclick="history.back()">‹ voltar ao protótipo do gerente</button></p>
+    </main>
+  </div>`;
+}
+
+/* ---------- roteador ---------- */
+const ROUTES = {entrada:vEntrada, painel:vPainel, decisao:vDecisao, agente:vAgente, saida:vSaida, validacao:vValidacao, como:vComo, atendimento:vAtendimento};
+function render(){
+  let r = (location.hash||"#entrada").slice(1);
+  if(!ROUTES[r]) r="entrada";
+  if(!S.gerente && !["entrada","como","atendimento"].includes(r)) S.gerente = DB.gerentes[0];
+  $("#app").innerHTML = ROUTES[r]();
+}
+let lastRoute = null;
+window.addEventListener("hashchange", ()=>{ const r=location.hash; if(r!==lastRoute){ window.scrollTo(0,0); lastRoute=r; } render(); });
+render();
+</script>
+</body>
+</html>

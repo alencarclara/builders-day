@@ -15,6 +15,7 @@ import {
   type UnidadeMapa,
 } from './dados'
 import { EFEITO, FOCO, MapaComando, ORIGEM_ROTA, ROTULO, type Camera } from './Comando'
+import { EfeitosCapa } from './EfeitosCapa'
 import { FOTOS } from './fotos'
 
 /** Discovery: a rolagem conduz o mapa e cada passo mostra o componente real do produto. */
@@ -195,13 +196,21 @@ export function Manifesto() {
 
       <section className="dc-abre">
         {FOTOS.capa && <img className="dc-abre-foto" src={FOTOS.capa.src} alt={FOTOS.capa.alt} />}
+        <EfeitosCapa />
         <div className="dc-abre-texto">
-          <span className="mc-selo">24/01/2025 · zona norte do Rio</span>
-          <span className="mf-hora">06:12</span>
           <h1>
             A gerente tem <em>48 minutos</em> para decidir se a clínica abre
           </h1>
-          <span className="dc-role">role ↓</span>
+          <p>Tiros perto da unidade, a equipe sem saber se sai para as visitas, pacientes marcados. A LEPV Rio junta os sinais e ajuda a decidir.</p>
+        </div>
+        <div className="dc-abre-selo" aria-label="Situação naquela manhã">
+          <span>Rio de Janeiro</span>
+          <i />
+          <span>24/01/2025 · chuva</span>
+          <i />
+          <span className="hora">06:12</span>
+          <i />
+          <span className="tiros">{tiros.filter((t) => minutoRio(t.quando) <= minutos('06:12') && minutoRio(t.quando) >= minutos('04:00')).length || '–'} tiroteios desde 04:00</span>
         </div>
         {FOTOS.capa && <span className="dc-credito">{FOTOS.capa.credito}</span>}
       </section>

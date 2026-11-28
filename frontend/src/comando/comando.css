@@ -1241,3 +1241,165 @@
     gap: 4px;
   }
 }
+
+/* ------------------------------------------------------------- capa com a foto da manhã */
+.dc-abre {
+  align-items: flex-start;
+}
+.dc-abre-foto {
+  filter: none;
+  object-position: center 22%;
+}
+.dc-abre::after {
+  background: linear-gradient(to bottom, rgba(14, 20, 30, 0.55) 0%, rgba(14, 20, 30, 0.12) 42%, rgba(14, 20, 30, 0) 60%,
+      rgba(14, 20, 30, 0.35) 100%);
+}
+.dc-abre-texto {
+  padding: calc(64px + 9vh) 32px 0;
+  max-width: 860px;
+  gap: 20px;
+}
+.dc-abre h1 {
+  font-family: 'Inter Tight', sans-serif;
+  font-weight: 500;
+  font-size: clamp(40px, 5.2vw, 76px);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+  text-wrap: balance;
+  text-shadow: 0 2px 24px rgba(10, 14, 20, 0.35);
+}
+.dc-abre h1 em {
+  color: #ffb08a;
+}
+.dc-abre-texto p {
+  margin: 0;
+  max-width: 520px;
+  font-size: clamp(16px, 1.3vw, 19px);
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.86);
+  text-shadow: 0 1px 12px rgba(10, 14, 20, 0.4);
+}
+.dc-abre-selo {
+  position: absolute;
+  left: 50%;
+  bottom: 40px;
+  transform: translateX(-50%);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(12px);
+  color: #111214;
+  font-size: 15px;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(10, 14, 20, 0.18);
+}
+.dc-abre-selo i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(17, 18, 20, 0.3);
+}
+.dc-abre-selo .hora {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+.dc-abre-selo .tiros {
+  color: #c2410c;
+  font-weight: 500;
+}
+@media (max-width: 760px) {
+  .dc-abre-texto {
+    padding: calc(64px + 4vh) 16px 0;
+  }
+  .dc-abre-selo {
+    left: 16px;
+    right: 16px;
+    transform: none;
+    flex-wrap: wrap;
+    white-space: normal;
+    border-radius: 16px;
+    font-size: 13px;
+  }
+}
+
+/* chuva, trovão e tiros ao longe sobre a foto da capa */
+.dc-efeitos {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.dc-abre::after {
+  z-index: 0;
+}
+.dc-abre-texto,
+.dc-abre-selo,
+.dc-credito {
+  z-index: 2;
+}
+.dc-chuva {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.dc-trovao {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 70% 0%, rgba(225, 235, 255, 0.85), rgba(200, 215, 245, 0.25) 45%, transparent 75%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: dc-trovao 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes dc-trovao {
+  0% {
+    opacity: 0;
+  }
+  6% {
+    opacity: 0.9;
+  }
+  14% {
+    opacity: 0.1;
+  }
+  22% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.dc-tiro {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 236, 190, 1) 0%, rgba(255, 150, 60, 0.85) 30%, rgba(255, 110, 30, 0) 70%);
+  mix-blend-mode: screen;
+  animation: dc-tiro 0.26s ease-out forwards;
+}
+@keyframes dc-tiro {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dc-efeitos {
+    display: none;
+  }
+}

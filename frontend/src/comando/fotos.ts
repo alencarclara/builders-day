@@ -13,9 +13,9 @@ export const FOTOS: Record<string, Foto | undefined> = {
     credito: 'Sebástian Freire / Flickr · CC BY-SA 2.0',
   },
   capa: {
-    src: '/fotos/operacao.jpg',
-    alt: 'Blindado em rua do Complexo do Alemão durante operação',
-    credito: 'Agência Brasil / Wikimedia Commons · domínio público',
+    src: '/fotos/capa-penha.jpg',
+    alt: 'Amanhecer de chuva numa rua da zona norte do Rio: uma Clínica da Família ainda fechada e uma profissional de saúde na porta, com a Igreja da Penha ao fundo',
+    credito: 'Imagem ilustrativa gerada por IA (Canva)',
   },
   sozinha: {
     src: '/fotos/agente-saude.jpg',

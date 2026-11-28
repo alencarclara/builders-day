@@ -1675,8 +1675,7 @@
   max-width: 620px;
   gap: 28px;
 }
-.dc-problema-titulo {
-  margin: 0;
+.dc-problema-dados > .mc-selo {
   font-family: var(--impacto);
   font-stretch: 75%;
   font-weight: 800;
@@ -1718,24 +1717,4 @@
 }
 .dc-cena:has(> .dc-escala) {
   grid-template-columns: 1fr 1fr;
-}
-
-/* "o problema": título e fotos à esquerda, os três textos à direita */
-.dc-problema {
-  grid-template-columns: 1fr 1.1fr;
-  align-items: center;
-}
-.dc-problema-midia {
-  display: grid;
-  gap: 24px;
-  align-content: center;
-}
-.dc-problema .dc-carrossel {
-  height: min(46vh, 420px);
-  order: 0;
-}
-@media (max-width: 720px) {
-  .dc-problema .dc-carrossel {
-    height: 34vh;
-  }
 }

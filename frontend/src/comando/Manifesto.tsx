@@ -452,30 +452,8 @@ function Problema() {
 
   return (
     <section className="dc-cena dc-problema" onMouseEnter={() => setPausa(true)} onMouseLeave={() => setPausa(false)}>
-      <div className="dc-problema-midia">
-        <h2 className="dc-problema-titulo">O problema</h2>
-        <figure className="dc-cena-foto dc-carrossel" aria-roledescription="carrossel" aria-label="Fotos do problema">
-          {PROBLEMA.map((c, k) => {
-            const f = FOTOS[c.foto ?? '']
-            return f ? (
-              <img key={c.id} src={f.src} alt={f.alt} className={k === i ? 'on' : undefined} aria-hidden={k !== i} loading="lazy" />
-            ) : null
-          })}
-          {atual && <figcaption>{atual.credito}</figcaption>}
-          <div className="dc-carrossel-pontos">
-            {PROBLEMA.map((c, k) => (
-              <button
-                key={c.id}
-                className={k === i ? 'on' : undefined}
-                onClick={() => setI(k)}
-                aria-label={`Foto ${k + 1} de ${PROBLEMA.length}: ${c.titulo}`}
-                aria-current={k === i}
-              />
-            ))}
-          </div>
-        </figure>
-      </div>
       <div className="dc-problema-dados">
+        <span className="mc-selo">o problema</span>
         <ol>
           {PROBLEMA.map((c, k) => (
             <li key={c.id} className={k === i ? 'on' : undefined} onClick={() => setI(k)}>
@@ -486,6 +464,26 @@ function Problema() {
           ))}
         </ol>
       </div>
+      <figure className="dc-cena-foto dc-carrossel" aria-roledescription="carrossel" aria-label="Fotos do problema">
+        {PROBLEMA.map((c, k) => {
+          const f = FOTOS[c.foto ?? '']
+          return f ? (
+            <img key={c.id} src={f.src} alt={f.alt} className={k === i ? 'on' : undefined} aria-hidden={k !== i} loading="lazy" />
+          ) : null
+        })}
+        {atual && <figcaption>{atual.credito}</figcaption>}
+        <div className="dc-carrossel-pontos">
+          {PROBLEMA.map((c, k) => (
+            <button
+              key={c.id}
+              className={k === i ? 'on' : undefined}
+              onClick={() => setI(k)}
+              aria-label={`Foto ${k + 1} de ${PROBLEMA.length}: ${c.titulo}`}
+              aria-current={k === i}
+            />
+          ))}
+        </div>
+      </figure>
     </section>
   )
 }

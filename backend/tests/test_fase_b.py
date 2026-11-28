@@ -147,8 +147,8 @@ def test_conferencia_lista_o_que_falta_e_so_passa_com_tudo_feito():
     chamar(f, "agendar_reavaliacao", em_minutos=60)
     aviso(f, "equipe", EQUIPE)
     aviso(f, "coordenacao", COORD)
-    aviso(f, "paciente", "Olá. Seu pré-natal de hoje será na Clínica da Família C. Se preferir remarcar, responda REMARCAR.", "a1", "cf-c")
-    aviso(f, "paciente", "Olá. Seu curativo de hoje será na Clínica da Família C. Se preferir remarcar, responda REMARCAR.", "a2", "cf-c")
+    aviso(f, "paciente", "Olá. Seu pré-natal de hoje será na Clínica da Família C: {mapa} Se preferir remarcar, responda REMARCAR.", "a1", "cf-c")
+    aviso(f, "paciente", "Olá. Seu curativo de hoje será na Clínica da Família C: {mapa} Se preferir remarcar, responda REMARCAR.", "a2", "cf-c")
     oferecer(f, "a3")
     oferecer(f, "a4")
     r = chamar(f, "conferir_resultado")
@@ -255,3 +255,30 @@ def test_unidade_fora_da_atencao_primaria_nao_recebe_encaminhamento():
     assert "upa" not in [o["unidade_id"] for o in chamar(f, "melhor_clinica_e_rota", atendimento_id="a1")["opcoes"]]
     with pytest.raises(ErroFerramenta, match="atenção primária"):
         aviso(f, "paciente", "Olá. Seu pré-natal de hoje será na UPA Exemplo. Para remarcar, responda.", "a1", "upa")
+
+
+def test_aviso_de_encaminhamento_leva_o_link_do_google_maps_da_unidade_de_destino():
+    from app.contratos import Unidade
+    from app.ferramentas.fase_b import link_do_mapa, nome_para_paciente
+    p, f = nova("alto")
+    destino = p.unidades["cf-c"]
+    # sem o marcador, o aviso é recusado com a instrução
+    with pytest.raises(ErroFerramenta, match="{mapa}"):
+        aviso(f, "paciente", "Olá. Seu pré-natal de hoje será na Clínica da Família C.", "a1", "cf-c")
+    aviso(f, "paciente", "Paciente 1: seu pré-natal de hoje será na Clínica da Família C. Onde fica: {mapa}", "a1", "cf-c")
+    texto = p.avisos[-1]["texto"]
+    assert link_do_mapa(destino) in texto and "{mapa}" not in texto
+    assert texto.count("https://www.google.com/maps/search/?api=1&query=") == 1
+    assert f"{destino.lat:.6f},{destino.lon:.6f}" in texto
+    # o marcador só vale no encaminhamento
+    with pytest.raises(ErroFerramenta, match="só vale"):
+        aviso(f, "paciente", "Paciente 2: seu curativo de hoje foi suspenso por segurança. {mapa}", "a2")
+    chamar(f, "agendar_reavaliacao", em_minutos=60)
+    with pytest.raises(ErroFerramenta, match="só vale"):
+        aviso(f, "equipe", EQUIPE + " {mapa}")
+    # a ferramenta de rota entrega o nome pronto para o paciente
+    opcao = chamar(f, "melhor_clinica_e_rota", atendimento_id="a1")["opcoes"][0]
+    assert opcao["nome_para_o_paciente"] == nome_para_paciente(destino)
+    assert nome_para_paciente(Unidade("x", "SMS CF RODRIGO Y AGUILAR ROIG AP 31", 0, 0)) == \
+        "Clínica da Família Rodrigo y Aguilar Roig"
+    assert nome_para_paciente(Unidade("y", "SMS CMS RODOLPHO ROCCO AP 32", 0, 0)) == "Centro Municipal de Saúde Rodolpho Rocco"

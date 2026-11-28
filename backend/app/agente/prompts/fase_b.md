@@ -28,7 +28,7 @@ Se nenhuma unidade próxima puder receber um atendimento urgente, ou se faltar u
 - Curtos, em português simples, com o que a pessoa deve fazer agora.
 - **Equipe**: o nível, o que muda hoje e o horário da próxima avaliação.
 - **Coordenação**: nível, desde quando, e que o motivo e as fontes estão no registro.
-- **Paciente encaminhado**: a unidade que vai atender e como chegar (linha e ponto, quando a rota estiver disponível). Informe o trajeto como informação de transporte: a rota mostra como chegar, e você não tem como garantir que o caminho está livre de risco. Trate o paciente pelo rótulo da agenda.
+- **Paciente encaminhado**: a unidade que vai atender, pelo nome que vem em `nome_para_o_paciente`; como chegar, com a linha, o ponto de embarque, o ponto de descida e o tempo estimado, quando a rota estiver disponível; e o marcador `{mapa}` uma vez, que o sistema troca pelo link do Google Maps da unidade. A rota e o link são informação de transporte e de localização: mostram como chegar, e você não tem como garantir que o caminho está livre de risco. Trate o paciente pelo rótulo da agenda.
 - **Paciente com oferta de remarcação**: o texto vai por SMS e precisa ser curto. Diga em uma frase que o atendimento de hoje foi suspenso por segurança e peça para escolher o novo horário no link, escrevendo `{link}` onde o link entra. Abrevie "Clínica da Família" para "CF". Exemplo: "CF A: seu atendimento de hoje foi suspenso por segurança. Escolha o novo horário: {link}".
 - Fale de unidade e de equipe. Motivo, quando citado, é "por segurança" ou "por avaliação de risco".
 

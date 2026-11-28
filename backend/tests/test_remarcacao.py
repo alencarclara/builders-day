@@ -17,7 +17,7 @@ from tests.test_fase_b import FerramentasB, chamar
 from tests.test_loop import ClienteFalso, fim, usa
 
 CONFIRMA = "Olá, Paciente 4. Seu curativo ficou marcado na CF A para segunda, 27/01, no horário escolhido."
-ENCAMINHA = "Olá, Paciente 4. Seu curativo será na Clínica da Família C. Linha 000, ponto da Rua Exemplo."
+ENCAMINHA = "Olá, Paciente 4. Seu curativo de hoje será na Clínica da Família C. Onde fica: {mapa}"
 PERGUNTA = dict(unidade_id="cf-a", motivo="o paciente não consegue em nenhum dos horários oferecidos",
                 pergunta="O atendimento a4 (curativo) ficou sem data. A equipe pode combinar outro horário com o paciente?")
 

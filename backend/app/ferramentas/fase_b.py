@@ -17,6 +17,34 @@ LIMITE_SMS = 160
 RESERVA_LINK = 68       # espaço que o link ocupa no SMS
 MAX_TEXTO_OFERTA = LIMITE_SMS - RESERVA_LINK
 MARCADOR_LINK = "{link}"
+MARCADOR_MAPA = "{mapa}"  # no aviso de encaminhamento: vira o link do Google Maps da unidade de destino
+
+
+def link_do_mapa(u: Unidade) -> str:
+    """Link do Google Maps para o ponto da unidade (URL pública do Maps, sem chave)."""
+    return f"https://www.google.com/maps/search/?api=1&query={u.lat:.6f},{u.lon:.6f}"
+
+
+_SIGLAS = {"CF": "Clínica da Família", "CMS": "Centro Municipal de Saúde"}
+_MINUSCULAS = {"De", "Da", "Do", "Dos", "Das", "E", "Y"}
+
+
+def nome_para_paciente(u: Unidade) -> str:
+    """Nome da unidade como se diz a um paciente: sem a sigla da secretaria nem a área de planejamento.
+    "SMS CF RODRIGO Y AGUILAR ROIG AP 31" vira "Clínica da Família Rodrigo y Aguilar Roig"."""
+    palavras = re.sub(r"\s+AP\s*\d+\s*$", "", u.nome.strip(), flags=re.IGNORECASE).split()
+    if palavras and palavras[0].upper() == "SMS":
+        palavras = palavras[1:]
+    saida = []
+    for i, w in enumerate(palavras):
+        if i == 0 and w.upper() in _SIGLAS:
+            saida.append(_SIGLAS[w.upper()])
+        elif w.isupper() or w.islower():
+            t = w.capitalize()
+            saida.append(t.lower() if t in _MINUSCULAS and i > 0 else t)
+        else:
+            saida.append(w)
+    return " ".join(saida) or u.nome
 
 _PEDIR_HUMANO = next(d for d in DEFINICOES if d["name"] == "pedir_humano")
 _ATENDIMENTO = {"type": "string", "description": "id do atendimento, como veio em agenda_do_dia"}
@@ -70,8 +98,9 @@ DEFINICOES_B: list[dict[str, Any]] = [
     _ferramenta(
         "redigir_aviso",
         "Grava um aviso na caixa de saída. Um aviso por público: 'equipe', 'coordenacao' ou "
-        "'paciente'. Aviso a paciente refere-se a um atendimento e, quando você o encaminha a "
-        "outra unidade, informa qual.",
+        "'paciente'. Aviso a paciente refere-se a um atendimento. Quando você o encaminha a outra "
+        "unidade, informe unidade_destino_id e escreva no texto o marcador {mapa} uma vez: o sistema "
+        "troca pelo link do Google Maps da unidade de destino.",
         {"publico": {"type": "string", "enum": ["equipe", "coordenacao", "paciente"]},
          "atendimento_id": {"type": "string", "description": "obrigatório para 'paciente'; senão, string vazia"},
          "unidade_destino_id": {"type": "string",
@@ -238,7 +267,8 @@ class FerramentasB:
                 rota = self.p.rota(origem_pt, (v.lat, v.lon))
             except Exception:  # serviço de rotas fora do ar não derruba a execução
                 rota = None
-            item: dict[str, Any] = {"unidade_id": v.id, "nome": v.nome, "distancia_m": dist}
+            item: dict[str, Any] = {"unidade_id": v.id, "nome": v.nome,
+                                    "nome_para_o_paciente": nome_para_paciente(v), "distancia_m": dist}
             if rota:
                 com_rota = True
                 origens.add(rota.get("origem", "ao_vivo"))
@@ -363,9 +393,18 @@ class FerramentasB:
                 if motivo:
                     raise ErroFerramenta(f"{destino.nome} não pode receber este paciente: {motivo}. "
                                          "Escolha outra com melhor_clinica_e_rota.")
+                if texto.count(MARCADOR_MAPA) != 1:
+                    raise ErroFerramenta(
+                        f"Aviso de encaminhamento leva o marcador {MARCADOR_MAPA} uma vez, onde entra o link do "
+                        f"Google Maps da unidade de destino ({nome_para_paciente(destino)}).")
+                texto = texto.replace(MARCADOR_MAPA, link_do_mapa(destino))
+            elif MARCADOR_MAPA in texto:
+                raise ErroFerramenta(f"O marcador {MARCADOR_MAPA} só vale quando há unidade_destino_id.")
         else:
             if atendimento_id or unidade_destino_id:
                 raise ErroFerramenta("Aviso à equipe ou à coordenação não leva atendimento nem unidade de destino.")
+            if MARCADOR_MAPA in texto:
+                raise ErroFerramenta(f"O marcador {MARCADOR_MAPA} só vale no aviso de encaminhamento ao paciente.")
             if self.nivel != "baixo":
                 if not self.reavaliar_em:
                     raise ErroFerramenta("Agende a reavaliação antes: este aviso precisa citar o horário dela.")

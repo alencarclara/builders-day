@@ -4,7 +4,7 @@ import { useTema } from './comando/tema'
 import { hora, ir, NIVEL_ROTULO, nomeCurto } from './util'
 import { usarSimulacao } from './lib/api'
 import { Sala } from './Sala'
-import { InicioDaSimulacao, retomarSimulacao, type SimulacaoAberta } from './Simulacao'
+import { abrirSimulacao, retomarSimulacao, type SimulacaoAberta } from './Simulacao'
 import './sala.css'
 
 /**
@@ -24,6 +24,9 @@ function guardarSim(id: string) {
 /** Com uma simulação aberta, a aba é a Sala da gerente real sobre ela; sem simulação, a entrada e o placar. */
 export function Validacao() {
   const [sim, setSim] = useState<SimulacaoAberta | null>(null)
+  const [verPlacar, setVerPlacar] = useState(false)
+  const [ocupado, setOcupado] = useState(false)
+  const [erroSim, setErroSim] = useState<string | null>(null)
   useEffect(() => {
     // recarregar a página não perde a simulação em andamento
     let guardada = ''
@@ -39,15 +42,27 @@ export function Validacao() {
   }, [])
   // ao sair da aba, as chamadas voltam a ser ao vivo
   useEffect(() => () => usarSimulacao(''), [])
-  const abrir = (s: SimulacaoAberta) => {
-    guardarSim(s.id)
-    setSim(s)
+  const simular = (clinicaEscolhida: string) => {
+    setOcupado(true)
+    setErroSim(null)
+    abrirSimulacao(clinicaEscolhida)
+      .then((s) => {
+        guardarSim(s.id)
+        setSim(s)
+      })
+      .catch((e: Error) => setErroSim(e.message))
+      .finally(() => setOcupado(false))
+  }
+  if (verPlacar) {
+    usarSimulacao('')
+    return <Placar voltar={() => setVerPlacar(false)} />
   }
   if (sim) {
     usarSimulacao(sim.id) // antes de a Sala montar: a primeira chamada dela já vai para a simulação
     return (
       <Sala
         key={sim.id}
+        verPlacar={() => setVerPlacar(true)}
         simulacao={{
           unidadeId: sim.unidadeId,
           execucaoId: sim.execucaoId,
@@ -61,10 +76,11 @@ export function Validacao() {
     )
   }
   usarSimulacao('')
-  return <Placar abrir={abrir} />
+  // sem simulação aberta, a aba é a mesma Sala (ao vivo) com o botão que volta a 24/01/2025
+  return <Sala key="antes" antes={{ simular, ocupado, erro: erroSim }} verPlacar={() => setVerPlacar(true)} />
 }
 
-function Placar({ abrir }: { abrir: (s: SimulacaoAberta) => void }) {
+function Placar({ voltar }: { voltar: () => void }) {
   const { tema, alternar } = useTema()
   const [placar, setPlacar] = useState<PlacarReplay | null>(null)
   const [erro, setErro] = useState<string | null>(null)
@@ -131,7 +147,11 @@ function Placar({ abrir }: { abrir: (s: SimulacaoAberta) => void }) {
       </header>
 
       <main className="vl-corpo">
-        <InicioDaSimulacao aoAbrir={abrir} />
+        <p>
+          <button className="sl-btn" onClick={voltar}>
+            Voltar para a sala de validação
+          </button>
+        </p>
         <section className="vl-abre">
           <span className="meta">{placar?.rotulo ?? 'REPLAY · 24/01/2025 · relógio simulado · dado histórico'}</span>
           <h1>O que teria sido decidido às 07:00 de 24/01/2025, contra o que as unidades fizeram</h1>

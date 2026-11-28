@@ -71,7 +71,19 @@ export interface SimulacaoNaSala {
   aoSair: () => void
 }
 
-export function Sala({ simulacao }: { simulacao?: SimulacaoNaSala } = {}) {
+/** A Sala na aba Validação antes de simular: a mesma tela, com o botão que volta a 24/01/2025. */
+export interface AntesDeSimular {
+  simular: (clinicaEscolhida: string) => void
+  ocupado: boolean
+  erro: string | null
+}
+
+export function Sala({
+  simulacao,
+  antes,
+  verPlacar,
+}: { simulacao?: SimulacaoNaSala; antes?: AntesDeSimular; verPlacar?: () => void } = {}) {
+  const naValidacao = !!simulacao || !!antes
   const [largura, setLargura] = useState(lerLargura)
   const [arrastando, setArrastando] = useState(false)
   // o mapa encolhe para um quadrado no canto superior esquerdo e o painel ocupa o resto
@@ -313,7 +325,7 @@ export function Sala({ simulacao }: { simulacao?: SimulacaoNaSala } = {}) {
   }, [selecionada, porId, centro, unidades, mapaAssentado])
 
   return (
-    <div className={`sl${arrastando ? ' arrastando' : ''}${mapaPequeno ? ' mapa-pequeno' : ''}${simulacao ? ' simulando' : ''}`} data-tema={tema} style={{ ['--sl-painel' as string]: `${largura}px` }}>
+    <div className={`sl${arrastando ? ' arrastando' : ''}${mapaPequeno ? ' mapa-pequeno' : ''}${naValidacao ? ' simulando' : ''}`} data-tema={tema} style={{ ['--sl-painel' as string]: `${largura}px` }}>
       <header className="sl-topo">
         <button className="sl-marca" onClick={() => ir('manifesto')}>
           LEPV Rio
@@ -321,14 +333,14 @@ export function Sala({ simulacao }: { simulacao?: SimulacaoNaSala } = {}) {
         </button>
         <nav className="sl-nav">
           <button
-            className={simulacao ? '' : 'ativo'}
+            className={naValidacao ? '' : 'ativo'}
             onClick={() => {
-              if (simulacao) ir('sala')
+              if (naValidacao) ir('sala')
             }}
           >
             Sala da gerente
           </button>
-          <button className={simulacao ? 'ativo' : ''} onClick={() => ir('validacao')}>
+          <button className={naValidacao ? 'ativo' : ''} onClick={() => ir('validacao')}>
             Validação
           </button>
         </nav>
@@ -358,8 +370,13 @@ export function Sala({ simulacao }: { simulacao?: SimulacaoNaSala } = {}) {
             ))}
           </select>
         </label>
+        {antes && (
+          <button className="sl-btn primario" disabled={antes.ocupado} onClick={() => antes.simular(clinica)}>
+            {antes.ocupado ? 'Abrindo 24/01/2025' : 'Simular 24/01/2025'}
+          </button>
+        )}
         <button
-          className="sl-btn primario"
+          className={antes ? 'sl-btn' : 'sl-btn primario'}
           disabled={exec?.status === 'rodando' || (!!selecionada && semGerente)}
           title={selecionada && semGerente ? 'Escolha sua clínica para pedir a avaliação' : ''}
           onClick={() =>
@@ -377,6 +394,18 @@ export function Sala({ simulacao }: { simulacao?: SimulacaoNaSala } = {}) {
           <b>SIMULAÇÃO</b> · sexta, 24/01/2025 · {hora(relogio)} · relógio simulado e parado · tiroteios: dado histórico do Fogo Cruzado ·
           pacientes fictícios · o agente roda agora, sem saber o que aconteceu depois
           <button onClick={simulacao.aoSair}>sair da simulação</button>
+          {verPlacar && <button onClick={verPlacar}>placar do dia</button>}
+        </div>
+      )}
+      {antes && (
+        <div className="sl-faixa-sim" role="status">
+          <b>VALIDAÇÃO</b> · agora a sala mostra o Rio ao vivo. <b>Simular 24/01/2025</b> põe esta mesma sala às 06:40 daquela sexta, com os
+          tiroteios reais do Fogo Cruzado até essa hora e pacientes fictícios; o agente investiga de verdade e você decide como gerente
+          <button disabled={antes.ocupado} onClick={() => antes.simular(clinica)}>
+            {antes.ocupado ? 'abrindo…' : 'simular'}
+          </button>
+          {verPlacar && <button onClick={verPlacar}>placar do dia</button>}
+          {antes.erro && <span className="erro"> · {antes.erro}</span>}
         </div>
       )}
 

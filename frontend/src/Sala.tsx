@@ -693,136 +693,149 @@ function CartaoDecisao(props: {
         ? 'O agente executou sozinho, como manda a regra'
         : `Registrada às ${hora(d.criada_em)}`
 
+  const [aberto, setAberto] = useState(false)
+  const texto = limparIds(d.justificativa ?? '')
+  const longo = texto.length > 180 || (d.diverge_da_regra && !!d.divergencia_da_regra)
+  const estado = aberta ? 'proposta · esperando você' : (ROTULO_DECISAO[d.status] ?? d.status).toLowerCase()
+  const decididoPor = !aberta && d.gerente ? rodape : null
+
   return (
-    <article className={`sl-cartao${props.ativo ? ' ativo' : ''}${aberta ? ' aberta' : ''}`} onClick={props.onFocar}>
+    <article className={`sl-cartao compacto${props.ativo ? ' ativo' : ''}${aberta ? ' aberta' : ''}`} onClick={props.onFocar}>
       <header>
-        <h3>{nomeCurto(nome)}</h3>
-        <span className={aberta ? 'sl-estado vez' : 'sl-estado'}>{aberta ? 'esperando você' : (ROTULO_DECISAO[d.status] ?? d.status).toLowerCase()}</span>
+        <span className={`sl-tag ${d.nivel}`} title={!aberta && d.status === 'vigente' && !d.gerente ? 'O agente executou sozinho, como manda a regra' : undefined}>
+          {NIVEL_ROTULO[d.nivel]}
+        </span>
+        <span className={aberta ? 'sl-estado vez' : 'sl-estado'}>{estado}</span>
+        <span className="sl-efeito">{NIVEL_EFEITO[d.nivel].toLowerCase()}</span>
+        <span className="sl-quem">
+          {nomeCurto(nome)} · {hora(d.criada_em)}
+        </span>
       </header>
 
-      <p className="sl-proposta">
-        {aberta ? 'O agente propõe ' : 'Vale '}
-        <b className={d.nivel}>{NIVEL_ROTULO[d.nivel].toLowerCase()}</b>
-        <span>{NIVEL_EFEITO[d.nivel].toLowerCase()}</span>
-      </p>
-
-      <p className="sl-texto">{d.justificativa}</p>
-      {d.diverge_da_regra && d.divergencia_da_regra && (
-        <p className="sl-texto mudo">
-          A regra dizia {NIVEL_ROTULO[d.nivel_regra].toLowerCase()}. {d.divergencia_da_regra}
-        </p>
-      )}
+      <div className={`sl-porque${aberto ? ' aberto' : ''}`}>
+        <p className="sl-texto">{texto}</p>
+        {aberto && d.diverge_da_regra && d.divergencia_da_regra && (
+          <p className="sl-texto mudo">
+            A regra dizia {NIVEL_ROTULO[d.nivel_regra].toLowerCase()}. {limparIds(d.divergencia_da_regra)}
+          </p>
+        )}
+        {longo && (
+          <button
+            className="sl-link sl-mais"
+            onClick={(e) => {
+              e.stopPropagation()
+              setAberto(!aberto)
+            }}
+          >
+            {aberto ? 'ver menos' : 'ver mais'}
+          </button>
+        )}
+      </div>
 
       {(d.acoes.length > 0 || evid.length > 0 || d.reavaliar_em) && (
-        <dl className="sl-fatos">
-          {d.acoes.length > 0 && (
-            <>
-              <dt>{aberta ? 'Se aprovar' : 'Feito'}</dt>
-              <dd>{d.acoes.join(' · ')}</dd>
-            </>
-          )}
+        <div className="sl-chips" aria-label={aberta ? 'Se aprovar' : 'Feito'}>
+          {!aberta && d.acoes.length > 0 && <span className="sl-chips-rotulo">feito</span>}
+          {aberta && d.acoes.length > 0 && <span className="sl-chips-rotulo">se aprovar</span>}
+          {d.acoes.map((a, i) => (
+            <span key={i} className="sl-chip">
+              {aberta ? '' : '✓ '}
+              {a}
+            </span>
+          ))}
           {evid.length > 0 && (
-            <>
-              <dt>Evidência</dt>
-              <dd>
-                {evid.length} tiroteio{evid.length > 1 ? 's' : ''} às {evid.map((t) => hora(t.quando)).join(' e ')}
-                {distancias.length ? `, a ${distancias.join(' e ')}` : ''}
-              </dd>
-            </>
+            <span className="sl-chip">
+              {evid.length} tiroteio{evid.length > 1 ? 's' : ''} às {evid.map((t) => hora(t.quando)).join(' e ')}
+              {distancias.length ? `, a ${distancias.join(' e ')}` : ''}
+            </span>
           )}
-          {d.reavaliar_em && (
-            <>
-              <dt>Reavalia</dt>
-              <dd>às {hora(d.reavaliar_em)}</dd>
-            </>
-          )}
-        </dl>
+          {d.reavaliar_em && <span className="sl-chip">↻ reavalia às {hora(d.reavaliar_em)}</span>}
+        </div>
       )}
 
       {(d as DecisaoDetalhe).ofertas?.length ? <Remarcacoes ofertas={(d as DecisaoDetalhe).ofertas ?? []} /> : null}
 
-      {(aberta || d.status === 'vigente') && (
+      {modo !== 'nada' && (aberta || d.status === 'vigente') && (
         <div onClick={(e) => e.stopPropagation()}>
-          {modo === 'nada' && !aberta && (
-            <div className="sl-botoes">
-              <button className="sl-btn quieto" disabled={props.semGerente} onClick={() => setModo('mudar')}>
-                Mudar o nível que vale
-              </button>
-            </div>
-          )}
-          {modo === 'nada' && aberta && (
-            <div className="sl-botoes">
-              <button className="sl-btn primario" disabled={props.semGerente} onClick={props.onAprovar}>
-                Aprovar {NIVEL_ROTULO[d.nivel].toLowerCase()}
-              </button>
-              <button className="sl-btn quieto" disabled={props.semGerente} onClick={() => setModo('mudar')}>
-                Mudar nível
-              </button>
-              <button className="sl-btn quieto" disabled={props.semGerente} onClick={() => setModo('descartar')}>
-                Descartar
-              </button>
-            </div>
-          )}
-          {modo === 'nada' && props.semGerente && <p className="meta sl-dica">Escolha sua clínica no topo para decidir</p>}
-          {modo !== 'nada' && (
-            <form
-              className="sl-form"
-              onSubmit={(e) => {
-                e.preventDefault()
-                if (!motivo.trim()) return
-                if (modo === 'mudar') props.onMudar(nivel, motivo.trim())
-                else props.onDescartar(motivo.trim())
-                setModo('nada')
-              }}
-            >
-              {modo === 'mudar' && (
-                <div className="sl-escolha" role="radiogroup" aria-label="Novo nível">
-                  {NIVEIS.map((n) => (
-                    <button type="button" key={n} role="radio" aria-checked={nivel === n} className={nivel === n ? `on ${n}` : n} onClick={() => setNivel(n)}>
-                      {NIVEL_ROTULO[n]}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {modo === 'mudar' && <p className="meta">{NIVEL_EFEITO[nivel]}</p>}
-              <textarea
-                rows={2}
-                required
-                value={motivo}
-                placeholder={modo === 'mudar' ? 'Motivo da mudança' : 'Por que descartar'}
-                onChange={(e) => setMotivo(e.target.value)}
-              />
-              <div className="sl-botoes">
-                <button className="sl-btn primario" disabled={!motivo.trim()}>
-                  {modo === 'mudar' ? `Valer ${NIVEL_ROTULO[nivel].toLowerCase()}` : 'Descartar decisão'}
-                </button>
-                <button type="button" className="sl-btn quieto" onClick={() => setModo('nada')}>
-                  Cancelar
-                </button>
+          <form
+            className="sl-form"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (!motivo.trim()) return
+              if (modo === 'mudar') props.onMudar(nivel, motivo.trim())
+              else props.onDescartar(motivo.trim())
+              setModo('nada')
+            }}
+          >
+            {modo === 'mudar' && (
+              <div className="sl-escolha" role="radiogroup" aria-label="Novo nível">
+                {NIVEIS.map((n) => (
+                  <button type="button" key={n} role="radio" aria-checked={nivel === n} className={nivel === n ? `on ${n}` : n} onClick={() => setNivel(n)}>
+                    {NIVEL_ROTULO[n]}
+                  </button>
+                ))}
               </div>
-            </form>
-          )}
+            )}
+            {modo === 'mudar' && <p className="meta">{NIVEL_EFEITO[nivel]}</p>}
+            <textarea
+              rows={2}
+              required
+              value={motivo}
+              placeholder={modo === 'mudar' ? 'Motivo da mudança' : 'Por que descartar'}
+              onChange={(e) => setMotivo(e.target.value)}
+            />
+            <div className="sl-botoes">
+              <button className="sl-btn primario" disabled={!motivo.trim()}>
+                {modo === 'mudar' ? `Valer ${NIVEL_ROTULO[nivel].toLowerCase()}` : 'Descartar decisão'}
+              </button>
+              <button type="button" className="sl-btn quieto" onClick={() => setModo('nada')}>
+                Cancelar
+              </button>
+            </div>
+          </form>
         </div>
       )}
 
       <footer onClick={(e) => e.stopPropagation()}>
-        <span>{rodape}</span>
-        <button className="sl-link" onClick={props.onVerTrilha}>
-          trilha
-        </button>
-        <button
-          className="sl-link"
-          onClick={() =>
-            detalhe
-              ? setDetalhe(null)
-              : api
-                  .decisao(d.id)
-                  .then(setDetalhe)
-                  .catch(() => {})
-          }
-        >
-          {detalhe ? 'fechar registro' : 'registro'}
-        </button>
+        {modo === 'nada' && aberta && (
+          <div className="sl-botoes">
+            <button className="sl-btn primario" disabled={props.semGerente} onClick={props.onAprovar}>
+              Aprovar {NIVEL_ROTULO[d.nivel].toLowerCase()}
+            </button>
+            <button className="sl-btn quieto" disabled={props.semGerente} onClick={() => setModo('mudar')}>
+              Mudar nível
+            </button>
+            <button className="sl-btn quieto" disabled={props.semGerente} onClick={() => setModo('descartar')}>
+              Descartar
+            </button>
+          </div>
+        )}
+        {modo === 'nada' && !aberta && d.status === 'vigente' && (
+          <button className="sl-link" disabled={props.semGerente} onClick={() => setModo('mudar')}>
+            Mudar nível
+          </button>
+        )}
+        {decididoPor && <span className="sl-decidido">{decididoPor}</span>}
+        {modo === 'nada' && props.semGerente && (aberta || d.status === 'vigente') && (
+          <span className="meta sl-dica">Escolha sua clínica no topo para decidir</span>
+        )}
+        <span className="sl-links">
+          <button className="sl-link" onClick={props.onVerTrilha}>
+            passos do agente
+          </button>
+          <button
+            className="sl-link"
+            onClick={() =>
+              detalhe
+                ? setDetalhe(null)
+                : api
+                    .decisao(d.id)
+                    .then(setDetalhe)
+                    .catch(() => {})
+            }
+          >
+            {detalhe ? 'fechar registro' : 'registro'}
+          </button>
+        </span>
       </footer>
       {detalhe && (
         <ol className="sl-registro">
@@ -842,6 +855,15 @@ function CartaoDecisao(props: {
       )}
     </article>
   )
+}
+
+/** Tira do texto os ids internos (rel-…, t1…) que o agente cita como fonte: o registro guarda os ids. */
+function limparIds(texto: string): string {
+  return texto
+    .replace(/\(?\brel-[0-9a-f]{6,}\b,?\s*/g, (m) => (m.startsWith('(') ? '(' : ''))
+    .replace(/\(\s*\)/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
 }
 
 /* -------------------------------------------------------------- agenda da clínica */
@@ -941,26 +963,43 @@ function escolhaLegivel(o: Oferta): string {
   return o.escolha
 }
 
+const RESULTADO_OFERTA: Record<string, string> = {
+  remarcado: 'remarcado',
+  encaminhado: 'encaminhado a outra clínica',
+  equipe: 'com a equipe da unidade',
+  nova_oferta: 'nova oferta enviada',
+}
+
+/** O backend devolve o resultado como objeto ({tipo, ...}); versões antigas, como texto. */
+function resultadoLegivel(r: unknown): string {
+  if (!r) return ''
+  const tipo = typeof r === 'string' ? r : (r as { tipo?: string }).tipo
+  return tipo ? ` · ${RESULTADO_OFERTA[tipo] ?? tipo}` : ''
+}
+
 /** As remarcações que o agente ofereceu por link: estado, escolha do paciente e o link da página dele. */
 function Remarcacoes({ ofertas }: { ofertas: Oferta[] }) {
+  const esperando = ofertas.filter((o) => o.status === 'aberta').length
   return (
-    <div className="sl-remarcacoes" onClick={(e) => e.stopPropagation()}>
-      <h4>Remarcações oferecidas</h4>
+    <div className="sl-remarcacoes compacto" onClick={(e) => e.stopPropagation()}>
+      <h4>
+        Remarcações{esperando ? ` · ${esperando} esperando o paciente` : ` · ${ofertas.length}`}
+      </h4>
       <ul>
         {ofertas.map((o) => (
           <li key={o.id}>
-            <div>
-              <b>{o.paciente}</b> · {o.servico}
-              <span className={`estado ${o.status}`}>{ESTADO_OFERTA[o.status] ?? o.status}</span>
-            </div>
-            <p>
-              {o.escolha ? escolhaLegivel(o) : `${o.horarios.length} horário${o.horarios.length === 1 ? '' : 's'} oferecido${o.horarios.length === 1 ? '' : 's'}`}
-              {o.resultado ? ` · ${o.resultado}` : ''}
-            </p>
-            {o.status === 'aberta' && (
+            <span className="quem">
+              <b>{o.paciente}</b> · {o.servico} ·{' '}
+              {o.escolha ? escolhaLegivel(o) : `${o.horarios.length} horário${o.horarios.length === 1 ? '' : 's'}`}
+              {resultadoLegivel(o.resultado)}
+            </span>
+            <span className={`estado ${o.status}`}>{ESTADO_OFERTA[o.status] ?? o.status}</span>
+            {o.status === 'aberta' ? (
               <a className="sl-link" href={o.link} target="_blank" rel="noreferrer">
-                abrir a página do paciente
+                abrir ↗
               </a>
+            ) : (
+              <span />
             )}
           </li>
         ))}

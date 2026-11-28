@@ -21,6 +21,7 @@ import { dados, type RiscoUnidade, type RotaMapa, type TiroteioMapa, type Unidad
 import { useTema } from './comando/tema'
 import { fraseDeEspera, frasePasso } from './frases'
 import { LigacaoAgendada, nivelVigente, useRecargaLigacao } from './LigacaoAgendada'
+import { apiUrl } from './lib/api'
 import './sala.css'
 import { distanciaM, filtrarPorClinica, gravarGerente, hora, ir, lerGerente, NIVEL_EFEITO, NIVEL_ROTULO, nomeCurto, ROTULO_ORIGEM, temCoordenada } from './util'
 
@@ -62,6 +63,22 @@ function lerLargura(): number {
 function atencaoPrimaria(nome: string): boolean {
   const n = ` ${nome.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase()} `
   return [' CF ', ' CMS ', 'CLINICA DA FAMILIA', 'CENTRO MUNICIPAL DE SAUDE'].some((m) => n.includes(m))
+}
+
+const CHAVE_EMAILS = 'lepv-sim-emails'
+function lerEmailsDaSimulacao(): string {
+  try {
+    return localStorage.getItem(CHAVE_EMAILS) ?? ''
+  } catch {
+    return ''
+  }
+}
+function gravarEmailsDaSimulacao(v: string) {
+  try {
+    localStorage.setItem(CHAVE_EMAILS, v)
+  } catch {
+    /* sem armazenamento: vale só nesta visita */
+  }
 }
 
 /** A Sala em modo simulação (aba Validação): mesma tela, sobre o banco e o relógio de uma simulação de 24/01/2025. */
@@ -165,6 +182,37 @@ export function Sala({
   }, [])
 
   // trilha ao vivo da execução atual
+  // na simulação, quem apresenta pode receber os avisos de verdade: os e-mails ficam só neste navegador
+  const [emails, setEmails] = useState(lerEmailsDaSimulacao)
+  const emailsAtuais = useRef(emails)
+  useEffect(() => {
+    emailsAtuais.current = emails
+  }, [emails])
+  const [envio, setEnvio] = useState('')
+  const enviarPorEmail = useCallback(async (execucaoId: string) => {
+    const lista = emailsAtuais.current.split(/[,;\s]+/).filter((e) => e.includes('@'))
+    if (lista.length === 0) return
+    setEnvio('enviando os avisos por e-mail…')
+    let enviados = 0
+    let motivo = ''
+    for (const email of lista) {
+      try {
+        const r = await fetch(apiUrl(`/execucoes/${encodeURIComponent(execucaoId)}/enviar-avisos`), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email }),
+        })
+        const j = (await r.json()) as { ok?: boolean; motivo?: string; detail?: unknown }
+        if (j.ok) enviados += 1
+        else motivo = j.motivo || String(j.detail ?? '') || motivo
+      } catch {
+        motivo = 'sem conexão com o servidor'
+      }
+    }
+    setEnvio(enviados ? `avisos enviados para ${enviados} ${enviados === 1 ? 'e-mail' : 'e-mails'}` : `e-mail não enviado: ${motivo}`)
+  }, [])
+
+  const emSimulacao = !!simulacao
   const fechar = useRef<() => void>(() => {})
   const seguir = useCallback(
     (id: string) => {
@@ -181,6 +229,7 @@ export function Sala({
           setExec((e) => (e && e.id === id ? { ...e, status: ev.status, resumo: ev.resumo } : e))
           void recarregar().then((r) => {
             if (ev.tipo !== 'fim' || !r) return
+            if (emSimulacao && ev.status === 'concluida' && r.avisos.some((a) => a.execucao_id === id)) void enviarPorEmail(id)
             const doPaciente = r.avisos.find((a) => a.execucao_id === id && a.publico === 'paciente')
             if (doPaciente) setCelular(doPaciente)
             // a análise terminou com proposta: leva a gerente à decisão, com a que espera aprovação em foco
@@ -195,7 +244,7 @@ export function Sala({
         (msg) => setErro(msg),
       )
     },
-    [recarregar],
+    [recarregar, emSimulacao, enviarPorEmail],
   )
   useEffect(() => () => fechar.current(), [])
   // na simulação, a investigação já começou quando a sala abre: a trilha acompanha desde o primeiro passo
@@ -394,6 +443,19 @@ export function Sala({
           <b>SIMULAÇÃO</b> · sexta, 24/01/2025 · {hora(relogio)} · relógio simulado e parado · tiroteios: dado histórico do Fogo Cruzado ·
           pacientes fictícios · o agente roda agora, sem saber o que aconteceu depois
           <button onClick={simulacao.aoSair}>sair da simulação</button>
+          <label className="emails">
+            receber os avisos em
+            <input
+              value={emails}
+              onChange={(e) => {
+                setEmails(e.target.value)
+                gravarEmailsDaSimulacao(e.target.value)
+              }}
+              placeholder="e-mails, separados por vírgula"
+              aria-label="E-mails que recebem os avisos desta simulação"
+            />
+          </label>
+          {envio && <span> · {envio}</span>}
           {verPlacar && <button onClick={verPlacar}>placar do dia</button>}
         </div>
       )}

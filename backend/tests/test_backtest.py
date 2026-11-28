@@ -1,80 +1,43 @@
-"""Backtest de 24/01/2025 sobre os dados reais de data/validacao/ (origem: historico)."""
+"""Backtest do agente em 24/01/2025, sobre os dados de data/ (origem: historico)."""
 import copy
 from datetime import timedelta
-
-import pytest
 
 from app.agente import backtest
 from app.agente.modelo import Resposta
 from app.contratos import Tiroteio, Unidade
-from app.regra import guarda
-from tests.fakes import PlataformaMemoria, norte
+from app.regra import guarda, placar as placar_regra
+from tests.fakes import norte
 from tests.test_loop import ClienteFalso, fim, usa
 
-pytestmark = pytest.mark.skipif(not (backtest.PASTA / "unidades.csv").exists(),
-                                reason="rode scripts/preparar_validacao.py para gerar data/validacao/")
 
-
-def test_dados_carregam_com_as_seis_do_gabarito_e_os_controles():
-    d = backtest.carregar()
-    assert sum(1 for g in d.grupo.values() if g == "gabarito") == 6 == len(d.gabarito)
-    assert sum(1 for g in d.grupo.values() if g == "controle") >= 10
-    assert d.hora_ref.astimezone(guarda.FUSO).strftime("%Y-%m-%d %H:%M") == "2025-01-24 07:00"
-    assert all(t.lat and t.lon for t in d.tiroteios)
-
-
-def test_leitura_do_horario_muda_tres_horas():
-    a, b = backtest.carregar(z_e_brasilia=True), backtest.carregar(z_e_brasilia=False)
-    assert a.tiroteios[0].quando - b.tiroteios[0].quando == timedelta(hours=3)
-
-
-def test_placar_da_regra_v0_fotografia():
-    """Fotografia do resultado da regra v0. Se regra.yaml mudar, este teste mostra o efeito: atualize os
-    números aqui no mesmo commit e diga o antes e o depois na mensagem."""
-    p = backtest.placar_da_regra(backtest.carregar())
-    assert p["origem"] == "historico" and p["leitura_do_horario"] == "horário de Brasília"
-    assert (p["controle_acertos"], p["controle_total"]) == (12, 12)   # nenhuma vizinha sobe de nível
-    assert (p["gabarito_acertos"], p["gabarito_total"]) == (1, 6)     # a v0 subestima: raios curtos demais
-    assert p["erros_para_baixo"] == 5
-    assert "executado_em" in p and "limite" in p
-
-
-def test_o_sinal_geografico_separa_gabarito_de_controle():
-    """O mecanismo: antes das 7h, toda unidade do gabarito tem tiroteio com ação policial a menos de
-    1,4 km, e nenhuma de controle tem tiroteio a menos de 1,9 km."""
-    d = backtest.carregar()
-    antes = [t for t in d.tiroteios if d.hora_ref - timedelta(hours=6) <= t.quando <= d.hora_ref]
-
-    def mais_perto(u):
-        return min((guarda.distancia_m(u.lat, u.lon, t.lat, t.lon) for t in antes), default=1e9)
-
-    gab = [mais_perto(u) for u in d.unidades if d.grupo[u.id] == "gabarito"]
-    ctl = [mais_perto(u) for u in d.unidades if d.grupo[u.id] == "controle"]
-    assert max(gab) < 1400 < 1900 < min(ctl)
-
-
-def test_raios_maiores_reduzem_o_erro_para_baixo_sem_subir_os_controles():
-    d = backtest.carregar()
-    c = copy.deepcopy(guarda.carregar_config())
-    c["alto"]["raio_m"], c["medio"]["raio_m"] = 1000, 1500
-    p = backtest.placar_da_regra(d, c)
-    assert p["gabarito_acertos"] == 4 and p["controle_acertos"] == 12 and p["erros_para_baixo"] == 1
-
-
-def _dados_pequenos():
+def _mini():
+    """Uma citada com tiroteio a 350 m e um controle a 5 km, às 07:00 de 24/01/2025."""
     lat, lon = -22.85, -43.25
-    ref = backtest.carregar().hora_ref
-    us = [Unidade("g1", "Clínica da Família G1", lat, lon), Unidade("c1", "Clínica da Família C1", norte(lat, 5000), lon)]
+    ref = backtest.hora_de_referencia()
+    us = [Unidade("g1", "CF G1", lat, lon, ["consulta"]), Unidade("c1", "CF C1", norte(lat, 5000), lon, ["consulta"])]
     ts = [Tiroteio("t1", ref - timedelta(minutes=40), norte(lat, 350), lon, True)]
-    return backtest.Dados(us, {"g1": "gabarito", "c1": "controle"}, ts,
-                          {"g1": {"nivel": "alto", "fato": "adiou a abertura", "fonte": "teste"}}, ref, True)
+    gab = [{"unidade_id": "g1", "nome": "CF G1", "acao_observada": "adiou a abertura", "nivel_esperado": "alto",
+            "fonte": "teste"}]
+    regra = placar_regra.placar(us, ts, gab, tipos={"g1": placar_regra.TIPO_CLINICA, "c1": placar_regra.TIPO_CLINICA},
+                                raio_controle_m=6000)
+    return us, ts, regra
 
 
-def test_rodar_agente_monta_o_placar_e_rotula_historico():
-    d = _dados_pequenos()
-    p = PlataformaMemoria(agora=d.hora_ref)
-    p.unidades = {u.id: u for u in d.unidades}
-    p.tiroteios = list(d.tiroteios)
+def test_hora_de_referencia_e_sete_da_manha_em_brasilia():
+    assert backtest.hora_de_referencia().astimezone(guarda.FUSO).strftime("%Y-%m-%d %H:%M") == "2025-01-24 07:00"
+
+
+def test_alvos_sao_as_citadas_mais_os_controles_com_tiroteio_mais_perto():
+    regra = placar_regra.placar_do_dia()
+    alvos = backtest._alvos(regra, 8)
+    assert sum(1 for x in alvos if not x["controle"]) == 6 and sum(1 for x in alvos if x["controle"]) == 8
+    perto = [x["tiroteio_mais_perto_m"] for x in alvos if x["controle"]]
+    assert perto == sorted(perto)
+    assert len(backtest._alvos(regra, None)) == len(regra["unidades"])
+
+
+def test_rodar_agente_no_banco_em_memoria_monta_o_placar_e_rotula_historico():
+    us, ts, regra = _mini()
     base = dict(acoes=["adiar a abertura"], justificativa="tiroteio a 350 m", ids_relatos=[],
                 divergencia_da_regra="", reavaliar_em_min=60)
     c = ClienteFalso([
@@ -87,24 +50,42 @@ def test_rodar_agente_monta_o_placar_e_rotula_historico():
                                        **{**base, "acoes": [], "justificativa": "nada em 3 km"}))),
         fim(),
     ])
-    placar = backtest.rodar_agente(d, p, c)
-    assert placar["quem"] == "agente" and placar["execucoes"] == 2
-    assert (placar["gabarito_acertos"], placar["controle_acertos"], placar["erros_para_baixo"]) == (1, 1, 0)
-    assert all(s["origem"] in ("historico", None) for s in p.passos)
+    p = backtest.rodar_agente(chamar=c, regra=regra, unidades=us, tiroteios=ts)
+    assert p["quem"] == "agente" and p["origem"] == "historico" and p["execucoes"] == 2
+    assert (p["citadas_acerto_exato"], p["controle_em_baixo"], p["erros_para_baixo"], p["sem_resposta"]) == (1, 1, 0, 0)
+    assert p["regra_nas_mesmas_unidades"]["citadas_acerto_exato"] == 1
+    assert "executado_em" in p and "limite" in p
     assert "Avaliação diária" in c.chamadas[0]["messages"][0]["content"]
+    assert "07:00" in c.chamadas[0]["messages"][0]["content"]  # o relógio do backtest está na abertura
 
 
-def test_comentar_erros_nao_aplica_nada():
-    placar = backtest.placar_da_regra(backtest.carregar())
+def test_pergunta_ao_gerente_conta_como_sem_resposta():
+    us, ts, regra = _mini()
+    c = ClienteFalso([
+        usa(("pedir_humano", dict(unidade_id="g1", motivo="dado insuficiente", pergunta="Há operação na área?"))),
+        usa(("checar_regra", dict(unidade_id="c1", nivel_proposto="baixo"))),
+        usa(("registrar_decisao", dict(unidade_id="c1", nivel="baixo", acoes=[], justificativa="nada perto",
+                                       ids_tiroteios=[], ids_relatos=[], divergencia_da_regra="",
+                                       reavaliar_em_min=120))),
+        fim(),
+    ])
+    p = backtest.rodar_agente(chamar=c, regra=regra, unidades=us, tiroteios=ts)
+    g1 = next(x for x in p["unidades"] if x["unidade_id"] == "g1")
+    assert g1["nivel_agente"] is None and "Perguntou ao gerente" in g1["justificativa"]
+    assert p["sem_resposta"] == 1 and p["execucoes"] == 2 and p["controle_em_baixo"] == 1
+
+
+def test_comentar_erros_leva_as_distancias_e_nao_aplica_nada():
     antes = copy.deepcopy(guarda.carregar_config())
     chamadas = []
 
     def falso(sistema, mensagens, definicoes):
         chamadas.append((sistema, mensagens, definicoes))
-        return Resposta("end_turn", [{"type": "text", "text": "Sugestão: raio do alto em 1000 m."}])
+        return Resposta("end_turn", [{"type": "text", "text": "Sugestão: raio do alto em 900 m."}])
 
-    r = backtest.comentar_erros(placar, backtest.carregar(), chamar=falso)
-    assert "tiroteios_mais_proximos" in chamadas[0][1][0]["content"]
-    assert r["aplicado"] is False and r["erros_analisados"] == 5 and "1000 m" in r["comentario"]
-    assert chamadas[0][2] == [] and "limites_atuais" in chamadas[0][1][0]["content"]
+    r = backtest.comentar_erros(chamar=falso)
+    conteudo = chamadas[0][1][0]["content"]
+    assert r["aplicado"] is False and r["origem"] == "historico" and "900 m" in r["comentario"]
+    assert r["erros_analisados"] >= 1 and "tiroteios_mais_proximos" in conteudo and "limites_atuais" in conteudo
+    assert chamadas[0][2] == []  # sem ferramentas: é só análise
     assert guarda.carregar_config() == antes

@@ -1,112 +1,44 @@
-"""Backtest de 24/01/2025: a regra e o agente contra o que as unidades fizeram de fato.
+"""Backtest do agente em 24/01/2025: o que ele propõe contra o que as unidades fizeram de fato.
 
-Dados em data/validacao/ (gerados por scripts/preparar_validacao.py). Tudo aqui é `origem: historico`.
+Complementa `app.regra.placar` (regra x gabarito, determinístico). Usa os mesmos arquivos de data/
+e as mesmas unidades (as citadas pela imprensa e as vizinhas de controle). Tudo é `origem: historico`.
 Limite a dizer em voz alta: é um dia e seis unidades, tirados da imprensa. Prova o mecanismo.
 
-    placar_da_regra(dados)                 -> determinístico, instantâneo
-    rodar_agente(dados, plataforma)        -> chama o modelo de verdade (gasta crédito)
-    comentar_erros(placar)                 -> o agente lê os erros e sugere ajuste na regra, sem aplicar
+    rodar_agente()                  -> roda a fase A de verdade (gasta crédito; minutos)
+    comentar_erros(placar_regra)    -> o agente lê os erros e sugere ajuste na regra, sem aplicar
 """
 from __future__ import annotations
 
-import csv
 import json
-from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
-from pathlib import Path
+from datetime import datetime, time, timezone
 from typing import Any
 
 from app.agente import loop, modelo
 from app.agente.modelo import Chamador
 from app.contratos import ORDEM_NIVEL, Gatilho, Plataforma, Tiroteio, Unidade
-from app.regra import guarda
+from app.regra import guarda, placar as placar_regra
 
-PASTA = Path(__file__).resolve().parents[3] / "data" / "validacao"
-DIA = (2025, 1, 24)
-SERVICOS_PADRAO = ["pre-natal", "vacina", "curativo"]
+MAX_CONTROLES = 8  # as vizinhas de controle mais próximas de algum tiroteio; o resto fica só com a regra
 
 
-@dataclass
-class Dados:
-    unidades: list[Unidade]
-    grupo: dict[str, str]            # unidade_id -> "gabarito" | "controle"
-    tiroteios: list[Tiroteio]
-    gabarito: dict[str, dict[str, str]]  # unidade_id -> {nivel, fato, fonte}
-    hora_ref: datetime               # horário de abertura do dia, em UTC
-    z_e_brasilia: bool
-    fontes: dict[str, str] = field(default_factory=dict)
+def hora_de_referencia() -> datetime:
+    """07:00 de 24/01/2025, horário de Brasília: a abertura das unidades."""
+    return datetime.combine(placar_regra.DIA, time(7, 0), guarda.FUSO).astimezone(timezone.utc)
 
 
-def carregar(pasta: Path = PASTA, z_e_brasilia: bool = True, hora_local: str = "07:00") -> Dados:
-    """z_e_brasilia: o campo `date` do Fogo Cruzado vem com sufixo Z, mas a documentação diz horário
-    de Brasília. True trata o horário como local (acrescenta 3h ao valor lido como UTC)."""
-    unidades, grupo = [], {}
-    with open(pasta / "unidades.csv", encoding="utf-8") as f:
-        for r in csv.DictReader(f):
-            unidades.append(Unidade(r["id"], r["nome"], float(r["lat"]), float(r["lon"]), list(SERVICOS_PADRAO)))
-            grupo[r["id"]] = r["grupo"]
-    gabarito = {}
-    with open(pasta / "gabarito.csv", encoding="utf-8") as f:
-        for r in csv.DictReader(f):
-            gabarito[r["unidade_id"]] = {"nivel": r["nivel_equivalente"], "fato": r["o_que_aconteceu"],
-                                         "fonte": r["fonte"]}
-    bruto = json.loads(next(pasta.glob("tiroteios_*.json")).read_text(encoding="utf-8"))
-    desloc = timedelta(hours=3) if z_e_brasilia else timedelta(0)
-    tiroteios = [Tiroteio(t["id"], datetime.fromisoformat(t["quando_como_veio"]) + desloc, t["lat"], t["lon"],
-                          bool(t["acao_policial"]), int(t["vitimas"])) for t in bruto["tiroteios"]]
-    h, m = (int(x) for x in hora_local.split(":"))
-    hora_ref = datetime(*DIA, h, m, tzinfo=guarda.FUSO).astimezone(timezone.utc)
-    return Dados(unidades, grupo, tiroteios, gabarito, hora_ref, z_e_brasilia,
-                 {"tiroteios": bruto.get("fonte", ""), "unidades": "OpenStreetMap/Nominatim",
-                  "gabarito": next(iter(gabarito.values()))["fonte"] if gabarito else ""})
+def plataforma_historica(unidades: list[Unidade], tiroteios: list[Tiroteio]) -> Plataforma:
+    """Banco em memória só com as unidades do backtest e os tiroteios do dia, relógio parado nas 07:00."""
+    from app.db.plataforma import PlataformaSQLite  # import tardio: o agente não depende do banco
 
-
-def _esperado(dados: Dados, unidade_id: str) -> str:
-    """Unidade de controle (vizinha não citada na reportagem) deveria ficar em baixo."""
-    g = dados.gabarito.get(unidade_id)
-    return g["nivel"] if g else "baixo"
-
-
-def _linha(dados: Dados, u: Unidade, previsto: str | None, detalhe: str) -> dict[str, Any]:
-    esperado = _esperado(dados, u.id)
-    return {
-        "unidade_id": u.id, "unidade": u.nome, "grupo": dados.grupo.get(u.id, "controle"),
-        "esperado": esperado, "previsto": previsto, "detalhe": detalhe,
-        "acertou": previsto == esperado,
-        "erro_para_baixo": previsto is not None and ORDEM_NIVEL[previsto] < ORDEM_NIVEL[esperado],
-    }
-
-
-def _resumo(dados: Dados, linhas: list[dict[str, Any]], quem: str) -> dict[str, Any]:
-    gab = [x for x in linhas if x["grupo"] == "gabarito"]
-    ctl = [x for x in linhas if x["grupo"] == "controle"]
-    return {
-        "quem": quem, "origem": "historico", "dia": "2025-01-24",
-        "hora_de_referencia": dados.hora_ref.astimezone(guarda.FUSO).isoformat(timespec="minutes"),
-        "leitura_do_horario": "horário de Brasília" if dados.z_e_brasilia else "UTC",
-        "executado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "gabarito_acertos": sum(x["acertou"] for x in gab), "gabarito_total": len(gab),
-        "controle_acertos": sum(x["acertou"] for x in ctl), "controle_total": len(ctl),
-        "erros_para_baixo": sum(x["erro_para_baixo"] for x in linhas),
-        "sem_resposta": sum(x["previsto"] is None for x in linhas),
-        "fontes": dados.fontes,
-        "limite": "Um dia e seis unidades, tirados da imprensa. Prova o mecanismo, não a taxa de acerto.",
-        "linhas": linhas,
-    }
-
-
-def placar_da_regra(dados: Dados, config: dict[str, Any] | None = None) -> dict[str, Any]:
-    linhas = []
-    for u in dados.unidades:
-        r = guarda.avaliar(u, dados.tiroteios, [], dados.hora_ref, config)
-        linhas.append(_linha(dados, u, r.nivel, f"{r.regra_id}: {r.descricao}" if r.evidencias else r.regra_id))
-    p = _resumo(dados, linhas, "regra-guarda")
-    p["regra_versao"] = str((config or guarda.carregar_config())["versao"])
+    ref = hora_de_referencia()
+    p = PlataformaSQLite(":memory:", agora=lambda: ref)
+    p.inserir_unidades(unidades)
+    p.inserir_tiroteios(tiroteios, "historico")
     return p
 
 
 class _Historica:
-    """Embrulha a plataforma do backtest: rotula a origem e anota as decisões que o agente registra."""
+    """Embrulha a plataforma do backtest: rotula a origem e anota o que o agente registra."""
 
     def __init__(self, p: Plataforma):
         self._p = p
@@ -129,60 +61,96 @@ class _Historica:
         return self._p.criar_pendencia(execucao_id, unidade_id, motivo, pergunta, tool_use_id)
 
 
-def rodar_agente(dados: Dados, plataforma: Plataforma, chamar: Chamador | None = None,
-                 so_unidades: list[str] | None = None) -> dict[str, Any]:
-    """Roda a fase A, de verdade, no horário de abertura de 24/01/2025.
+def _alvos(regra: dict[str, Any], max_controles: int | None) -> list[dict[str, Any]]:
+    """As citadas, mais os controles com tiroteio mais perto (os casos difíceis para o agente)."""
+    citadas = [x for x in regra["unidades"] if not x["controle"]]
+    controles = sorted((x for x in regra["unidades"] if x["controle"]),
+                       key=lambda x: x["tiroteio_mais_perto_m"] if x["tiroteio_mais_perto_m"] is not None else 1e9)
+    return citadas + (controles if max_controles is None else controles[:max_controles])
 
-    `plataforma` já vem carregada com as unidades e os tiroteios de `dados` e com o relógio em
-    `dados.hora_ref` (quem monta é a plataforma, ou tests/ no caso dos testes). Uma execução por
-    unidade ainda sem decisão; unidades vizinhas decididas na mesma execução não rodam de novo.
+
+def rodar_agente(plataforma: Plataforma | None = None, chamar: Chamador | None = None,
+                 regra: dict[str, Any] | None = None, max_controles: int | None = MAX_CONTROLES,
+                 unidades: list[Unidade] | None = None, tiroteios: list[Tiroteio] | None = None) -> dict[str, Any]:
+    """Roda a fase A, de verdade, às 07:00 de 24/01/2025, e compara com o gabarito.
+
+    Uma execução por unidade ainda sem decisão; vizinhas decididas na mesma execução não rodam de novo.
+    Sem argumentos, usa os arquivos de data/ e um banco em memória. Leva minutos: rode em segundo plano
+    e grave o resultado com `executado_em`.
     """
+    if regra is None:
+        regra = placar_regra.placar_do_dia()
+    alvos = _alvos(regra, max_controles)
+    if plataforma is None:
+        if unidades is None:
+            unidades, _ = placar_regra.carregar_unidades()
+        ids = {x["unidade_id"] for x in alvos}
+        plataforma = plataforma_historica([u for u in unidades if u.id in ids],
+                                          tiroteios if tiroteios is not None else placar_regra.carregar_tiroteios())
     p = _Historica(plataforma)
-    alvo = [u for u in dados.unidades if so_unidades is None or u.id in so_unidades]
-    # as do gabarito primeiro: se o crédito ou o tempo acabar, o essencial já rodou
-    alvo.sort(key=lambda u: dados.grupo.get(u.id) != "gabarito")
+
     execucoes = 0
-    for u in alvo:
-        if u.id in p.decisoes or u.id in p.perguntas:
+    for x in alvos:
+        uid = x["unidade_id"]
+        if uid in p.decisoes or uid in p.perguntas:
             continue
-        loop.executar(Gatilho("manual", u.id, observacao="Avaliação diária de risco, antes da abertura."),
-                      p, chamar)
+        loop.executar(Gatilho("manual", uid, observacao="Avaliação diária de risco, antes da abertura."), p, chamar)
         execucoes += 1
+
     linhas = []
-    for u in alvo:
-        d = p.decisoes.get(u.id)
-        if d and d.get("nivel_agente"):
-            detalhe = d["justificativa"]
-            if d.get("diverge_da_regra"):
-                detalhe = f"[divergiu da regra ({d['nivel_regra']}): {d['divergencia_da_regra']}] {detalhe}"
-            linhas.append(_linha(dados, u, d["nivel_agente"], detalhe))
-        elif u.id in p.perguntas:
-            linhas.append(_linha(dados, u, None, f"perguntou ao gerente: {p.perguntas[u.id]}"))
+    for x in alvos:
+        uid, esperado = x["unidade_id"], x["nivel_esperado"]
+        d = p.decisoes.get(uid)
+        nivel = d.get("nivel_agente") if d else None
+        if nivel:
+            detalhe, divergiu = d["justificativa"], bool(d.get("diverge_da_regra"))
+            motivo_divergencia = d.get("divergencia_da_regra", "")
+        elif uid in p.perguntas:
+            detalhe, divergiu, motivo_divergencia = f"Perguntou ao gerente: {p.perguntas[uid]}", False, ""
         else:
-            nivel = d["nivel_regra"] if d else None
-            linhas.append(_linha(dados, u, None, f"revisão manual (regra: {nivel})" if d else "sem decisão"))
-    placar = _resumo(dados, linhas, "agente")
-    placar.update(execucoes=execucoes, modelo=modelo.modelo_configurado(), provedor=modelo.provedor(),
-                  prompt_versao=loop.FASE_A.prompt_versao)
-    return placar
+            detalhe, divergiu, motivo_divergencia = "Revisão manual: o agente não concluiu.", False, ""
+        erro = ORDEM_NIVEL[nivel] - ORDEM_NIVEL[esperado] if nivel else None
+        linhas.append({
+            "unidade_id": uid, "nome": x["nome"], "controle": x["controle"],
+            "acao_observada": x["acao_observada"], "nivel_esperado": esperado,
+            "nivel_regra": x["nivel_regra"], "regra_id": x["regra_id"],
+            "nivel_agente": nivel, "acertou": erro == 0, "erro_niveis": erro,
+            "divergiu_da_regra": divergiu, "motivo_da_divergencia": motivo_divergencia,
+            "justificativa": detalhe, "tiroteio_mais_perto_m": x["tiroteio_mais_perto_m"],
+        })
+
+    cit = [x for x in linhas if not x["controle"]]
+    ctl = [x for x in linhas if x["controle"]]
+    return {
+        "quem": "agente", "dia": regra["dia"], "origem": "historico",
+        "hora_de_referencia": hora_de_referencia().astimezone(guarda.FUSO).isoformat(timespec="minutes"),
+        "executado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "modelo": modelo.modelo_configurado(), "provedor": modelo.provedor(),
+        "prompt_versao": loop.FASE_A.prompt_versao, "versao_regra": regra["versao_regra"],
+        "execucoes": execucoes,
+        "citadas_acerto_exato": sum(x["acertou"] for x in cit),
+        "citadas_ate_um_nivel": sum(x["erro_niveis"] is not None and abs(x["erro_niveis"]) <= 1 for x in cit),
+        "citadas_total": len(cit),
+        "controle_em_baixo": sum(x["acertou"] for x in ctl), "controle_total": len(ctl),
+        "erros_para_baixo": sum(x["erro_niveis"] is not None and x["erro_niveis"] < 0 for x in linhas),
+        "sem_resposta": sum(x["nivel_agente"] is None for x in linhas),
+        "regra_nas_mesmas_unidades": {
+            "citadas_acerto_exato": sum(x["nivel_regra"] == x["nivel_esperado"] for x in cit),
+            "controle_em_baixo": sum(x["nivel_regra"] == x["nivel_esperado"] for x in ctl),
+            "erros_para_baixo": sum(ORDEM_NIVEL[x["nivel_regra"]] < ORDEM_NIVEL[x["nivel_esperado"]] for x in linhas),
+        },
+        "fonte_gabarito": regra.get("fonte_gabarito", ""),
+        "limite": "Um dia e seis unidades, tirados da imprensa. Prova o mecanismo, não a taxa de acerto.",
+        "unidades": linhas,
+    }
 
 
-_PROMPT_COMENTARIO = """Você analisa o resultado de um backtest do copiloto do Programa Acesso. A regra-guarda é uma proposta do time, com limites fixos de distância e tempo, que a Secretaria Municipal de Saúde vai calibrar. Você recebe os limites atuais e o placar de um dia (o que a regra previu para cada unidade e o que a unidade fez de fato).
-
-Escreva para quem mantém a regra, em português simples:
-1. Em duas ou três frases, o que o placar mostra.
-2. Para cada erro, a causa mais provável a partir dos dados (distância, horário, tipo de registro).
-3. No máximo duas sugestões concretas de ajuste nos limites, cada uma com o efeito esperado nos acertos e o risco que traz (por exemplo, mais unidades de controle subindo de nível).
-Trate erro para baixo (prever menos risco do que houve) como mais grave que erro para cima.
-Seja honesto sobre o tamanho da amostra: é um dia e seis unidades. Você sugere; quem decide é a Secretaria."""
-
-
-def _eventos_proximos(dados: Dados, unidade_id: str, raio_m: float = 3000, horas: float = 12) -> list[dict[str, Any]]:
+def _eventos_proximos(u: Unidade, tiroteios: list[Tiroteio], ref: datetime,
+                      raio_m: float = 3000, horas: float = 12) -> list[dict[str, Any]]:
     """Os tiroteios mais próximos antes da hora de referência: o que permite achar a causa de um erro."""
-    u = next(x for x in dados.unidades if x.id == unidade_id)
     itens = []
-    for t in dados.tiroteios:
-        atras = (dados.hora_ref - t.quando).total_seconds() / 3600
+    for t in tiroteios:
+        atras = (ref - t.quando).total_seconds() / 3600
         d = guarda.distancia_m(u.lat, u.lon, t.lat, t.lon)
         if 0 <= atras <= horas and d <= raio_m:
             itens.append({"distancia_m": round(d), "hora": t.quando.astimezone(guarda.FUSO).strftime("%H:%M"),
@@ -191,35 +159,51 @@ def _eventos_proximos(dados: Dados, unidade_id: str, raio_m: float = 3000, horas
     return sorted(itens, key=lambda i: i["distancia_m"])[:6]
 
 
-def comentar_erros(placar: dict[str, Any], dados: Dados | None = None,
-                   chamar: Chamador | None = None) -> dict[str, Any]:
-    """O agente lê os erros do placar e sugere ajuste na regra. Não aplica nada.
+_PROMPT_COMENTARIO = """Você analisa o resultado de um backtest do copiloto do Programa Acesso. A regra-guarda é uma proposta do time, com limites fixos de distância e tempo, que a Secretaria Municipal de Saúde vai calibrar. Você recebe os limites atuais e o placar de um dia: o que a regra previu para cada unidade, o que a unidade fez de fato e os tiroteios mais próximos de cada uma.
 
-    Com `dados`, cada linha leva os tiroteios mais próximos (distância e hora), e a análise deixa de
-    ser palpite."""
-    erros = [dict(x) for x in placar["linhas"] if not x["acertou"]]
-    controles_proximos = []
-    if dados is not None:
-        for x in erros:
-            x["tiroteios_mais_proximos"] = _eventos_proximos(dados, x["unidade_id"])
-        for x in placar["linhas"]:
-            if x["grupo"] == "controle" and x["acertou"]:
-                perto = _eventos_proximos(dados, x["unidade_id"])
-                if perto:
-                    controles_proximos.append({"unidade": x["unidade"], "esperado": "baixo",
-                                               "tiroteio_mais_proximo": perto[0]})
+Escreva para quem mantém a regra, em português simples:
+1. Em duas ou três frases, o que o placar mostra.
+2. Para cada erro, a causa mais provável a partir dos dados (distância, horário, tipo de registro).
+3. No máximo duas sugestões concretas de ajuste nos limites, cada uma com o efeito esperado nos acertos e o risco que traz (por exemplo, unidades de controle subindo de nível).
+Trate erro para baixo (prever menos risco do que houve) como mais grave que erro para cima.
+Seja honesto sobre o tamanho da amostra: é um dia e seis unidades, e as unidades de controle são uma suposição (a imprensa pode só não tê-las citado). Você sugere; quem decide é a Secretaria."""
+
+
+def comentar_erros(regra: dict[str, Any] | None = None, chamar: Chamador | None = None,
+                   unidades: list[Unidade] | None = None,
+                   tiroteios: list[Tiroteio] | None = None) -> dict[str, Any]:
+    """O agente lê os erros do placar da regra e sugere ajuste nos limites. Não aplica nada."""
+    if regra is None:
+        regra = placar_regra.placar_do_dia()
+    if unidades is None:
+        unidades, _ = placar_regra.carregar_unidades()
+    if tiroteios is None:
+        tiroteios = placar_regra.carregar_tiroteios()
+    por_id = {u.id: u for u in unidades}
+    ref = hora_de_referencia()
+
+    def linha(x: dict[str, Any]) -> dict[str, Any]:
+        return {"unidade": x["nome"], "controle": x["controle"], "o_que_fez": x["acao_observada"],
+                "esperado": x["nivel_esperado"], "regra": x["nivel_regra"], "regra_id": x["regra_id"],
+                "tiroteios_mais_proximos": _eventos_proximos(por_id[x["unidade_id"]], tiroteios, ref)
+                if x["unidade_id"] in por_id else []}
+
+    erros = [linha(x) for x in regra["unidades"] if not x["acertou"]]
+    acertos_citadas = [linha(x) for x in regra["unidades"] if x["acertou"] and not x["controle"]]
+    controles_perto = sorted((linha(x) for x in regra["unidades"] if x["acertou"] and x["controle"]),
+                             key=lambda l: l["tiroteios_mais_proximos"][0]["distancia_m"]
+                             if l["tiroteios_mais_proximos"] else 1e9)[:6]
     conteudo = json.dumps({
-        "limites_atuais": {k: v for k, v in guarda.carregar_config().items()},
-        "placar": {k: placar[k] for k in ("quem", "hora_de_referencia", "leitura_do_horario", "gabarito_acertos",
-                                          "gabarito_total", "controle_acertos", "controle_total",
-                                          "erros_para_baixo")},
-        "erros": erros,
-        "controles_que_ficaram_em_baixo_com_tiroteio_a_ate_3km": controles_proximos,
-        "acertos": [{"unidade": x["unidade"], "esperado": x["esperado"], "detalhe": x["detalhe"]}
-                    for x in placar["linhas"] if x["acertou"] and x["grupo"] == "gabarito"],
+        "limites_atuais": guarda.carregar_config(),
+        "hora_de_referencia": ref.astimezone(guarda.FUSO).isoformat(timespec="minutes"),
+        "resumo": {k: regra[k] for k in ("citadas_acerto_exato", "citadas_ate_um_nivel", "citadas_total",
+                                         "controle_em_baixo", "controle_total")},
+        "erros": erros, "acertos_entre_as_citadas": acertos_citadas,
+        "controles_certos_com_tiroteio_mais_perto": controles_perto,
     }, ensure_ascii=False)
     resp = (chamar or modelo.chamador_padrao())(_PROMPT_COMENTARIO, [{"role": "user", "content": conteudo}], [])
     texto = "\n".join(b["text"] for b in resp.content if b.get("type") == "text").strip()
-    return {"comentario": texto, "sobre": placar["quem"], "erros_analisados": len(erros),
-            "modelo": resp.modelo or modelo.modelo_configurado(), "aplicado": False,
+    return {"comentario": texto, "sobre": "regra-guarda", "versao_regra": regra["versao_regra"],
+            "erros_analisados": len(erros), "origem": "historico", "aplicado": False,
+            "modelo": resp.modelo or modelo.modelo_configurado(),
             "gerado_em": datetime.now(timezone.utc).isoformat(timespec="seconds")}

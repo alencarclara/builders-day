@@ -20,6 +20,10 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 @asynccontextmanager
 async def ciclo_de_vida(_: FastAPI):
     servicos.plataforma()  # banco e dados de data/ prontos antes da primeira requisição
+    try:  # execuções que o reinício deixou 'rodando' vão para revisão manual
+        servicos.recuperar_execucoes_orfas()
+    except Exception:
+        logging.getLogger(__name__).exception("recuperação no boot falhou; o serviço sobe assim mesmo")
     parar = servicos.iniciar_agendador() if os.environ.get("AGENDADOR", "1") != "0" else None
     yield
     if parar:

@@ -321,6 +321,11 @@ class PlataformaSQLite:
                 (status, resumo, _dump(metricas) if metricas is not None else None, self._agora_iso(),
                  execucao_id))
 
+    def execucoes_rodando(self) -> list[dict[str, Any]]:
+        """Execuções com status 'rodando', da mais antiga para a mais nova (recuperação no boot)."""
+        ids = [r["id"] for r in self._q("SELECT id FROM execucoes WHERE status = 'rodando' ORDER BY criada_em, rowid")]
+        return [self.obter_execucao(i) for i in ids]
+
     def obter_execucao(self, execucao_id: str) -> dict[str, Any] | None:
         r = self._q("SELECT * FROM execucoes WHERE id = ?", (execucao_id,))
         if not r:

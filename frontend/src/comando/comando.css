@@ -650,3 +650,282 @@
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------- discovery */
+/* O mapa fica preso ao fundo; os passos rolam por cima e conduzem a câmera. */
+.dc {
+  --display: 'Inter Tight', sans-serif;
+  --serif: 'Instrument Serif', serif;
+  --mono: 'JetBrains Mono', monospace;
+  background: var(--mc-fundo);
+  color: var(--mc-tinta);
+  font-family: var(--display);
+}
+.dc button {
+  font: inherit;
+  cursor: pointer;
+}
+.dc-topo {
+  position: fixed;
+  inset: 0 0 auto 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 28px;
+  z-index: 5;
+  background: linear-gradient(to bottom, var(--mc-fundo), transparent);
+}
+.dc-topo nav {
+  display: flex;
+  gap: 10px;
+}
+.dc-topo nav button {
+  background: var(--mc-vidro);
+  border: 1px solid var(--mc-linha);
+  color: var(--mc-tinta-2);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 13px;
+}
+.dc-topo nav .mf-tema {
+  background: var(--mc-tinta);
+  color: var(--mc-fundo);
+}
+.dc .ponto {
+  background: var(--mc-acento);
+}
+.dc-palco {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+}
+.dc-palco .mc-mapa {
+  pointer-events: none; /* a rolagem é da página, não do mapa */
+}
+.dc-palco::after {
+  /* véu do lado do texto, para ler sobre o mapa */
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to right, var(--mc-fundo) 0%, transparent 46%);
+  opacity: 0.85;
+}
+.dc-hora {
+  position: absolute;
+  right: 28px;
+  bottom: 18px;
+  z-index: 2;
+  font-weight: 900;
+  font-size: clamp(56px, 9vw, 132px);
+  letter-spacing: -0.05em;
+  line-height: 0.8;
+  color: var(--mc-tinta);
+  opacity: 0.9;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 30px var(--mc-fundo);
+}
+.dc-progresso {
+  position: absolute;
+  right: 28px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.dc-progresso li {
+  width: 6px;
+  height: 22px;
+  border-radius: 3px;
+  background: var(--mc-linha);
+  transition: background 0.4s;
+}
+.dc-progresso li.on {
+  background: var(--mc-acento);
+}
+.dc-passos {
+  position: relative;
+  z-index: 3;
+  margin-top: -100vh;
+}
+.dc-passo {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  padding: 0 28px;
+  pointer-events: none;
+}
+.dc-passo.fim {
+  min-height: 90vh;
+}
+.dc-cartao {
+  pointer-events: auto;
+  width: min(440px, 100%);
+  display: grid;
+  gap: 14px;
+  opacity: 0.15;
+  transform: translateY(24px);
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.dc-passo.ativo .dc-cartao {
+  opacity: 1;
+  transform: none;
+}
+.dc-passo.capa .dc-cartao {
+  width: min(760px, 100%);
+}
+.dc-cartao h1 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(36px, 5vw, 72px);
+  line-height: 1.02;
+}
+.dc-cartao h1 em {
+  color: var(--mc-acento);
+}
+.dc-cartao h2 {
+  margin: 0;
+  font-weight: 800;
+  font-size: clamp(30px, 3.6vw, 50px);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  text-shadow: 0 2px 24px var(--mc-fundo);
+}
+.dc .mf-hora {
+  font-weight: 900;
+  font-size: clamp(110px, 20vw, 300px);
+  line-height: 0.8;
+  letter-spacing: -0.06em;
+  color: var(--mc-acento);
+}
+.dc-role {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--mc-mudo);
+}
+.dc-comp {
+  background: var(--mc-vidro);
+  border: 1px solid var(--mc-linha);
+  border-radius: 16px;
+  padding: 16px 18px;
+  display: grid;
+  gap: 8px;
+  backdrop-filter: blur(10px);
+}
+.dc-comp strong {
+  font-size: 18px;
+}
+.dc-kpi b {
+  font-weight: 900;
+  font-size: 72px;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+}
+.dc-kpi span,
+.dc-mini,
+.dc-tiros .fonte {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--mc-tinta-2);
+}
+.dc-tiros {
+  list-style: none;
+  margin: 0;
+}
+.dc-tiros li {
+  display: grid;
+  grid-template-columns: 54px 1fr auto;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.dc-tiros li b {
+  color: var(--mc-critico);
+}
+.dc-tiros .fonte {
+  display: block;
+  margin-top: 4px;
+}
+.dc-botoes {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.dc-botoes button {
+  border: 1px solid var(--mc-linha);
+  background: none;
+  color: var(--mc-tinta-2);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 13px;
+}
+.dc-botoes button.escolhido {
+  background: var(--mc-alto);
+  border-color: var(--mc-alto);
+  color: #111;
+  font-weight: 700;
+}
+.dc-decisao .dc-botoes button {
+  cursor: default;
+}
+.dc-sms p {
+  margin: 0;
+  font-size: 17px;
+}
+.dc-sms b {
+  color: var(--mc-amarelo);
+}
+.dc-foto {
+  margin: 0;
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background: var(--mc-linha);
+}
+.dc-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: grayscale(0.35) contrast(1.05);
+}
+.dc-foto figcaption {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  font-family: var(--mono);
+  font-size: 9px;
+  color: #fff;
+  text-shadow: 0 1px 4px #000;
+  opacity: 0.8;
+}
+@media (max-width: 720px) {
+  .dc-palco::after {
+    background: linear-gradient(to top, var(--mc-fundo) 0%, transparent 70%);
+  }
+  .dc-passo {
+    align-items: flex-end;
+    padding-bottom: 12vh;
+  }
+  .dc-hora {
+    top: 70px;
+    bottom: auto;
+    font-size: 48px;
+  }
+  .dc-progresso {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dc-cartao {
+    transition: none;
+    transform: none;
+  }
+}

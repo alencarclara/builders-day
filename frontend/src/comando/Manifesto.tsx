@@ -1,67 +1,135 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ir } from '../util'
 import { useTema } from './tema'
+import {
+  dados,
+  hhmm,
+  minutoRio,
+  minutos,
+  nomeCurto,
+  type Atendimento,
+  type RiscoUnidade,
+  type RotaMapa,
+  type TiroteioMapa,
+  type UnidadeMapa,
+} from './dados'
+import { EFEITO, FOCO, MapaComando, ORIGEM_ROTA, ROTULO, destinoMaisPerto, type Camera } from './Comando'
+import { FOTOS } from './fotos'
 
-/** Manifesto: texto puro, guiado pela rolagem. Cada palavra acende quando entra na tela. */
-const BLOCOS: { titulo: string; texto: string; grande?: boolean; nivel: 'baixo' | 'medio' | 'alto' | 'critico' }[] = [
+/** Discovery: a rolagem conduz o mapa e cada passo mostra o componente real do produto. */
+type Passo = { id: string; min: number; rotulo: string; frase: string; camera: Camera }
+
+const VISTA_RIO: Camera = { center: [-43.36, -22.9], zoom: 10.2 }
+const NA_UNIDADE: [number, number] = [-43.2885, -22.8445]
+const PASSOS: Passo[] = [
+  { id: 'capa', min: minutos('04:00'), rotulo: '24/01/2025 · zona norte do Rio', frase: '', camera: VISTA_RIO },
+  { id: 'rede', min: minutos('04:00'), rotulo: '01 · a rede', frase: 'Cada ponto é uma unidade de saúde.', camera: VISTA_RIO },
   {
-    titulo: 'o que é isto',
-    nivel: 'baixo',
-    texto: 'Linha de Evidências para Proteger Vidas. Um copiloto para a gerente da Clínica da Família. Ela decide. Ele investiga, propõe e cuida de quem ia ficar sem atendimento.',
-    grande: true,
+    id: 'sinal',
+    min: minutos('06:30'),
+    rotulo: '02 · o sinal',
+    frase: 'Começa a operação policial.',
+    camera: { center: FOCO, zoom: 13.2, pitch: 45, bearing: -12 },
   },
   {
-    titulo: 'o problema',
-    nivel: 'critico',
-    texto: 'De janeiro a outubro de 2025, unidades de saúde do Rio pararam 784 vezes por confronto armado. Cada vez, alguém decidiu sozinho, às seis da manhã, por telefone e WhatsApp.',
+    id: 'agente',
+    min: minutos('06:50'),
+    rotulo: '03 · o agente investiga',
+    frase: 'Junta os tiroteios e consulta a regra.',
+    camera: { center: NA_UNIDADE, zoom: 14.6, pitch: 60, bearing: -24 },
   },
   {
-    titulo: 'o que já existe',
-    nivel: 'medio',
-    texto: 'A Secretaria tem um protocolo, o Programa Acesso, com quatro níveis: baixo, médio, alto e crítico. Falta quem junte os sinais antes de a unidade abrir.',
+    id: 'gerente',
+    min: minutos('06:58'),
+    rotulo: '04 · a gerente decide',
+    frase: 'Alto e crítico só com aprovação humana.',
+    camera: { center: NA_UNIDADE, zoom: 15.2, pitch: 64, bearing: 18 },
   },
   {
-    titulo: 'o que o copiloto faz',
-    nivel: 'alto',
-    texto: 'Lê os tiroteios registrados e o relato da equipe. Consulta a regra. Forma uma opinião e explica cada passo. No médio, remarca as visitas sozinho. No alto e no crítico, espera a gerente.',
+    id: 'paciente',
+    min: minutos('07:20'),
+    rotulo: '05 · o paciente',
+    frase: 'Ninguém fica sem atendimento.',
+    camera: { center: [-43.293, -22.838], zoom: 13.9, pitch: 52, bearing: -8 },
   },
   {
-    titulo: 'quem não pode ficar para trás',
-    nivel: 'baixo',
-    texto: 'A gestante com pré-natal marcado recebe outra unidade aberta, a linha de ônibus e a hora em que ele passa. Fechar não pode significar perder o atendimento.',
-    grande: true,
-  },
-  {
-    titulo: 'o que ele nunca faz',
-    nivel: 'critico',
-    texto: 'Não fala de bairro perigoso. Não fecha uma unidade sem aprovação. Não esconde por que decidiu.',
+    id: 'fim',
+    min: minutos('07:20'),
+    rotulo: '06 · validação',
+    frase: 'Isso aconteceu. O replay prova.',
+    camera: { center: [-43.293, -22.838], zoom: 13.4, pitch: 40, bearing: 0 },
   },
 ]
 
 export function Manifesto() {
   const { tema, alternar } = useTema()
+  const [ativo, setAtivo] = useState(0)
+  const [unidades, setUnidades] = useState<UnidadeMapa[]>([])
+  const [tiros, setTiros] = useState<TiroteioMapa[]>([])
+  const [agenda, setAgenda] = useState<Atendimento[]>([])
+  const [riscoBase, setRiscoBase] = useState<Record<string, RiscoUnidade>>({})
+  const [rota, setRota] = useState<RotaMapa | null>(null)
   const raiz = useRef<HTMLDivElement>(null)
 
+  const passo = PASSOS[ativo]
+  const min = passo.min
+
   useEffect(() => {
-    const palavras = raiz.current?.querySelectorAll<HTMLElement>('.mf-p')
-    if (!palavras) return
-    if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      palavras.forEach((p) => p.classList.add('acesa'))
-      return
-    }
+    Promise.all([dados.unidades(), dados.tiroteios(), dados.agenda()])
+      .then(([u, t, a]) => {
+        setUnidades(u.unidades)
+        setTiros(t.tiroteios)
+        setAgenda(a.agenda)
+      })
+      .catch(() => {})
+  }, [])
+
+  // passo ativo: o que cruza o meio da tela
+  useEffect(() => {
+    const secoes = raiz.current?.querySelectorAll<HTMLElement>('[data-passo]')
+    if (!secoes) return
     const obs = new IntersectionObserver(
-      (entradas) => {
-        for (const e of entradas) if (e.isIntersecting) e.target.classList.add('acesa')
+      (es) => {
+        for (const e of es) if (e.isIntersecting) setAtivo(Number((e.target as HTMLElement).dataset.passo))
       },
-      { rootMargin: '0px 0px -35% 0px' },
+      { rootMargin: '-50% 0px -50% 0px' },
     )
-    palavras.forEach((p) => obs.observe(p))
+    secoes.forEach((s) => obs.observe(s))
     return () => obs.disconnect()
   }, [])
 
+  const hora10 = hhmm(Math.floor(min / 10) * 10)
+  useEffect(() => {
+    dados
+      .risco(hora10)
+      .then((r) => setRiscoBase(Object.fromEntries(r.unidades.map((x) => [x.unidade_id, x]))))
+      .catch(() => {})
+  }, [hora10])
+
+  // depois da decisão da gerente, a unidade de origem passa a alto
+  const decidido = ativo >= 4
+  const risco = useMemo(() => {
+    const base = riscoBase[ORIGEM_ROTA]
+    if (!decidido || !base) return riscoBase
+    return { ...riscoBase, [ORIGEM_ROTA]: { ...base, nivel: 'alto' as const } }
+  }, [riscoBase, decidido])
+
+  const destinoId = useMemo(() => destinoMaisPerto(unidades, riscoBase), [unidades, riscoBase])
+  useEffect(() => {
+    if (!destinoId) return
+    dados
+      .rota(ORIGEM_ROTA, destinoId, '07:00')
+      .then(setRota)
+      .catch(() => setRota(null))
+  }, [destinoId])
+
+  const visiveis = useMemo(() => tiros.filter((t) => minutoRio(t.quando) <= min), [tiros, min])
+  const origem = unidades.find((u) => u.id === ORIGEM_ROTA)
+  const rOrigem = riscoBase[ORIGEM_ROTA]
+
   return (
-    <div className="mf" data-tema={tema} ref={raiz}>
-      <header className="mf-topo">
+    <div className="dc" data-tema={tema} ref={raiz}>
+      <header className="dc-topo">
         <span className="mf-marca">
           LEPV <i>Rio</i>
           <b className="ponto" />
@@ -74,40 +142,135 @@ export function Manifesto() {
         </nav>
       </header>
 
-      <section className="mf-capa">
-        <span className="mf-hora">06:12</span>
-        <h1>
-          A gerente tem <em>48 minutos</em> para decidir se a clínica abre.
-        </h1>
-        <ul className="mf-mono">
-          <li>Penha, Rio de Janeiro. Um dia comum de operação.</li>
-          <li>Não é uma ferramenta de segurança pública.</li>
-          <li>É sobre manter a saúde funcionando quando o dia começa mal.</li>
-        </ul>
-        <span className="mf-rodape-capa">BUILDERS DAY RIO · 28 NOV 2026</span>
-      </section>
+      <div className="dc-palco">
+        <MapaComando
+          tema={tema}
+          unidades={unidades}
+          tiros={ativo >= 2 ? visiveis : []}
+          agenda={ativo >= 1 ? agenda : []}
+          risco={ativo >= 2 ? risco : {}}
+          min={min}
+          rota={ativo >= 5 ? rota : null}
+          tocando={false}
+          selecionado={ativo >= 3 && ativo <= 4 ? ORIGEM_ROTA : undefined}
+          onSelecionar={() => {}}
+          camera={passo.camera}
+        />
+        <div className="dc-hora" aria-hidden>
+          {ativo > 0 && hhmm(min)}
+        </div>
+        <ol className="dc-progresso" aria-hidden>
+          {PASSOS.slice(1).map((p, i) => (
+            <li key={p.id} className={i + 1 <= ativo ? 'on' : ''} />
+          ))}
+        </ol>
+      </div>
 
-      {BLOCOS.map((b, i) => (
-        <section key={b.titulo} className={`mf-bloco ${b.nivel}${b.grande ? ' grande' : ''}`}>
-          <h2>
-            <span className="mf-num">{String(i + 1).padStart(2, '0')}</span> {b.titulo}
-          </h2>
-          <p>
-            {b.texto.split(' ').map((w, i) => (
-              <span key={i} className="mf-p">
-                {w}{' '}
-              </span>
-            ))}
-          </p>
-        </section>
-      ))}
+      <div className="dc-passos">
+        {PASSOS.map((p, i) => {
+          const foto = FOTOS[p.id]
+          return (
+            <section key={p.id} data-passo={i} className={`dc-passo ${p.id}${ativo === i ? ' ativo' : ''}`}>
+              <div className="dc-cartao">
+                {foto && (
+                  <figure className="dc-foto">
+                    <img src={foto.src} alt={foto.alt} loading="lazy" />
+                    <figcaption>{foto.credito}</figcaption>
+                  </figure>
+                )}
+                <span className="mc-selo">{p.rotulo}</span>
+                {p.id === 'capa' ? (
+                  <>
+                    <span className="mf-hora">06:12</span>
+                    <h1>
+                      A gerente tem <em>48 minutos</em> para decidir se a clínica abre.
+                    </h1>
+                    <span className="dc-role">role ↓</span>
+                  </>
+                ) : (
+                  <h2>{p.frase}</h2>
+                )}
 
-      <section className="mf-fim">
-        <p className="mf-mono">Fontes: O Globo (interrupções de unidades da SMS, jan a 15/out/2025); SMS Rio, Programa Acesso.</p>
-        <button className="mf-cta" onClick={() => ir('comando')}>
-          ver a LEPV Rio em ação →
-        </button>
-      </section>
+                {p.id === 'rede' && (
+                  <div className="dc-comp dc-kpi">
+                    <b>{unidades.length || '…'}</b>
+                    <span>unidades · {agenda.length} atendimentos marcados</span>
+                  </div>
+                )}
+
+                {p.id === 'sinal' && (
+                  <ul className="dc-comp dc-tiros">
+                    {visiveis.slice(-4).map((t) => (
+                      <li key={t.id}>
+                        <b>{hhmm(minutoRio(t.quando))}</b>
+                        <span>{t.acao_policial ? 'ação policial' : 'disparos'}</span>
+                        <span>{t.vitimas ? `${t.vitimas} vítimas` : 'sem vítimas'}</span>
+                      </li>
+                    ))}
+                    <li className="fonte">
+                      Fogo Cruzado · {visiveis.length} registros até {hhmm(min)}
+                    </li>
+                  </ul>
+                )}
+
+                {p.id === 'agente' && origem && (
+                  <div className="dc-comp">
+                    <strong>{nomeCurto(origem.nome)}</strong>
+                    <div className={`mc-nivel ${rOrigem?.nivel ?? 'baixo'}`}>
+                      <b>{ROTULO[rOrigem?.nivel ?? 'baixo']}</b> regra {rOrigem?.regra_id ?? '—'}
+                    </div>
+                    <ul className="mc-evid">
+                      {rOrigem?.evidencias.slice(0, 4).map((e) => (
+                        <li key={e.id}>
+                          × {e.quando.slice(11, 16)} · {e.distancia_m} m
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {p.id === 'gerente' && (
+                  <div className="dc-comp dc-decisao">
+                    <span className="dc-mini">agente propõe</span>
+                    <div className="mc-nivel medio">
+                      <b>Médio</b> {EFEITO.medio}
+                    </div>
+                    <div className="dc-botoes">
+                      <button tabIndex={-1}>aprovar médio</button>
+                      <button tabIndex={-1} className="escolhido">
+                        subir para alto ✓
+                      </button>
+                    </div>
+                    <span className="dc-mini">a unidade adiou a abertura, como registrou a CNN</span>
+                  </div>
+                )}
+
+                {p.id === 'paciente' && rota && (
+                  <div className="dc-comp dc-sms">
+                    <span className="dc-mini">aviso ao paciente · fictício</span>
+                    <p>
+                      Seu pré-natal hoje pode ser na <b>{nomeCurto(rota.destino_unidade.nome)}</b>.
+                    </p>
+                    <p className="mc-linha">
+                      Linha {rota.linha ?? 'a pé'} · {Math.round(rota.duracao_min)} min
+                    </p>
+                  </div>
+                )}
+
+                {p.id === 'fim' && (
+                  <div className="dc-botoes grande">
+                    <button className="mf-cta" onClick={() => ir('comando')}>
+                      ver o replay →
+                    </button>
+                    <button onClick={() => ir('sala')}>sala da gerente</button>
+                    <button onClick={() => ir('validacao')}>validação</button>
+                  </div>
+                )}
+              </div>
+            </section>
+          )
+        })}
+      </div>
     </div>
   )
 }

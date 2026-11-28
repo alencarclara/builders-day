@@ -14,7 +14,8 @@ describe('util', () => {
   it('rotas por hash', () => {
     expect(lerRota('#/validacao')).toBe('validacao')
     expect(lerRota('#/sala')).toBe('sala')
-    expect(lerRota('')).toBe('comando')
+    expect(lerRota('')).toBe('manifesto')
+    expect(lerRota('#/comando')).toBe('comando')
     expect(lerRota('#/manifesto')).toBe('manifesto')
   })
 

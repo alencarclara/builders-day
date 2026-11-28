@@ -21,12 +21,12 @@ import { useTema } from './tema'
 const INICIO = 4 * 60 // 04:00 do Rio
 const FIM = 10 * 60 // 10:00
 const PASSO_MS = 110 // 1 minuto simulado
-const FOCO: [number, number] = [-43.2765, -22.8545] // Alemão e Penha
-const ORIGEM_ROTA = '6664075' // CF Felippe Cardoso: adiou a abertura em 24/01/2025
+export const FOCO: [number, number] = [-43.2765, -22.8545] // Alemão e Penha
+export const ORIGEM_ROTA = '6664075' // CF Felippe Cardoso: adiou a abertura em 24/01/2025
 
 const NIVEIS: Nivel[] = ['baixo', 'medio', 'alto', 'critico']
-const ROTULO: Record<Nivel, string> = { baixo: 'Baixo', medio: 'Médio', alto: 'Alto', critico: 'Crítico' }
-const EFEITO: Record<Nivel, string> = {
+export const ROTULO: Record<Nivel, string> = { baixo: 'Baixo', medio: 'Médio', alto: 'Alto', critico: 'Crítico' }
+export const EFEITO: Record<Nivel, string> = {
   baixo: 'funciona normal',
   medio: 'visitas suspensas',
   alto: 'abertura adiada',
@@ -157,7 +157,20 @@ function Numero({ valor, rotulo, destaque }: { valor: number; rotulo: string; de
   )
 }
 
-type Selecao = { tipo: 'unidade'; id: string } | { tipo: 'tiroteio'; id: string } | null
+export type Selecao = { tipo: 'unidade'; id: string } | { tipo: 'tiroteio'; id: string } | null
+
+/** A Clínica da Família mais perto da origem (até 4 km) que segue em nível baixo. */
+export function destinoMaisPerto(unidades: UnidadeMapa[], risco: Record<string, RiscoUnidade>): string | null {
+  const o = unidades.find((u) => u.id === ORIGEM_ROTA)
+  if (!o) return null
+  let melhor: { id: string; d: number } | null = null
+  for (const u of unidades) {
+    if (u.id === o.id || categoria(u.tipo) !== 'clinica' || (risco[u.id]?.nivel ?? 'baixo') !== 'baixo') continue
+    const d = distanciaM(o, u)
+    if (d < 4000 && (!melhor || d < melhor.d)) melhor = { id: u.id, d }
+  }
+  return melhor?.id ?? null
+}
 
 export function Comando() {
   const { tema, alternar } = useTema()
@@ -227,17 +240,7 @@ export function Comando() {
   )
   const origemGab = unidades.find((u) => u.id === ORIGEM_ROTA)?.gabarito ?? ''
   // Destino do paciente: a Clínica da Família mais perto que segue em nível baixo agora.
-  const destinoId = useMemo(() => {
-    const o = unidades.find((u) => u.id === ORIGEM_ROTA)
-    if (!o) return null
-    let melhor: { id: string; d: number } | null = null
-    for (const u of unidades) {
-      if (u.id === o.id || categoria(u.tipo) !== 'clinica' || (risco[u.id]?.nivel ?? 'baixo') !== 'baixo') continue
-      const d = distanciaM(o, u)
-      if (d < 4000 && (!melhor || d < melhor.d)) melhor = { id: u.id, d }
-    }
-    return melhor?.id ?? null
-  }, [unidades, risco])
+  const destinoId = useMemo(() => destinoMaisPerto(unidades, risco), [unidades, risco])
   useEffect(() => {
     if (!destinoId) return
     let vivo = true
@@ -288,7 +291,7 @@ export function Comando() {
           <button className="ativo">Comando</button>
           <button onClick={() => ir('sala')}>Sala do gerente</button>
           <button onClick={() => ir('validacao')}>Validação</button>
-          <button onClick={() => ir('manifesto')}>Manifesto</button>
+          <button onClick={() => ir('manifesto')}>Como funciona</button>
           <button className="tema" onClick={alternar} aria-label="Alternar tema">
             {tema === 'escuro' ? 'claro' : 'escuro'}
           </button>
@@ -487,7 +490,9 @@ const COR_NIVEL: Record<Nivel, string> = {
   critico: '#ff2d55',
 }
 
-function MapaComando(p: {
+export type Camera = { center: [number, number]; zoom: number; pitch?: number; bearing?: number }
+
+export function MapaComando(p: {
   tema: 'escuro' | 'claro'
   unidades: UnidadeMapa[]
   tiros: TiroteioMapa[]
@@ -498,6 +503,7 @@ function MapaComando(p: {
   tocando: boolean
   selecionado?: string
   onSelecionar: (s: Selecao) => void
+  camera?: Camera
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const mapa = useRef<maplibregl.Map | null>(null)
@@ -521,6 +527,50 @@ function MapaComando(p: {
     m.on('load', () => {
       const vazio = { type: 'FeatureCollection' as const, features: [] }
       for (const id of ['unidades', 'tiros', 'agenda', 'rota', 'veiculo']) m.addSource(id, { type: 'geojson', data: vazio })
+      // Calor da rede: onde a saúde pública está (421 unidades). Nunca calor de tiroteio por bairro.
+      m.addLayer({
+        id: 'rede-calor',
+        type: 'heatmap',
+        source: 'unidades',
+        paint: {
+          'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 9, 14, 12, 34, 15, 70],
+          'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 9, 0.6, 14, 1.4],
+          'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0.75, 15.5, 0.25],
+          'heatmap-color': [
+            'interpolate',
+            ['linear'],
+            ['heatmap-density'],
+            0, 'rgba(0,0,0,0)',
+            0.15, 'rgba(32,96,120,0.35)',
+            0.4, 'rgba(46,160,170,0.55)',
+            0.7, 'rgba(150,220,200,0.7)',
+            1, 'rgba(240,250,235,0.85)',
+          ],
+        },
+      })
+      // Calor de quem perde o atendimento: pacientes (fictícios) das unidades em médio, alto ou crítico.
+      m.addLayer({
+        id: 'afetados-calor',
+        type: 'heatmap',
+        source: 'agenda',
+        filter: ['==', ['get', 'afetado'], true],
+        paint: {
+          'heatmap-weight': 1,
+          'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 9, 18, 13, 40, 16, 80],
+          'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 9, 1.2, 15, 2.2],
+          'heatmap-opacity': 0.85,
+          'heatmap-color': [
+            'interpolate',
+            ['linear'],
+            ['heatmap-density'],
+            0, 'rgba(0,0,0,0)',
+            0.2, 'rgba(255,207,74,0.35)',
+            0.5, 'rgba(255,140,40,0.6)',
+            0.8, 'rgba(255,90,31,0.8)',
+            1, 'rgba(255,45,85,0.9)',
+          ],
+        },
+      })
       m.addLayer({
         id: 'risco-halo',
         type: 'circle',
@@ -563,7 +613,7 @@ function MapaComando(p: {
         type: 'circle',
         source: 'unidades',
         paint: {
-          'circle-radius': ['case', ['==', ['get', 'nivel'], 'baixo'], 3.2, 6],
+          'circle-radius': ['case', ['==', ['get', 'nivel'], 'baixo'], ['interpolate', ['linear'], ['zoom'], 10, 1.6, 14, 4], 6],
           'circle-color': ['case', ['==', ['get', 'nivel'], 'baixo'], ['get', 'corCategoria'], ['get', 'corNivel']],
           'circle-stroke-color': ['case', ['get', 'sel'], '#ffffff', 'rgba(0,0,0,0.6)'],
           'circle-stroke-width': ['case', ['get', 'sel'], 3, 1],
@@ -646,6 +696,18 @@ function MapaComando(p: {
     if (reduzMovimento()) m.jumpTo(alvo)
     else m.flyTo({ ...alvo, duration: 4200, essential: true })
   }, [p.tocando])
+
+  // câmera conduzida de fora (discovery)
+  const cam = p.camera ? JSON.stringify(p.camera) : ''
+  useEffect(() => {
+    const m = mapa.current
+    if (!m || !p.camera) return
+    const alvo = { pitch: 0, bearing: 0, ...p.camera }
+    const ir = () => (reduzMovimento() ? m.jumpTo(alvo) : m.flyTo({ ...alvo, duration: 2600, essential: true }))
+    if (m.loaded()) ir()
+    else m.once('load', ir)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cam])
 
   // foco no item clicado
   useEffect(() => {

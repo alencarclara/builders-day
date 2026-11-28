@@ -160,3 +160,13 @@ Os dois métodos de `PlataformaSQLite` devolvem `None` hoje. O agente funciona a
 - Referência de comportamento: `PlataformaMemoria` em `backend/tests/fakes.py`.
 - Teste com dado real: rota entre duas unidades de `data/unidades.csv` devolve linha e duração, ou `None` sem erro.
 - No ciclo: depois de aprovar um nível alto, o aviso ao paciente em `GET /avisos` cita a linha.
+
+## Envio de avisos e prazo de pendência: o que o agente espera (Milena, 14h00)
+
+Achados do portão com chamadas reais (`backend/tests/casos_reais.py`, caso `clinica_fecha_no_meio`):
+
+- **Só enviar avisos de execução `concluida`.** Durante a fase B o agente grava avisos na caixa de saída e ainda pode corrigi-los: no teste, a clínica de destino fechou depois de dois encaminhamentos, e o agente chegou a perguntar ao gerente se dava para "segurar o envio". A conferência (`conferir_resultado`) só passa com tudo certo, e a execução só fica `concluida` depois dela. Enviar antes disso manda paciente para unidade fechada.
+- **Por público e por atendimento, vale o aviso mais recente.** Para corrigir, o agente redige outro; o anterior fica no registro e não deve ser enviado.
+- **`GET /avisos` pode marcar isso:** um campo como `situacao` (`aguardando_conferencia`, `pronto`, `substituido`, `enviado`, `nao_enviado`) deixa a tela honesta sobre o que saiu de fato.
+- **Prazo da pendência:** `loop.expirar_pendencia(pendencia_id, plataforma)` encerra a espera e leva a execução para revisão manual; na fase A, a unidade fica com o nível da regra. A plataforma escolhe o prazo (sugestão: 15 minutos no ao vivo) e chama a função, por exemplo no mesmo laço que dispara as reavaliações. Depois dela, `retomar` com aquela pendência levanta `ValueError`.
+- **Revisão final da fase A:** antes de encerrar, o código confere se alguma unidade do escopo a até 1,5 km da unidade do gatilho tem sinal de risco pela regra e ficou sem decisão; se houver, devolve a lista ao agente uma vez. Para a plataforma não muda nada, mas a execução pode levar uma rodada a mais.

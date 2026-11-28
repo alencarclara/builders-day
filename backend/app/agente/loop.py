@@ -222,16 +222,22 @@ def _rodar(execucao_id: str, unidade_id: str, fase: Fase, mensagens: list[dict[s
     return execucao_id
 
 
-def executar(gatilho: Gatilho, plataforma: Plataforma, chamar: Chamador | None = None) -> str:
-    """Fase A: avalia um gatilho. Devolve o id da execução (concluída, pausada ou em revisão)."""
+def executar(gatilho: Gatilho, plataforma: Plataforma, chamar: Chamador | None = None,
+             execucao_id: str | None = None) -> str:
+    """Fase A: avalia um gatilho. Devolve o id da execução (concluída, pausada ou em revisão).
+
+    `execucao_id`: a rota pode criar a execução antes (plataforma.criar_execucao), devolver o id
+    ao front na hora e rodar esta função numa thread de fundo passando o mesmo id.
+    """
     p = _PlataformaCarimbada(plataforma, FASE_A)
-    execucao_id = p.criar_execucao(gatilho)
+    execucao_id = execucao_id or p.criar_execucao(gatilho)
     mensagens = [{"role": "user", "content": _mensagem_fase_a(gatilho, p)}]
     return _rodar(execucao_id, gatilho.unidade_id, FASE_A, mensagens, Ferramentas(p, execucao_id),
                   p, chamar or modelo.chamador_padrao(), ordem=0, cobrancas=0)
 
 
-def executar_fase_b(decisao_id: str, plataforma: Plataforma, chamar: Chamador | None = None) -> str:
+def executar_fase_b(decisao_id: str, plataforma: Plataforma, chamar: Chamador | None = None,
+                    execucao_id: str | None = None) -> str:
     """Fase B: a decisão passou a valer (médio na hora; alto ou crítico depois da aprovação)."""
     p = _PlataformaCarimbada(plataforma, FASE_B)
     decisao = p.obter_decisao(decisao_id)
@@ -240,7 +246,8 @@ def executar_fase_b(decisao_id: str, plataforma: Plataforma, chamar: Chamador | 
     if decisao.get("status") != "vigente":
         # Freio: nada acontece para equipe e pacientes antes de a decisão valer.
         raise ValueError(f"a decisão '{decisao_id}' está '{decisao.get('status')}', não vigente")
-    execucao_id = p.criar_execucao(Gatilho("fase_b", decisao["unidade_id"], decisao_id=decisao_id))
+    execucao_id = execucao_id or p.criar_execucao(
+        Gatilho("fase_b", decisao["unidade_id"], decisao_id=decisao_id))
     mensagens = [{"role": "user", "content": _mensagem_fase_b(decisao, p)}]
     return _rodar(execucao_id, decisao["unidade_id"], FASE_B, mensagens,
                   FerramentasB(p, execucao_id, decisao), p, chamar or modelo.chamador_padrao(),

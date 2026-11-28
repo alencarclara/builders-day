@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import unicodedata
 from datetime import timedelta
 from typing import Any
 
@@ -10,6 +11,14 @@ from app.regra import guarda
 
 NIVEIS = ["baixo", "medio", "alto", "critico"]
 MAX_UNIDADES_POR_EXECUCAO = 8
+
+
+def no_escopo(u: Unidade) -> bool:
+    """O Programa Acesso é da atenção primária: Clínica da Família (CF) e Centro Municipal de Saúde (CMS).
+    UPA, hospital e policlínica seguem protocolos próprios; o agente não decide o nível deles."""
+    nome = "".join(c for c in unicodedata.normalize("NFD", u.nome) if unicodedata.category(c) != "Mn")
+    nome = f" {nome.upper()} "
+    return any(m in nome for m in (" CF ", " CMS ", "CLINICA DA FAMILIA", "CENTRO MUNICIPAL DE SAUDE"))
 
 
 class ErroFerramenta(Exception):
@@ -45,7 +54,8 @@ DEFINICOES: list[dict[str, Any]] = [
     _ferramenta(
         "buscar_unidades",
         "Outras unidades de saúde perto de uma unidade, com distância e o nível vigente de cada uma. "
-        "Use para saber quem mais pode estar afetado.",
+        "Use para saber quem mais pode estar afetado. O campo no_escopo diz se a unidade é da atenção "
+        "primária (Clínica da Família ou Centro Municipal de Saúde); só essas recebem decisão.",
         {"unidade_id": _UNIDADE,
          "raio_m": {"type": "integer", "description": "raio em metros, de 100 a 5000"}},
     ),
@@ -201,7 +211,7 @@ class Ferramentas:
             vig = self.p.decisao_vigente(v.id)
             itens.append({"id": v.id, "nome": v.nome,
                           "distancia_m": round(guarda.distancia_m(u.lat, u.lon, v.lat, v.lon)),
-                          "servicos": v.servicos, "hora_abertura": v.hora_abertura,
+                          "servicos": v.servicos, "hora_abertura": v.hora_abertura, "no_escopo": no_escopo(v),
                           "nivel_vigente": vig.nivel if vig else "baixo",
                           "status": vig.status if vig else "sem decisão hoje"})
         itens.sort(key=lambda i: i["distancia_m"])
@@ -247,6 +257,10 @@ class Ferramentas:
         u = self._unidade(unidade_id)
         if nivel not in ORDEM_NIVEL:
             raise ErroFerramenta(f"nivel deve ser um de {NIVEIS}.")
+        if not no_escopo(u):
+            raise ErroFerramenta(
+                f"{u.nome} está fora do escopo: o Programa Acesso cobre Clínicas da Família e Centros "
+                "Municipais de Saúde. Cite essa unidade no resumo ao gerente, sem registrar decisão para ela.")
         if u.id not in self.regra_checada:
             raise ErroFerramenta(
                 f"Chame checar_regra para a unidade '{u.id}' antes de registrar a decisão dela.")

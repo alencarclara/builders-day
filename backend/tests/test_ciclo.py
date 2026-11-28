@@ -128,3 +128,35 @@ def test_a_rota_pode_criar_a_execucao_antes_e_passar_o_id():
     assert loop.executar(GATILHO, p, c, execucao_id=eid) == eid
     assert len(p.execucoes) == 1 and p.execucoes[eid]["status"] == "concluida"
     assert all(x["execucao_id"] == eid for x in p.passos) and p.decisoes[0]["execucao_id"] == eid
+
+
+def test_unidade_fora_do_escopo_nao_recebe_decisao():
+    from app.ferramentas import no_escopo
+    p = cenario()
+    p.unidades["upa"] = Unidade("upa", "SMS UPA 24H EXEMPLO AP 31", norte(-22.85, 200), -43.25, ["emergencia"])
+    assert not no_escopo(p.unidades["upa"]) and no_escopo(p.unidades["cf-a"])
+    assert no_escopo(Unidade("x", "SMS CMS JOAO CANDIDO AP 31", 0, 0)) and no_escopo(Unidade("y", "SMS CF ZILDA ARNS AP 31", 0, 0))
+    f = Ferramentas(p, "e")
+    vizinhas = {v["id"]: v["no_escopo"] for v in chamar(f, "buscar_unidades", unidade_id="cf-a", raio_m=2000)["unidades"]}
+    assert vizinhas == {"upa": False, "cf-b": True}
+    chamar(f, "checar_regra", unidade_id="upa", nivel_proposto="medio")
+    with pytest.raises(ErroFerramenta, match="fora do escopo"):
+        f.executar("registrar_decisao", dict(unidade_id="upa", nivel="medio", acoes=["x"], justificativa="j",
+                                             ids_tiroteios=["t1"], ids_relatos=[], divergencia_da_regra="",
+                                             reavaliar_em_min=60))
+
+
+def test_retomar_marca_a_execucao_como_rodando_antes_de_continuar():
+    p = cenario()
+    c = ClienteFalso([usa(LER, ("pedir_humano", dict(unidade_id="cf-a", motivo="m", pergunta="onde foi?")))])
+    eid = loop.executar(GATILHO, p, c)
+    assert p.execucoes[eid]["status"] == "aguardando_humano"
+    vistos = []
+
+    def espia(sistema, mensagens, definicoes):
+        vistos.append(p.execucoes[eid]["status"])
+        return ClienteFalso.__call__(c, sistema, mensagens, definicoes)
+
+    c.roteiro = [usa(CHECAR), usa(("registrar_decisao", DEC)), fim()]
+    loop.retomar("pend-1", "na rua de trás", p, espia)
+    assert vistos[0] == "rodando" and p.execucoes[eid]["status"] == "concluida"

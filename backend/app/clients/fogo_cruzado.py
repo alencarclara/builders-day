@@ -28,14 +28,16 @@ log = logging.getLogger(__name__)
 URL_BASE = "https://api-service.fogocruzado.org.br/api/v2"
 ESTADO = "Rio de Janeiro"
 FUSO_BRASILIA = timezone(timedelta(hours=-3))
-POR_PAGINA = 100
+POR_PAGINA = 200  # testado na API real em 28/11
 MAX_PAGINAS = 30
 TENTATIVAS = 3
 TEMPO_LIMITE_S = 10.0
 
-# A documentação diz que as datas vêm no horário de Brasília, mas o exemplo traz sufixo "Z".
-# Conferir na primeira chamada real: se "Z" na verdade for hora de Brasília, mudar para True.
-Z_E_HORA_DE_BRASILIA = False
+# As datas vêm com sufixo "Z", mas são horário de Brasília. A documentação diz: "Todas as datas e
+# horários retornados pela API estão agora no fuso horário de Brasília". Indício na chamada real
+# (28/11): as ações policiais de 24/01/2025 ficam entre 04:30 e 07:40 lidas assim, e entre 01:30 e
+# 04:40 se fossem UTC. Se um registro de horário conhecido mostrar o contrário, voltar para False.
+Z_E_HORA_DE_BRASILIA = True
 
 
 class ErroFogoCruzado(Exception):

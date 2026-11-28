@@ -1,0 +1,182 @@
+[
+ {
+  "id": "22e6a93b-dc2a-4be2-a575-32feb02d912c",
+  "quando": "2025-01-24T04:00:00+00:00",
+  "lat": -22.793957949662975,
+  "lon": -43.393441289663315,
+  "acao_policial": false,
+  "vitimas": 0,
+  "bairro": "Eden",
+  "origem": "historico"
+ },
+ {
+  "id": "6fd47dc4-c35e-4371-8464-f171e60245ca",
+  "quando": "2025-01-24T07:30:00+00:00",
+  "lat": -22.848632637937747,
+  "lon": -43.28276462401774,
+  "acao_policial": true,
+  "vitimas": 0,
+  "bairro": "Penha",
+  "origem": "historico"
+ },
+ {
+  "id": "71660be4-a7f0-4b26-b07c-2a77e4a40267",
+  "quando": "2025-01-24T07:39:00+00:00",
+  "lat": -22.85576903,
+  "lon": -43.27443849,
+  "acao_policial": true,
+  "vitimas": 0,
+  "bairro": "Complexo Do Alemao",
+  "origem": "historico"
+ },
+ {
+  "id": "52adaeb4-0770-4483-a704-be7719dbca6b",
+  "quando": "2025-01-24T08:00:00+00:00",
+  "lat": -22.866856090443562,
+  "lon": -43.27749844177246,
+  "acao_policial": true,
+  "vitimas": 0,
+  "bairro": "Complexo Do Alemao",
+  "origem": "historico"
+ },
+ {
+  "id": "67d60427-f649-484d-a33b-9bb68f9eab24",
+  "quando": "2025-01-24T08:24:00+00:00",
+  "lat": -22.848632637937747,
+  "lon": -43.28276462401774,
+  "acao_policial": true,
+  "vitimas": 0,
+  "bairro": "Penha",
+  "origem": "historico"
+ },
+ {
+  "id": "d0e27ca2-315a-4c24-ba3a-f4dacd50f93b",
+  "quando": "2025-01-24T08:25:00+00:00",
+  "lat": -22.865975361730047,
+  "lon": -43.2735250890255,
+  "acao_policial": true,
+  "vitimas": 0,
+  "bairro": "Complexo Do Alemao",
+  "origem": "historico"
+ },
+ {
+  "id": "337f0657-b17e-4af8-ab4d-6082b91ac575",
+  "quando": "2025-01-24T09:00:00+00:00",
+  "lat": -22.84802717557607,
+  "lon": -43.286139645473625,
+  "acao_policial": true,
+  "vitimas": 14,
+  "bairro": "Penha",
+  "origem": "historico"
+ },
+ {
+  "id": "566e8ab0-2c69-4164-93db-bcb0becd5b19",
+  "quando": "2025-01-24T09:26:00+00:00",
+  "lat": -22.848632637937747,
+  "lon": -43.28276462401774,
+  "acao_policial": true,
+  "vitimas": 0,
+  "bairro": "Penha",
+  "origem": "historico"
+ },
+ {
+  "id": "4855c39c-f83b-4c48-a838-b5b2f9d76cb3",
+  "quando": "2025-01-24T10:29:00+00:00",
+  "lat": -22.86396978,
+  "lon": -43.2730245,
+  "acao_policial": true,
+  "vitimas": 0,
+  "bairro": "Complexo Do Alemao",
+  "origem": "historico"
+ },
+ {
+  "id": "78f847b9-aec4-4c07-afcc-1e376e7743b4",
+  "quando": "2025-01-24T10:40:00+00:00",
+  "lat": -22.86058085,
+  "lon": -43.27385042,
+  "acao_policial": true,
+  "vitimas": 0,
+  "bairro": "Complexo Do Alemao",
+  "origem": "historico"
+ },
+ {
+  "id": "22ab894a-db36-4952-b0f0-13dadcaaa32b",
+  "quando": "2025-01-24T12:18:00+00:00",
+  "lat": -22.86396978,
+  "lon": -43.2730245,
+  "acao_policial": true,
+  "vitimas": 0,
+  "bairro": "Complexo Do Alemao",
+  "origem": "historico"
+ },
+ {
+  "id": "673f28b9-0a60-48ec-938d-05cf4116d1e5",
+  "quando": "2025-01-24T13:30:00+00:00",
+  "lat": -22.86027516,
+  "lon": -43.2743799,
+  "acao_policial": true,
+  "vitimas": 0,
+  "bairro": "Complexo Do Alemao",
+  "origem": "historico"
+ },
+ {
+  "id": "e43aa9cf-64f5-4461-99aa-1363bc2c00b2",
+  "quando": "2025-01-24T15:00:00+00:00",
+  "lat": -22.9358757,
+  "lon": -43.3388144,
+  "acao_policial": false,
+  "vitimas": 1,
+  "bairro": "Freguesia (Jacarepagua)",
+  "origem": "historico"
+ },
+ {
+  "id": "9bb93e49-ef56-438d-8271-2ab9549df534",
+  "quando": "2025-01-24T15:18:00+00:00",
+  "lat": -22.8613084,
+  "lon": -43.2721368,
+  "acao_policial": true,
+  "vitimas": 0,
+  "bairro": "Complexo Do Alemao",
+  "origem": "historico"
+ },
+ {
+  "id": "44450088-72fa-4439-84f6-02ed68dbcaf7",
+  "quando": "2025-01-24T18:00:00+00:00",
+  "lat": -22.83848012700377,
+  "lon": -43.28425916798402,
+  "acao_policial": true,
+  "vitimas": 1,
+  "bairro": "Penha Circular",
+  "origem": "historico"
+ },
+ {
+  "id": "d7917611-c0d5-4e1d-bc97-8149c87781f1",
+  "quando": "2025-01-24T18:00:00+00:00",
+  "lat": -22.86430589918394,
+  "lon": -43.27270263491822,
+  "acao_policial": true,
+  "vitimas": 0,
+  "bairro": "Complexo Do Alemao",
+  "origem": "historico"
+ },
+ {
+  "id": "d32ddb99-3a95-4169-91e2-4c4a926046ef",
+  "quando": "2025-01-24T21:36:00+00:00",
+  "lat": -22.86325799545408,
+  "lon": -43.27298158465577,
+  "acao_policial": true,
+  "vitimas": 0,
+  "bairro": "Complexo Do Alemao",
+  "origem": "historico"
+ },
+ {
+  "id": "4817cbdd-7f16-421b-99ae-fc7ed7b40de2",
+  "quando": "2025-01-24T23:00:00+00:00",
+  "lat": -22.9204249,
+  "lon": -43.1744643,
+  "acao_policial": true,
+  "vitimas": 2,
+  "bairro": "Gloria",
+  "origem": "historico"
+ }
+]

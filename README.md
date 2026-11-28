@@ -3,6 +3,8 @@
 
 Bibliotecas e serviços de terceiros usados (o restante do código foi escrito no evento):
 
+- [Matéria da CNN Brasil de 24/01/2025](https://www.cnnbrasil.com.br/nacional/sudeste/rj/megaoperacao-combate-o-crime-organizado-no-complexo-do-alemao/): fonte do gabarito da Validação (`data/gabarito.csv`), digitado à mão pelo time. As 4 unidades de controle são suposição do time (não citadas na matéria).
+
 - [OpenRouter](https://openrouter.ai): serviço por onde passam as chamadas de modelo dos agentes (Claude Opus 5.5).
 - [FastAPI](https://pypi.org/project/fastapi/): framework das rotas da API.
 - [Uvicorn](https://pypi.org/project/uvicorn/): servidor que roda a aplicação.
@@ -12,6 +14,7 @@ Bibliotecas e serviços de terceiros usados (o restante do código foi escrito n
 - [PyYAML](https://pypi.org/project/PyYAML/): leitura dos limites da regra-guarda (`regra.yaml`).
 - [tzdata](https://pypi.org/project/tzdata/): fuso horário de Brasília.
 - [pytest](https://pypi.org/project/pytest/): testes.
-- [Fogo Cruzado, API v2](https://api.fogocruzado.org.br/docs): registros de tiroteios, consultados com a conta do time. Os de 23 a 25/01/2025 estão em `data/validacao/`, baixados por `scripts/preparar_validacao.py`.
-- [OpenStreetMap / Nominatim](https://nominatim.openstreetmap.org): coordenadas das Clínicas da Família usadas na Validação (dados © colaboradores do OpenStreetMap, licença ODbL).
-- Gabarito da Validação: o que seis unidades fizeram em 24/01/2025, digitado à mão a partir de reportagem da CNN Brasil.
+- [CNES, dados abertos do Ministério da Saúde](https://apidadosabertos.saude.gov.br/cnes/estabelecimentos): unidades públicas de saúde do Rio em `data/unidades.csv` (cópia em `data/fontes/`, gerada por `scripts/preparar_dados.py`). Horário de abertura e serviços por tipo são suposições do time.
+- [Fogo Cruzado, API v2](https://api.fogocruzado.org.br/docs): os 18 tiroteios de 24/01/2025 em `data/tiroteios_2025-01-24.json`, convertidos para UTC.
+- Gabarito de 24/01/2025 em `data/gabarito_2025-01-24.csv`: digitado à mão da matéria da CNN Brasil do dia; a equivalência com os níveis é inferência do time.
+- [GTFS planejado da SMTR](https://github.com/jucmaluco/builders-day-rio): `data/gtfs_schedule.zip`, do repositório do evento. Base de `app/clients/transito.py`, a rota de ônibus sem chave (linha direta, horário programado, `origem: historico`).

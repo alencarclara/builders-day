@@ -121,9 +121,12 @@
   align-items: center;
   gap: 8px;
   color: var(--mc-tinta-2);
+  white-space: nowrap;
 }
-.sl-gerente input {
-  width: 180px;
+.sl-gerente select {
+  width: 240px;
+  max-width: 34vw;
+  text-overflow: ellipsis;
   height: 36px;
   padding: 0 12px;
   border: 1px solid var(--mc-linha);

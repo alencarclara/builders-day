@@ -37,20 +37,23 @@ jobs:
   frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    if: hashFiles('frontend/package.json') != ''
-    defaults:
-      run:
-        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # hashFiles não vale na condição do job: a checagem fica num passo.
+      - id: tem
+        run: test -f frontend/package.json && echo "front=sim" >> "$GITHUB_OUTPUT" || echo "front=nao" >> "$GITHUB_OUTPUT"
+      - if: steps.tem.outputs.front == 'sim'
+        uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
+      - if: steps.tem.outputs.front == 'sim'
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run build
 
   imagem:
     runs-on: ubuntu-latest

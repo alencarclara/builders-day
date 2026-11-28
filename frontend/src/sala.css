@@ -1455,3 +1455,16 @@ body:has(.sl) {
     padding: 24px 16px 64px;
   }
 }
+
+/* a trilha do agente dentro da aba, como uma conversa, em vez de flutuar sobre o mapa */
+.sl-lista .sl-trilha {
+  position: static;
+  width: auto;
+  max-height: none;
+  overflow: visible;
+  backdrop-filter: none;
+  margin-bottom: 12px;
+}
+.sl-lista .sl-trilha + .sl-cartao {
+  border-left: 3px solid var(--mc-acento);
+}

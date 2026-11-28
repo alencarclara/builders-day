@@ -209,7 +209,7 @@ export function Manifesto() {
           <b className="ponto" />
         </span>
         <nav>
-          <button onClick={() => ir('sala')}>Sala do gerente</button>
+          <button onClick={() => ir('sala')}>Sala da gerente</button>
           <button onClick={() => ir('validacao')}>Validação</button>
           <button className="ativo" aria-current="page">
             Como funciona
@@ -328,7 +328,7 @@ export function Manifesto() {
                       </li>
                     ))}
                     <li className="fonte">
-                      Fogo Cruzado · {visiveis.length} registros até {hhmm(min)}
+                      Fogo Cruzado · {visiveis.length} {visiveis.length === 1 ? 'registro' : 'registros'} até {hhmm(min)}
                     </li>
                   </ul>
                 )}
@@ -387,7 +387,7 @@ export function Manifesto() {
                       </div>
                       <div className={visiveis.length ? 'destaque' : ''}>
                         <b>{visiveis.length}</b>
-                        <span>tiroteios até {hhmm(min)}</span>
+                        <span>{visiveis.length === 1 ? 'tiroteio' : 'tiroteios'} até {hhmm(min)}</span>
                       </div>
                       <div className={afetados ? 'destaque' : ''}>
                         <b>{afetados}</b>

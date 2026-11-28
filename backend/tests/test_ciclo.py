@@ -119,3 +119,12 @@ def test_metricas_somam_chamadas_e_tokens_e_atravessam_a_pausa():
     m = p.execucoes[eid]["metricas"]
     assert (m["chamadas_modelo"], m["tokens_entrada"], m["tokens_saida"]) == (4, 1000, 140)
     assert m["custo_usd"] == pytest.approx(0.04) and m["duracao_s"] >= 0
+
+
+def test_a_rota_pode_criar_a_execucao_antes_e_passar_o_id():
+    p = cenario()
+    eid = p.criar_execucao(GATILHO)  # o que a rota faz antes de responder ao front
+    c = ClienteFalso([usa(LER, CHECAR), usa(("registrar_decisao", DEC)), fim()])
+    assert loop.executar(GATILHO, p, c, execucao_id=eid) == eid
+    assert len(p.execucoes) == 1 and p.execucoes[eid]["status"] == "concluida"
+    assert all(x["execucao_id"] == eid for x in p.passos) and p.decisoes[0]["execucao_id"] == eid

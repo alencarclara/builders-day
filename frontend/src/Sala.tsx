@@ -64,7 +64,14 @@ function atencaoPrimaria(nome: string): boolean {
   return [' CF ', ' CMS ', 'CLINICA DA FAMILIA', 'CENTRO MUNICIPAL DE SAUDE'].some((m) => n.includes(m))
 }
 
-export function Sala() {
+/** A Sala em modo simulação (aba Validação): mesma tela, sobre o banco e o relógio de uma simulação de 24/01/2025. */
+export interface SimulacaoNaSala {
+  unidadeId: string
+  execucaoId?: string
+  aoSair: () => void
+}
+
+export function Sala({ simulacao }: { simulacao?: SimulacaoNaSala } = {}) {
   const [largura, setLargura] = useState(lerLargura)
   const [arrastando, setArrastando] = useState(false)
   // o mapa encolhe para um quadrado no canto superior esquerdo e o painel ocupa o resto
@@ -108,9 +115,9 @@ export function Sala() {
   const [avisos, setAvisos] = useState<Aviso[]>([])
   const [erro, setErro] = useState<string | null>(null)
   // a gerente se identifica pela clínica; o que fica guardado no navegador é o id da unidade
-  const [clinica, setClinica] = useState(lerGerente)
+  const [clinica, setClinica] = useState(() => simulacao?.unidadeId ?? lerGerente())
   const [aba, setAba] = useState<Aba>('decisoes')
-  const [selecionada, setSelecionada] = useState<string | undefined>()
+  const [selecionada, setSelecionada] = useState<string | undefined>(simulacao?.unidadeId)
   const [exec, setExec] = useState<ExecucaoAoVivo | null>(null)
   const [celular, setCelular] = useState<Aviso | null>(null)
   const [relogio, setRelogio] = useState<string>(() => new Date().toISOString())
@@ -173,6 +180,11 @@ export function Sala() {
     [recarregar],
   )
   useEffect(() => () => fechar.current(), [])
+  // na simulação, a investigação já começou quando a sala abre: a trilha acompanha desde o primeiro passo
+  const execInicial = simulacao?.execucaoId
+  useEffect(() => {
+    if (execInicial) seguir(execInicial)
+  }, [execInicial, seguir])
 
   const [base, setBase] = useState<UnidadeMapa[]>([])
   useEffect(() => {
@@ -295,20 +307,29 @@ export function Sala() {
   }, [selecionada, porId, centro, unidades, mapaAssentado])
 
   return (
-    <div className={`sl${arrastando ? ' arrastando' : ''}${mapaPequeno ? ' mapa-pequeno' : ''}`} data-tema={tema} style={{ ['--sl-painel' as string]: `${largura}px` }}>
+    <div className={`sl${arrastando ? ' arrastando' : ''}${mapaPequeno ? ' mapa-pequeno' : ''}${simulacao ? ' simulando' : ''}`} data-tema={tema} style={{ ['--sl-painel' as string]: `${largura}px` }}>
       <header className="sl-topo">
         <button className="sl-marca" onClick={() => ir('manifesto')}>
           LEPV Rio
           <b className="ponto" />
         </button>
         <nav className="sl-nav">
-          <button className="ativo">Sala da gerente</button>
-          <button onClick={() => ir('validacao')}>Validação</button>
+          <button
+            className={simulacao ? '' : 'ativo'}
+            onClick={() => {
+              if (simulacao) ir('sala')
+            }}
+          >
+            Sala da gerente
+          </button>
+          <button className={simulacao ? 'ativo' : ''} onClick={() => ir('validacao')}>
+            Validação
+          </button>
         </nav>
         <div className="sl-relogio" title="Relógio do backend">
           <i className="vivo" />
           <span>{hora(relogio)}</span>
-          <small>ao vivo</small>
+          <small>{simulacao ? 'simulado' : 'ao vivo'}</small>
         </div>
         <span className="sl-espaco" />
         <label className="sl-gerente">
@@ -319,7 +340,7 @@ export function Sala() {
             title="A clínica escolhida vai para o registro de cada decisão"
             onChange={(e) => {
               setClinica(e.target.value)
-              gravarGerente(e.target.value)
+              if (!simulacao) gravarGerente(e.target.value)
               if (e.target.value) setSelecionada(e.target.value)
             }}
           >
@@ -345,6 +366,13 @@ export function Sala() {
           {tema === 'escuro' ? 'claro' : 'escuro'}
         </button>
       </header>
+      {simulacao && (
+        <div className="sl-faixa-sim" role="status">
+          <b>SIMULAÇÃO</b> · sexta, 24/01/2025 · {hora(relogio)} · relógio simulado e parado · tiroteios: dado histórico do Fogo Cruzado ·
+          pacientes fictícios · o agente roda agora, sem saber o que aconteceu depois
+          <button onClick={simulacao.aoSair}>sair da simulação</button>
+        </div>
+      )}
 
       <section className="sl-palco">
         <button
@@ -372,7 +400,7 @@ export function Sala() {
               // clicar numa clínica do mapa também troca o filtro "Gerente de"
               if (clinicas.some((c) => c.id === s.id)) {
                 setClinica(s.id)
-                gravarGerente(s.id)
+                if (!simulacao) gravarGerente(s.id)
               }
             }
           }}

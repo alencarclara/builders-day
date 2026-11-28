@@ -108,3 +108,35 @@ def test_simulacao_expira_e_tem_teto(mundo, monkeypatch):
     simulacoes.obter(primeira).criada -= simulacoes.VIDA_S + 1
     assert cliente.post("/simulacoes", json={}).status_code == 201
     assert simulacoes.obter(primeira) is None
+
+
+def test_rotas_reais_atendem_a_simulacao_com_sim_na_url(mundo):
+    """A Sala do gerente usa as rotas de sempre com ?sim=<id>: banco e relógio são os da simulação."""
+    mundo.roteiro = roteiro_fase_a(nivel_da_regra())
+    e = cliente.post("/simulacoes", json={}).json()
+    sid, d = e["id"], e["decisoes"][0]
+    q = f"?sim={sid}"
+
+    painel = cliente.get("/painel" + q).json()
+    assert painel["relogio"] == "simulado" and painel["agora"].startswith("2025-01-24T06:40")
+    da_clinica = next(u for u in painel["unidades"] if u["unidade_id"] == UID)
+    assert da_clinica["aguardando_gerente"]
+    saude = cliente.get("/saude" + q).json()["relogio"]
+    assert saude["modo"] == "simulado" and saude["agora_local"].startswith("2025-01-24T06:40")
+    assert cliente.get(f"/decisoes/{d['id']}" + q).json()["status"] == "pendente_aprovacao"
+    assert cliente.get(f"/execucoes/{e['execucoes'][0]['id']}" + q).json()["passos"]
+
+    # sem ?sim= é o ao vivo: outra hora, e a decisão da simulação não existe lá
+    vivo = cliente.get("/painel").json()
+    assert vivo["relogio"] == "ao_vivo" and not vivo["agora"].startswith("2025-01-24")
+    assert cliente.get(f"/decisoes/{d['id']}").status_code == 404
+    assert cliente.get("/painel?sim=nao-existe").status_code == 410
+
+    r = cliente.post(f"/decisoes/{d['id']}/aprovar" + q, json={"gerente": "Jurada"})
+    assert r.status_code == 200 and r.json()["status"] == "vigente"
+    s = simulacoes.obter(sid)
+    assert s.p.obter_decisao(d["id"])["status"] == "vigente"
+    fase_b = s.p.obter_execucao(r.json()["execucao_fase_b"])  # a fase B rodou no banco da simulação
+    assert fase_b and fase_b["gatilho"]["tipo"] == "fase_b"
+    assert servicos.plataforma().obter_execucao(r.json()["execucao_fase_b"]) is None
+    assert cliente.get("/saude").json()["relogio"]["modo"] == "ao_vivo"  # o contexto não vazou

@@ -1476,3 +1476,28 @@ body:has(.sl) {
     right: 12px;
   }
 }
+
+/* sala em modo simulação (aba Validação): uma faixa fixa diz que o relógio é simulado */
+.sl.simulando {
+  grid-template-rows: 64px auto 1fr;
+}
+.sl-faixa-sim {
+  grid-column: 1 / -1;
+  padding: 8px 24px;
+  background: var(--mc-tinta);
+  color: var(--mc-fundo);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  z-index: 3;
+}
+.sl-faixa-sim button {
+  margin-left: 12px;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

@@ -61,11 +61,28 @@ class Relato:
 
 
 @dataclass
+class Atendimento:
+    """Item da agenda do dia. Dados FICTÍCIOS: o paciente é só um rótulo ("Paciente 12")."""
+    id: str
+    unidade_id: str
+    paciente: str
+    tipo: Literal["visita", "consulta"]  # visita domiciliar ou atendimento na unidade
+    servico: str                         # pre-natal, vacina, curativo...
+    hora: str                            # horário local, "08:30"
+    prioridade: Literal["alta", "normal"] = "normal"
+    microarea: str = ""
+    lat: float | None = None             # de onde o paciente sai; sem isso, usa a unidade
+    lon: float | None = None
+    status: Literal["agendado", "remarcado", "encaminhado"] = "agendado"
+
+
+@dataclass
 class Gatilho:
-    tipo: Literal["relato", "tiroteio", "reavaliacao", "manual"]
+    tipo: Literal["relato", "tiroteio", "reavaliacao", "manual", "fase_b"]
     unidade_id: str
     relato_id: str | None = None
     tiroteio_id: str | None = None
+    decisao_id: str | None = None  # fase B: a decisão que passou a valer
     observacao: str = ""
 
 
@@ -100,6 +117,22 @@ class Plataforma(Protocol):
     ) -> None: ...
     def salvar_decisao(self, decisao: dict[str, Any]) -> str: ...
     def finalizar_execucao(self, execucao_id: str, status: StatusExecucao, resumo: str) -> None: ...
+
+    # ---- fase B: cuidar de quem dependia da unidade ----
+    # obter_decisao devolve ao menos: id, unidade_id, status, nivel (o que está valendo: o do
+    # gerente, se ele mudou), acoes, justificativa, reavaliar_em.
+    def obter_decisao(self, decisao_id: str) -> dict[str, Any] | None: ...
+    def tem_pendencia_grave(self, unidade_id: str) -> bool: ...  # alto/crítico esperando aprovação
+    def ler_agenda(self, unidade_id: str) -> list[Atendimento]: ...
+    def remarcar(self, atendimento_id: str, execucao_id: str, motivo: str) -> None: ...
+    # rota de transporte público (Google Maps). None = sem chave ou erro; o agente usa linha reta.
+    # Devolve ao menos: duracao_min, resumo (texto curto com linha e ponto), origem.
+    def rota(self, origem: tuple[float, float], destino: tuple[float, float]) -> dict[str, Any] | None: ...
+    # aviso: execucao_id, decisao_id, unidade_id, publico, atendimento_id, unidade_destino_id, texto.
+    # O envio real (e-mail, SMS) é da plataforma, com as travas de custo e destinatário.
+    def salvar_aviso(self, aviso: dict[str, Any]) -> str: ...
+    def listar_avisos(self, execucao_id: str) -> list[dict[str, Any]]: ...
+    def agendar_reavaliacao(self, unidade_id: str, quando: datetime, execucao_id: str) -> None: ...
 
     # pausa e retomada (pedir_humano)
     def criar_pendencia(

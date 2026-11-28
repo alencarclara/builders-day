@@ -115,14 +115,15 @@ class Plataforma(Protocol):
     """O que a plataforma oferece ao agente.
 
     Quando chamar o agente:
-      - relato novo ou tiroteio novo perto de uma unidade -> loop.executar(Gatilho(...))
+      - relato novo, pedido do gerente ou tiroteio novo perto de uma unidade (servicos.rodar_tiroteios_novos)
+        -> loop.executar(Gatilho(...))
       - chegou a hora marcada por uma decisão (reavaliar_em) ou por agendar_reavaliacao
         -> loop.executar(Gatilho("reavaliacao", unidade_id))
       - uma decisão passou a valer (médio na hora; alto, crítico, reabertura ou nível abaixo da
         regra depois de o gerente aprovar ou mudar) -> loop.executar_fase_b(decisao_id)
       - o paciente respondeu a uma oferta de remarcação pelo link -> loop.executar_resposta(oferta_id)
       - o gerente respondeu a uma pendência -> loop.retomar(pendencia_id, resposta)
-      - a pendência passou do prazo sem resposta (a plataforma escolhe o prazo)
+      - a pendência passou do prazo sem resposta (servicos.expirar_pendencias_vencidas, PRAZO_PENDENCIA_MIN)
         -> loop.expirar_pendencia(pendencia_id): revisão manual com o nível da regra
     """
 

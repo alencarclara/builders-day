@@ -171,11 +171,11 @@ h1{font-size:20px;margin:8px 0 4px}.sub{color:#56635b;margin:0 0 16px;font-size:
 .nota{font-size:14px;color:#56635b;line-height:1.45}
 #chamando{position:fixed;inset:0;top:0;z-index:4;background:#0f1f19;color:#fff;display:flex;flex-direction:column;
   align-items:center;justify-content:space-between;padding:72px 24px 48px;text-align:center}
-#chamando .quem{font-size:26px;font-weight:600;margin-top:24px}#chamando .tipo{opacity:.75;margin-top:8px}
+#chamando .quem{font-size:26px;font-weight:600;margin-top:24px;overflow-wrap:anywhere}#chamando .tipo{opacity:.75;margin-top:8px}
 .pulso{width:96px;height:96px;border-radius:50%;background:#1f7a5c;margin:32px auto 0;animation:p 1.2s ease-out infinite}
 @keyframes p{0%{box-shadow:0 0 0 0 rgba(31,122,92,.7)}100%{box-shadow:0 0 0 36px rgba(31,122,92,0)}}
 .botoes{display:flex;gap:48px;justify-content:center;width:100%}
-.redondo{width:76px;height:76px;border-radius:50%;border:0;font-size:14px;font-weight:600;padding:0}
+.redondo{width:76px;height:76px;border-radius:50%;border:0;padding:0;display:flex;align-items:center;justify-content:center}
 .atender{background:#1f9d55;border-color:#1f9d55}.recusar{background:#d64545;border-color:#d64545}
 .rotulo{display:block;margin-top:8px;font-size:14px}
 #final h1{margin-top:32px}
@@ -208,8 +208,8 @@ _HTML = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
   <div class="tipo">chamando…</div><div class="pulso"></div>
   <p class="tipo" id="dica" hidden>Toque em Atender para ouvir.</p></div>
   <div class="botoes">
-    <div><button class="redondo recusar" id="recusar">✕</button><span class="rotulo">Recusar</span></div>
-    <div><button class="redondo atender" id="atender">✆</button><span class="rotulo">Atender</span></div>
+    <div><button class="redondo recusar" id="recusar" aria-label="Recusar"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(135deg)"><path fill="#fff" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></button><span class="rotulo">Recusar</span></div>
+    <div><button class="redondo atender" id="atender" aria-label="Atender"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></button><span class="rotulo">Atender</span></div>
   </div>
 </section>
 <script>

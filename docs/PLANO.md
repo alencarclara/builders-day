@@ -17,7 +17,7 @@ Atualizado às 11h de 28/11.
 | Repositório | https://github.com/alencarclara/builders-day, branch `main`. Primeiro commit às 10h46 de hoje (regra das 10h cumprida). **Ainda privado: tornar público antes das 17h30** |
 | Deploy | **Railway** |
 | Desenvolvimento | **Em Docker.** Um `Dockerfile` único serve para desenvolver e para o Railway, que constrói a mesma imagem (seção 2.1) |
-| Avisos | **Envio real por e-mail e SMS**, além da caixa de saída na tela. E-mail pelo Resend com o domínio **lepv.org**; SMS pelo Twilio (seção 2.7) |
+| Avisos | **Envio real por e-mail e SMS**, além da caixa de saída na tela. E-mail pelo Resend com o domínio **lepv.rio**; SMS pelo Twilio (seção 2.7) |
 | Divisão | Plataforma (backend): **Clara**. Agente: **Milena**. Front e Railway: **Marcell** (seção 3) |
 
 Consequências da Trilha Aberta (seção 1.2): precisamos de **um usuário com nome**, de como ele resolve hoje e de quanto isso custa. Na demo, **um jurado assume o papel do gerente e dá uma tarefa ao agente**.
@@ -59,7 +59,7 @@ Onde não houve resposta explícita na entrevista, vale a recomendação. Quem d
 - [ ] **Quem faz os dados** (CNES, gabarito, pacientes fictícios)
 - [ ] **Railway (Marcell):** projeto criado, ligado ao repo, com as variáveis e o volume
 - [x] **Permissão de escrita** no repo para quem faz o backend (push funcionou às 11h55)
-- [ ] Contas e chaves: **Google Cloud** (rotas), **Resend** (DNS do lepv.org), **Twilio** (com ou sem crédito)
+- [ ] Contas e chaves: **Google Cloud** (rotas), **Resend** (DNS do lepv.rio), **Twilio** (com ou sem crédito)
 - [ ] **Repo público** antes das 17h30
 - [x] Conferir se "adiou a abertura = alto" e "suspendeu visitas = médio" batem com o uso da SMS: batem. A matéria da CNN usa as palavras das definições de alto e médio do protocolo (PDF, p. 2); ver `data/gabarito_2025-01-24.csv`
 
@@ -298,7 +298,7 @@ Para começar, combinar com o front um **mock JSON** com exatamente esses format
 ### 2.7 Avisos por e-mail e SMS
 
 - O agente grava cada aviso com `redigir_aviso`, e ele entra na **caixa de saída**. O envio real por e-mail ou SMS é da plataforma, que confere se a decisão está valendo antes de mandar e registra o status de entrega.
-- **E-mail: Resend**, remetente em `@lepv.org` (por exemplo `avisos@lepv.org`). Exige adicionar o domínio no Resend e criar os registros de DNS que ele indicar; quem tem acesso ao DNS do lepv.org faz isso.
+- **E-mail: Resend**, remetente em `@lepv.rio` (por exemplo `avisos@lepv.rio`). Exige adicionar o domínio no Resend e criar os registros de DNS que ele indicar; quem tem acesso ao DNS do lepv.rio faz isso.
 - **SMS: Twilio.** Sem crédito, só envia para números verificados à mão no painel e a mensagem leva um prefixo de conta de teste. Com crédito, envia para qualquer número.
 - **Destinatário só por opção de quem testa:** campo "receber os avisos deste teste", com o próprio e-mail ou celular. Os pacientes são sintéticos e ficam só na caixa de saída.
 - **Travas no código:** nada sai em nível alto ou crítico antes da aprovação do gerente; limite de envios por destinatário e por hora (o deploy é aberto).

@@ -1622,7 +1622,7 @@
 .dc-abre h1 {
   font-size: clamp(38px, 4.6vw, 72px);
   text-transform: uppercase;
-  line-height: 0.94;
+  line-height: 1.12;
   max-width: 16ch;
 }
 /* vinho: chama atenção sem gritar; a faixa clara atrás garante contraste sobre a foto escura */

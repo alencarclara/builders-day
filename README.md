@@ -2,7 +2,7 @@
 
 **Deploy:** https://www.lepv.online
 
-▶ **Vídeo de demonstração:** 
+▶ **Vídeo de demonstração:** https://youtu.be/MuAge1kyJz8
 
 **Time:** LEPV · **Trilha:** Aberta · **Integrantes:** Clara Alencar, Fellipe Vieira, Marcell Parra e Milena Gallotte
 

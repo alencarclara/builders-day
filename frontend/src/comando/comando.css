@@ -894,7 +894,8 @@
   height: 100%;
   object-fit: cover;
   display: block;
-  filter: grayscale(0.35) contrast(1.05);
+  filter: grayscale(0.2) contrast(1.04);
+  transform: scale(1.04); /* esconde a moldura branca de algumas fotos */
 }
 .dc-foto figcaption {
   position: absolute;

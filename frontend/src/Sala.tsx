@@ -20,6 +20,7 @@ import { MapaComando } from './comando/Comando'
 import { dados, type RiscoUnidade, type RotaMapa, type TiroteioMapa, type UnidadeMapa } from './comando/dados'
 import { useTema } from './comando/tema'
 import { fraseDeEspera, frasePasso } from './frases'
+import { LigacaoAgendada, nivelVigente, useRecargaLigacao } from './LigacaoAgendada'
 import './sala.css'
 import { distanciaM, gravarGerente, hora, ir, lerGerente, NIVEL_EFEITO, NIVEL_ROTULO, nomeCurto, ROTULO_ORIGEM, temCoordenada } from './util'
 
@@ -479,7 +480,7 @@ export function Sala() {
             />
           )}
 
-          {aba === 'agenda' && <Agenda unidadeId={selecionada} nome={unidadeSel?.nome} recarga={avisos.length + decisoes.length} />}
+          {aba === 'agenda' && <Agenda unidadeId={selecionada} nome={unidadeSel?.nome} recarga={avisos.length + decisoes.length} nivel={nivelVigente(selecionada, decisoes, unidadeSel)} />}
 
           {aba === 'avisos' && <CaixaSaida avisos={avisos} porId={porId} onAbrir={setCelular} />}
         </div>
@@ -782,8 +783,9 @@ const SITUACAO: Record<string, string> = {
 }
 
 /** GET /unidades/{id}/agenda: quem estava marcado hoje e o que aconteceu com cada um. */
-function Agenda({ unidadeId, nome, recarga }: { unidadeId?: string; nome?: string; recarga: number }) {
+function Agenda({ unidadeId, nome, recarga, nivel }: { unidadeId?: string; nome?: string; recarga: number; nivel: Nivel | null }) {
   const [agenda, setAgenda] = useState<AgendaUnidade | null>(null)
+  const [tique, recarregar] = useRecargaLigacao(agenda)
   const [erro, setErro] = useState<string | null>(null)
   useEffect(() => {
     if (!unidadeId) return
@@ -795,7 +797,7 @@ function Agenda({ unidadeId, nome, recarga }: { unidadeId?: string; nome?: strin
     return () => {
       vivo = false
     }
-  }, [unidadeId, recarga])
+  }, [unidadeId, recarga, tique])
   if (!unidadeId)
     return (
       <Vazio
@@ -838,6 +840,7 @@ function Agenda({ unidadeId, nome, recarga }: { unidadeId?: string; nome?: strin
               ) : (
                 <p>{SITUACAO[a.situacao] ?? a.situacao}</p>
               )}
+              <LigacaoAgendada atendimento={a} nivel={nivel} onMudou={recarregar} />
             </div>
           </li>
         ))}

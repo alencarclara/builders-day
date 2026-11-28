@@ -391,6 +391,10 @@ class PlataformaSQLite:
         return [{**json.loads(r["dados"]), "id": r["id"], "envio": r["envio"], "criado_em": r["criado_em"]}
                 for r in self._q("SELECT * FROM avisos ORDER BY rowid DESC LIMIT ?", (limite,))]
 
+    def marcar_envio(self, aviso_id: str, estado: str) -> None:
+        """Estado de envio do aviso: caixa_de_saida, nao_enviado ou enviado:<destinatário>."""
+        self._x("UPDATE avisos SET envio = ? WHERE id = ?", (estado, aviso_id))
+
     def listar_avisos(self, execucao_id: str) -> list[dict[str, Any]]:
         return [{**json.loads(r["dados"]), "id": r["id"], "envio": r["envio"]}
                 for r in self._q("SELECT * FROM avisos WHERE execucao_id = ? ORDER BY rowid", (execucao_id,))]

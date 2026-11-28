@@ -265,6 +265,28 @@ def avisos() -> list[dict[str, Any]]:
                    for a in p.listar_todos_avisos()])
 
 
+class PedidoDeEnvio(BaseModel):
+    email: str = Field(min_length=5, max_length=254)
+
+
+@router.post("/execucoes/{execucao_id}/enviar-avisos")
+def enviar_avisos(execucao_id: str, pedido: PedidoDeEnvio, request: Request) -> dict[str, Any]:
+    """Quem está testando informa o próprio e-mail e recebe os avisos reais daquela execução.
+
+    Os pacientes são fictícios e ficam só na caixa de saída. Só saem avisos de execução concluída.
+    Limite próprio de pedidos por hora, por endereço IP e no total, porque o deploy é aberto.
+    """
+    from app import envio
+    from app.limites import limitador_de_envio
+
+    if servicos.plataforma().obter_execucao(execucao_id) is None:
+        raise HTTPException(404, "execução não encontrada")
+    if not envio.email_valido(pedido.email.strip()):
+        raise HTTPException(422, "endereço de e-mail inválido")
+    limitador_de_envio.registrar(request.client.host if request.client else "desconhecido")
+    return envio.enviar_avisos(servicos.plataforma(), execucao_id, pedido.email.strip())
+
+
 # ------------------------------------------------------------------ Validação (24/01/2025)
 ROTULO_REPLAY = "REPLAY · 24/01/2025 · relógio simulado · dado histórico"
 

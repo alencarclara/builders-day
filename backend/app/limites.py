@@ -46,6 +46,9 @@ class Limitador:
 
 limitador = Limitador(int(os.environ.get("LIMITE_EXECUCOES_HORA", "40")),
                       int(os.environ.get("LIMITE_EXECUCOES_IP_HORA", "10")))
+# Envio real de avisos por e-mail: pedidos por hora, no total e por endereço IP.
+limitador_de_envio = Limitador(int(os.environ.get("LIMITE_ENVIOS_HORA", "30")),
+                               int(os.environ.get("LIMITE_ENVIOS_IP_HORA", "5")))
 
 
 def ip_de(request: Request) -> str:

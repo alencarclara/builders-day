@@ -72,6 +72,7 @@ class PlataformaSQLite:
         self._agora = agora
         self._fonte = fogo_cruzado
         self._sincronizado: tuple[datetime, datetime] | None = None  # (desde, quando)
+        self.ultima_consulta_fc: dict[str, str] | None = None  # para o /saude
         with self._trava:
             if caminho != ":memory:":
                 self._con.execute("PRAGMA journal_mode=WAL")
@@ -169,9 +170,11 @@ class PlataformaSQLite:
             novos = self._fonte.buscar(desde, max(ate, agora))
         except Exception as e:  # a API caiu: segue com o cache e avisa pela origem
             log.warning("Fogo Cruzado indisponível (%s); usando o cache", e)
+            self.ultima_consulta_fc = {"origem": "cache", "quando": _iso(agora), "erro": type(e).__name__}
             return "cache"
         self.inserir_tiroteios(novos, "ao_vivo")
         self._sincronizado = (desde, agora)
+        self.ultima_consulta_fc = {"origem": "ao_vivo", "quando": _iso(agora), "erro": ""}
         return "ao_vivo"
 
     def buscar_tiroteios(self, lat: float, lon: float, raio_m: float, desde: datetime,
@@ -374,6 +377,31 @@ class PlataformaSQLite:
     def agendar_reavaliacao(self, unidade_id: str, quando: datetime, execucao_id: str) -> None:
         self._x("INSERT INTO reavaliacoes (unidade_id, quando, execucao_id, criada_em) VALUES (?, ?, ?, ?)",
                 (unidade_id, _iso(quando), execucao_id, self._agora_iso()))
+
+    def marcar_reavaliacoes(self, ids: list[int], status: str) -> None:
+        with self._trava:
+            for i in ids:
+                self._x("UPDATE reavaliacoes SET status = ? WHERE id = ?", (status, i))
+
+    def salvar_backtest(self, resultado: dict[str, Any]) -> None:
+        self._x("INSERT INTO backtests (executado_em, resultado) VALUES (?, ?)",
+                (resultado.get("executado_em") or self._agora_iso(), _dump(resultado)))
+
+    def ultimo_backtest(self) -> dict[str, Any] | None:
+        r = self._q("SELECT resultado FROM backtests ORDER BY id DESC LIMIT 1")
+        return json.loads(r[0]["resultado"]) if r else None
+
+    def todas_decisoes(self) -> list[dict[str, Any]]:
+        """Para a exportação: cada decisão com o estado atual e o último ato do gerente."""
+        saida = []
+        for r in self._q("SELECT id FROM decisoes ORDER BY criada_em, rowid"):
+            d = self.obter_decisao(r["id"])
+            eventos = [e for e in self.eventos_da_decisao(r["id"]) if e["gerente"]]
+            d["gerente"] = eventos[-1]["gerente"] if eventos else ""
+            d["motivo_gerente"] = eventos[-1]["motivo"] if eventos else ""
+            d["decidido_em"] = eventos[-1]["criado_em"] if eventos else ""
+            saida.append(d)
+        return saida
 
     def reavaliacoes_vencidas(self) -> list[dict[str, Any]]:
         """Para o agendador: reavaliações cuja hora já chegou."""

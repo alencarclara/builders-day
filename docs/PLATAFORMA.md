@@ -103,7 +103,7 @@ Outros pontos do contrato que valem saber:
 - [x] Idempotência e limites de custo (40 por hora no total, 10 por IP)
 
 ### Até 15h30: P0 completo
-- [ ] Reserva do Fogo Cruzado: API fora → cache com `origem: cache`; `/saude` mostra isso
+- [x] Reserva do Fogo Cruzado: API fora → cache com `origem: cache`; `/saude` mostra isso
 - [x] Métodos da fase B no `PlataformaSQLite` (agenda, unidades abertas, remarcar, avisos)
 - [ ] `clients/avisos.py`: caixa de saída com a trava de envio e a reserva "não enviado"
 - [x] Testes dos clientes com respostas falsas (fora do ar, tempo limite, dado sujo)
@@ -111,9 +111,9 @@ Outros pontos do contrato que valem saber:
 ### Até 16h30: P1
 - [ ] E-mail pelo Resend
 - [ ] `clients/maps.py`: geocodificação (`localizar`) e rota em transporte público, com limite por execução e reserva em linha reta
-- [ ] Agendador da reavaliação (APScheduler), chamando `executar` com gatilho `reavaliacao`
-- [ ] `POST /replay/iniciar` (relógio simulado) e `GET /replay/placar`
-- [ ] `GET /decisoes.csv`
+- [x] Agendador da reavaliação (APScheduler), chamando `executar` com gatilho `reavaliacao`
+- [x] `GET /replay/placar` e `POST /replay/backtest` (sem trocar o relógio global; ver PLANO 2.5)
+- [x] `GET /decisoes.csv`
 
 ### 16h30–17h00: congelar
 - [ ] Teste no deploy numa aba anônima, seguindo o README

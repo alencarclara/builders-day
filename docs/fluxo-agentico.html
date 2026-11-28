@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fluxo agêntico do Copiloto</title>
+<style>html,body{margin:0}</style>
+</head>
+<body>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: barra fina no topo; o resto da tela é um canvas que se arrasta e amplia, com cinco raias da esquerda para a direita. */
+:root {
+  --bg: #f3f5f2; --canvas: #e9ede8; --dot: #cfd6cf; --card: #ffffff; --fg: #17211c; --muted: #56635b; --line: #c9d1ca; --edge: #5d6b63;
+  --trig: #44546a; --trig-bg: #e6ebf2;
+  --a: #4a3fb0; --a-bg: #ebe9fa;
+  --h: #9a5a00; --h-bg: #fbeed3;
+  --b: #0e6a52; --b-bg: #dff2ea;
+  --v: #0b6c86; --v-bg: #ddf0f5;
+  --guard: #7a2f2f; --guard-bg: #f7e6e4;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121815; --canvas: #0d1210; --dot: #232c27; --card: #1a221e; --fg: #e8eee9; --muted: #a3b0a8; --line: #33403a; --edge: #93a39a;
+  --trig: #a9bcd6; --trig-bg: #1d2633; --a: #b3aaf5; --a-bg: #221f3d; --h: #f0bd62; --h-bg: #33270f;
+  --b: #6fd3b3; --b-bg: #10302a; --v: #7fd0e6; --v-bg: #0f2c35; --guard: #f0a39c; --guard-bg: #351c1a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121815; --canvas: #0d1210; --dot: #232c27; --card: #1a221e; --fg: #e8eee9; --muted: #a3b0a8; --line: #33403a; --edge: #93a39a;
+  --trig: #a9bcd6; --trig-bg: #1d2633; --a: #b3aaf5; --a-bg: #221f3d; --h: #f0bd62; --h-bg: #33270f;
+  --b: #6fd3b3; --b-bg: #10302a; --v: #7fd0e6; --v-bg: #0f2c35; --guard: #f0a39c; --guard-bg: #351c1a; color-scheme: dark }
+
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); display: flex; flex-direction: column;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 12px; gap: 10px; box-sizing: border-box; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+h1 { font-family: var(--display); font-size: 1.15rem; font-weight: 600; margin: 0; text-wrap: balance; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--muted); flex: 1; min-width: 0; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.tools { display: flex; gap: 6px; }
+.tools button { font: 500 13px var(--body); color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 11px; cursor: pointer; min-width: 36px; }
+.tools button:hover { border-color: var(--edge); }
+.tools button:focus-visible { outline: 2px solid var(--b); outline-offset: 2px; }
+
+#vp { flex: 1; min-height: 320px; position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; cursor: grab; touch-action: none;
+  background-color: var(--canvas); background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px); background-size: 22px 22px; }
+#vp.drag { cursor: grabbing; }
+#world { position: absolute; left: 0; top: 0; transform-origin: 0 0; padding: 36px 44px 40px; width: max-content; }
+#edges { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+#edges path { fill: none; stroke: var(--edge); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+#edges path.dash { stroke-dasharray: 6 5; }
+.lanes { display: flex; gap: 110px; align-items: stretch; position: relative; }
+.lane { width: 330px; display: flex; flex-direction: column; gap: 46px; padding: 18px 16px 22px; border-radius: 16px; border: 1.5px dashed var(--c); background: color-mix(in srgb, var(--cb) 45%, transparent); box-sizing: border-box; position: relative; }
+.lane > h2 { font-family: var(--display); font-size: 15px; font-weight: 600; margin: 0 0 -22px; color: var(--c); }
+.lane > p { margin: 0 0 -18px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.lane.t { --c: var(--trig); --cb: var(--trig-bg); } .lane.a { --c: var(--a); --cb: var(--a-bg); }
+.lane.h { --c: var(--h); --cb: var(--h-bg); } .lane.b { --c: var(--b); --cb: var(--b-bg); } .lane.v { --c: var(--v); --cb: var(--v-bg); }
+.node { background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: 4px 4px 10px 10px; padding: 12px 14px 13px; position: relative; z-index: 1; }
+.node h3 { font-family: var(--display); font-size: 15px; font-weight: 600; margin: 0 0 6px; }
+.node p { margin: 0 0 6px; font-size: 13px; line-height: 1.5; color: var(--fg); }
+.node ul { margin: 0; padding-left: 16px; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.node li + li { margin-top: 3px; }
+code { font: 500 11.5px var(--mono); color: var(--c); background: var(--cb); padding: 1px 5px; border-radius: 4px; white-space: nowrap; }
+.push { margin-top: auto; }
+.tag { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--c); margin-bottom: 4px; }
+.elabel { position: absolute; z-index: 2; font-size: 11.5px; font-weight: 500; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; white-space: nowrap; transform: translate(-50%, -50%); }
+.intro { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; width: 1150px; margin-bottom: 40px; }
+.intro section { background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--fg); border-radius: 4px 12px 12px 4px; padding: 14px 18px 16px; }
+.intro h2 { font-family: var(--display); font-size: 16px; font-weight: 600; margin: 0 0 6px; }
+.intro p { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--fg); }
+.node .dec { margin: 8px 0 0; padding-top: 7px; border-top: 1px dashed var(--line); font-size: 12.5px; color: var(--fg); }
+.node .dec b, .node .src b { color: var(--c); }
+.node .src { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+.corridor { height: 84px; }
+.guard { width: 0; min-width: 100%; box-sizing: border-box; border: 1.5px solid var(--guard); background: var(--guard-bg); border-radius: 14px; padding: 16px 20px 18px; }
+.guard h2 { font-family: var(--display); font-size: 15px; font-weight: 600; margin: 0 0 10px; color: var(--guard); }
+.guard div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px 26px; }
+.guard p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--fg); }
+.guard b { display: block; font-weight: 600; margin-bottom: 2px; }
+.hint { position: absolute; left: 12px; bottom: 10px; font-size: 11.5px; color: var(--muted); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; z-index: 3; pointer-events: none; }
+</style>
+
+<header>
+  <h1>Fluxo agêntico do Copiloto do Programa Acesso</h1>
+  <div class="legend">
+    <span><i style="background:var(--trig)"></i>o que acorda o agente</span>
+    <span><i style="background:var(--a)"></i>agente avalia</span>
+    <span><i style="background:var(--h)"></i>gerente decide</span>
+    <span><i style="background:var(--b)"></i>agente protege</span>
+    <span><i style="background:var(--v)"></i>fecha o ciclo</span>
+  </div>
+  <div class="tools">
+    <button id="zout" aria-label="Diminuir">−</button>
+    <button id="zin" aria-label="Aumentar">+</button>
+    <button id="fit">Ver tudo</button>
+  </div>
+</header>
+
+<div id="vp">
+  <div id="world">
+    <svg id="edges"><defs><marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1.5 1.5L8.5 5L1.5 8.5" style="fill:none;stroke:context-stroke;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round"/></marker></defs></svg>
+    <div class="intro">
+      <section><h2>Quem tem o problema</h2><p>O gerente da Clínica da Família. Às 6h, sozinho, ele decide se a unidade abre, suspende visitas ou fecha. A informação chega espalhada entre o app do Fogo Cruzado, o WhatsApp da equipe e o relato do agente comunitário, e a decisão não deixa registro.</p></section>
+      <section><h2>A tarefa que o agente assume</h2><p>Juntar o que se sabe, propor o nível de risco de cada unidade afetada, cuidar de quem dependia dela e avisar equipe, pacientes e coordenação. Fechar e reabrir a unidade continua sendo decisão do gerente.</p></section>
+    </div>
+    <div class="lanes" id="lanes">
+
+      <section class="lane t">
+        <h2>Gatilhos</h2>
+        <p>Quatro coisas acordam o agente. Cada uma abre uma execução, sempre a partir de uma unidade.</p>
+        <div class="node" id="g1"><span class="tag">o da demo</span><h3>Relato da equipe</h3><p>Alguém da clínica escreve no painel, em texto livre: "ouvimos tiros na rua de trás".</p><ul><li>Chega na hora, mas pode ser impreciso.</li><li>O texto é tratado como dado, nunca como ordem para o agente.</li></ul></div>
+        <div class="node" id="g2"><h3>Tiroteio novo</h3><p>O sistema consulta a API do Fogo Cruzado. Um registro novo perto de uma clínica acorda o agente.</p><ul><li>É checado por analista, por isso chega com atraso.</li></ul></div>
+        <div class="node" id="g3"><h3>Reavaliação marcada</h3><p>Chegou a hora que o próprio agente marcou para olhar de novo aquela unidade.</p></div>
+        <div class="node" id="g4"><h3>Pedido do gerente</h3><p>O gerente pede uma avaliação da unidade pelo painel.</p></div>
+      </section>
+
+      <section class="lane a">
+        <h2>Fase A · avaliar</h2>
+        <p>O agente decide o que consultar e em que ordem. Nenhuma sequência é fixa no código.</p>
+        <div class="node" id="a1"><h3>1. Investigar</h3><p>Junta o que se sabe sobre a unidade até conseguir justificar um nível.</p><ul><li><code>buscar_tiroteios</code> com o raio e a janela de tempo que ele escolher; amplia se precisar.</li><li><code>ler_relatos</code> da equipe.</li><li><code>buscar_unidades</code> para ver se clínicas vizinhas também foram afetadas.</li></ul><p class="src"><b>De onde vem:</b> API do Fogo Cruzado (tiroteios, ao vivo), relatos digitados no painel e CNES (cadastro público das unidades).</p><p class="dec"><b>Decide:</b> o que consultar, em que ordem, o raio e a janela de tempo.</p></div>
+        <div class="node" id="a2"><h3>2. Formar o nível</h3><p>Pesa as fontes e chega ao próprio nível, antes de olhar a regra.</p><ul><li><b>Baixo:</b> funcionamento normal.</li><li><b>Médio:</b> visitas domiciliares suspensas.</li><li><b>Alto:</b> abertura adiada ou fechamento temporário.</li><li><b>Crítico:</b> unidade fechada.</li></ul><p class="src"><b>De onde vem:</b> nenhuma consulta nova: é o raciocínio do modelo (Claude Opus 5.5, via OpenRouter).</p><p class="dec"><b>Decide:</b> em quanto confia em cada fonte e qual o nível de cada clínica afetada.</p></div>
+        <div class="node" id="a3"><h3>3. Consultar a regra-guarda</h3><p><code>checar_regra</code> dá uma segunda opinião com limites fixos de distância e tempo, propostos pelo time.</p><ul><li>O agente pode discordar, para cima ou para baixo.</li><li>Sem justificativa, a divergência é recusada.</li></ul><p class="src"><b>De onde vem:</b> código do time, com os limites no arquivo regra.yaml.</p><p class="dec"><b>Decide:</b> se mantém o próprio nível ou acompanha a regra.</p></div>
+        <div class="node" id="a4"><h3>4. Registrar a decisão</h3><p><code>registrar_decisao</code> grava uma decisão por unidade.</p><ul><li>Nível, ações graduais (por exemplo, adiar 1 hora) e o porquê.</li><li>Os tiroteios e relatos usados como evidência. Só vale o que ele viu nesta execução.</li><li>Em quanto tempo reavaliar.</li></ul><p class="src"><b>De onde vem:</b> banco de dados do sistema, onde ficam decisões e perguntas.</p><p class="dec"><b>Decide:</b> as ações dentro do nível, o prazo de reavaliação e se precisa perguntar ao gerente.</p></div>
+      </section>
+
+      <section class="lane h">
+        <h2>Gerente</h2>
+        <p>Entra em dois momentos: quando o agente não consegue decidir e quando a decisão é grave.</p>
+        <div class="node" id="h1"><h3>Responde ao agente</h3><p><code>pedir_humano</code> abre uma pergunta objetiva e pausa a execução.</p><ul><li>Relato sem local claro.</li><li>Fontes que se contradizem.</li><li>Dado velho, ou algo que só quem está no território sabe.</li><li>Com a resposta, o agente continua de onde parou.</li></ul></div>
+        <div class="node push" id="h2"><h3>Aprova, muda ou descarta</h3><p>A proposta fica pendente e nada acontece até o gerente decidir.</p><ul><li>Nível alto ou crítico.</li><li>Reabrir uma unidade que estava em alto ou crítico.</li><li>Agente propôs um nível abaixo do da regra.</li><li>Se ele mudar o nível, vale o dele, e o registro guarda os dois.</li></ul></div>
+      </section>
+
+      <section class="lane b">
+        <h2>Fase B · proteger</h2>
+        <p>Com o nível valendo, o agente cuida de quem dependia da unidade.</p>
+        <div class="node" id="b1"><h3>5. Ler a agenda</h3><p><code>agenda_do_dia</code> lista visitas e atendimentos marcados, com serviço e prioridade.</p><ul><li>Dados fictícios: "Paciente 12", sem nome real.</li></ul><p class="src"><b>De onde vem:</b> banco de dados do sistema (agenda fictícia).</p><p class="dec"><b>Decide:</b> quem atender primeiro.</p></div>
+        <div class="node" id="b2"><h3>6. Cuidar de cada paciente</h3><p>Começa por gestante, curativo e vacina com prazo.</p><ul><li><code>remarcar_visitas</code> para as visitas domiciliares.</li><li><code>unidades_abertas</code> lista quem atende o serviço e não está fechada.</li><li><code>melhor_clinica_e_rota</code> calcula o caminho de transporte público pelo Google Maps.</li></ul><p class="src"><b>De onde vem:</b> decisões do próprio sistema (quem está aberta) e API do Google Maps (rota e tempo).</p><p class="dec"><b>Decide:</b> para qual clínica vai cada paciente e quais visitas remarcar.</p></div>
+        <div class="node" id="b3"><h3>7. Redigir os avisos</h3><p><code>redigir_aviso</code> escreve para equipe, pacientes e coordenação.</p><ul><li>Tudo vai para a caixa de saída do painel.</li><li>E-mail e SMS saem só para quem informou o próprio contato.</li><li>O aviso nunca diz que um caminho é seguro.</li></ul><p class="src"><b>De onde vem:</b> caixa de saída do sistema; envio por Resend (e-mail) e Twilio (SMS).</p><p class="dec"><b>Decide:</b> o que dizer a cada público.</p></div>
+        <div class="node" id="b4"><h3>8. Conferir o resultado</h3><p><code>conferir_resultado</code> é obrigatória antes de encerrar.</p><ul><li>Todo paciente afetado tem aviso ou remarcação?</li><li>A clínica indicada está aberta e oferece o serviço?</li><li>Os horários dos avisos batem com a decisão?</li><li>Se algo falhar, o agente corrige e confere de novo.</li></ul><p class="src"><b>De onde vem:</b> código do time, que confere avisos, clínicas e horários.</p><p class="dec"><b>Decide:</b> o que corrigir antes de encerrar.</p></div>
+      </section>
+
+      <section class="lane v">
+        <h2>Volta</h2>
+        <p>O agente não espera ser chamado de novo: ele marca a própria volta.</p>
+        <div class="node" id="v1"><h3>9. Agendar a reavaliação</h3><p><code>agendar_reavaliacao</code> marca quando olhar de novo, entre 15 minutos e 12 horas.</p><ul><li>Prazo curto se a situação está piorando.</li><li>Prazo longo se está cessando.</li></ul><p class="src"><b>De onde vem:</b> agendador do sistema.</p><p class="dec"><b>Decide:</b> quando olhar de novo.</p></div>
+        <div class="node" id="v2"><h3>10. Reavaliar</h3><p>Na hora marcada, o ciclo recomeça pela fase A.</p><ul><li>Piorou: propõe subir o nível.</li><li>Acalmou: propõe reabrir, e o gerente confirma se a unidade estava em alto ou crítico.</li></ul><p class="src"><b>De onde vem:</b> as mesmas da fase A.</p><p class="dec"><b>Decide:</b> propor subir o nível, manter ou reabrir.</p></div>
+      </section>
+    </div>
+
+    <div class="corridor"></div>
+
+    <section class="guard" id="guard">
+      <h2>Freios que valem em todas as etapas, escritos em código e fora do alcance do agente</h2>
+      <div>
+        <p><b>Rastro completo</b>Cada consulta do agente é gravada com entrada, saída e duração, antes de a resposta voltar a ele.</p>
+        <p><b>Origem do dado</b>Todo dado leva o rótulo: ao vivo, cache, histórico ou fictício. A tela mostra.</p>
+        <p><b>Teto de rodadas</b>Passou de 15 rodadas, a unidade vai para revisão manual com o nível da regra.</p>
+        <p><b>Falha do modelo</b>Erro ou recusa do modelo também leva para revisão manual. Nada fica sem resposta.</p>
+        <p><b>Sem decisão, sem fim</b>Se o agente tentar encerrar sem decidir nem perguntar, o sistema cobra.</p>
+      </div>
+    </section>
+  </div>
+  <div class="hint">Arraste para mover · role para ampliar</div>
+</div>
+
+<script>
+(function () {
+  var vp = document.getElementById('vp'), world = document.getElementById('world'), svg = document.getElementById('edges');
+  var NS = 'http://www.w3.org/2000/svg', S = { x: 0, y: 0, k: 1 };
+
+  function box(id) {
+    var el = document.getElementById(id), x = 0, y = 0, e = el;
+    while (e && e !== world) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+    return { l: x, t: y, r: x + el.offsetWidth, b: y + el.offsetHeight, cx: x + el.offsetWidth / 2, cy: y + el.offsetHeight / 2 };
+  }
+  function path(d, dash, both) {
+    var p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', d); p.setAttribute('marker-end', 'url(#ah)');
+    if (both) p.setAttribute('marker-start', 'url(#ah)');
+    if (dash) p.setAttribute('class', 'dash');
+    svg.appendChild(p);
+  }
+  function label(text, x, y) {
+    var d = document.createElement('div'); d.className = 'elabel'; d.textContent = text;
+    d.style.left = x + 'px'; d.style.top = y + 'px'; world.appendChild(d);
+  }
+  function poly(pts) { return 'M' + pts.map(function (p) { return p[0] + ' ' + p[1]; }).join(' L'); }
+  function curve(x1, y1, x2, y2) { var dx = Math.max(40, (x2 - x1) / 2); return 'M' + x1 + ' ' + y1 + ' C' + (x1 + dx) + ' ' + y1 + ',' + (x2 - dx) + ' ' + y2 + ',' + x2 + ' ' + y2; }
+  function down(a, b) { path(poly([[a.cx, a.b + 2], [b.cx, b.t - 4]])); }
+
+  function draw() {
+    Array.prototype.slice.call(svg.querySelectorAll('path:not([style])')).forEach(function (p) { if (p.parentNode === svg) svg.removeChild(p); });
+    Array.prototype.slice.call(world.querySelectorAll('.elabel')).forEach(function (l) { l.remove(); });
+    svg.setAttribute('width', world.scrollWidth); svg.setAttribute('height', world.scrollHeight);
+    var b = {}; ['g1','g2','g3','g4','a1','a2','a3','a4','h1','h2','b1','b2','b3','b4','v1','v2','lanes'].forEach(function (i) { b[i] = box(i); });
+    var y1 = b.lanes.b + 28, y2 = b.lanes.b + 56;
+
+    ['g1','g2','g3','g4'].forEach(function (g, i) { path(curve(b[g].r + 2, b[g].cy, b.a1.l - 4, b.a1.t + 26 + i * 16)); });
+    down(b.a1, b.a2); down(b.a2, b.a3); down(b.a3, b.a4);
+    down(b.b1, b.b2); down(b.b2, b.b3); down(b.b3, b.b4); down(b.v1, b.v2);
+
+    path(curve(b.a1.r + 4, b.a1.cy, b.h1.l - 4, b.h1.cy), true, true);
+    label('se faltar informação', (b.a1.r + b.h1.l) / 2, (b.a1.cy + b.h1.cy) / 2);
+
+    path(curve(b.a4.r + 2, b.a4.cy, b.h2.l - 4, b.h2.cy));
+    label('decisão grave', (b.a4.r + b.h2.l) / 2, (b.a4.cy + b.h2.cy) / 2);
+
+    var xb1 = b.b1.l - 66, xb2 = b.b1.l - 36;
+    path(poly([[b.h2.r + 2, b.h2.cy], [xb1, b.h2.cy], [xb1, b.b1.cy - 12], [b.b1.l - 4, b.b1.cy - 12]]));
+    label('aprovado', xb1, (b.h2.cy + b.b1.cy) / 2);
+
+    path(poly([[b.a4.cx, b.a4.b + 2], [b.a4.cx, y1], [xb2, y1], [xb2, b.b1.cy + 12], [b.b1.l - 4, b.b1.cy + 12]]));
+    label('baixo ou médio: segue sozinho', (b.a4.cx + xb2) / 2, y1);
+
+    var xv = b.v1.l - 55;
+    path(poly([[b.b4.r + 2, b.b4.cy], [xv, b.b4.cy], [xv, b.v1.cy], [b.v1.l - 4, b.v1.cy]]));
+
+    var xl = b.g3.l - 30;
+    path(poly([[b.v2.cx, b.v2.b + 2], [b.v2.cx, y2], [xl, y2], [xl, b.g3.cy], [b.g3.l - 4, b.g3.cy]]), true);
+    label('na hora marcada, o ciclo recomeça', (b.v2.cx + xl) / 2, y2);
+  }
+
+  function apply() { world.style.transform = 'translate(' + S.x + 'px,' + S.y + 'px) scale(' + S.k + ')'; }
+  function fit() {
+    var w = world.scrollWidth, h = world.scrollHeight, k = Math.min(vp.clientWidth / w, vp.clientHeight / h);
+    S.k = Math.max(0.42, Math.min(1, k));
+    S.x = Math.max(0, (vp.clientWidth - w * S.k) / 2); S.y = Math.max(0, (vp.clientHeight - h * S.k) / 2); apply();
+  }
+  function zoom(f, cx, cy) {
+    var k = Math.max(0.25, Math.min(2, S.k * f)); cx = cx == null ? vp.clientWidth / 2 : cx; cy = cy == null ? vp.clientHeight / 2 : cy;
+    S.x = cx - (cx - S.x) * (k / S.k); S.y = cy - (cy - S.y) * (k / S.k); S.k = k; apply();
+  }
+
+  var drag = null;
+  vp.addEventListener('pointerdown', function (e) { drag = { x: e.clientX - S.x, y: e.clientY - S.y }; vp.classList.add('drag'); vp.setPointerCapture(e.pointerId); });
+  vp.addEventListener('pointermove', function (e) { if (!drag) return; S.x = e.clientX - drag.x; S.y = e.clientY - drag.y; apply(); });
+  function end() { drag = null; vp.classList.remove('drag'); }
+  vp.addEventListener('pointerup', end); vp.addEventListener('pointercancel', end);
+  vp.addEventListener('wheel', function (e) { e.preventDefault(); var r = vp.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.12 : 0.89, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  document.getElementById('zin').addEventListener('click', function () { zoom(1.2); });
+  document.getElementById('zout').addEventListener('click', function () { zoom(0.83); });
+  document.getElementById('fit').addEventListener('click', fit);
+
+  function start() { draw(); fit(); }
+  start();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(start);
+  window.addEventListener('resize', fit);
+})();
+</script>
+
+</body>
+</html>

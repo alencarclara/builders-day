@@ -392,6 +392,12 @@ class PlataformaSQLite:
         return [{**json.loads(r["dados"]), "id": r["id"], "envio": r["envio"], "criado_em": r["criado_em"]}
                 for r in self._q("SELECT * FROM avisos WHERE decisao_id = ? ORDER BY rowid", (decisao_id,))]
 
+    def avisos_do_atendimento(self, atendimento_id: str) -> list[dict[str, Any]]:
+        """Avisos ao paciente deste atendimento (o agente grava o atendimento_id nos avisos ao paciente)."""
+        return [{**json.loads(r["dados"]), "id": r["id"], "criado_em": r["criado_em"]}
+                for r in self._q("SELECT * FROM avisos WHERE json_extract(dados, '$.atendimento_id') = ? ORDER BY rowid",
+                                 (atendimento_id,))]
+
     def listar_todos_avisos(self, limite: int = 200) -> list[dict[str, Any]]:
         return [{**json.loads(r["dados"]), "id": r["id"], "envio": r["envio"], "criado_em": r["criado_em"]}
                 for r in self._q("SELECT * FROM avisos ORDER BY rowid DESC LIMIT ?", (limite,))]

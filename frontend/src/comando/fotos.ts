@@ -7,22 +7,22 @@ export interface Foto {
 }
 
 export const FOTOS: Record<string, Foto | undefined> = {
-  rede: {
+  parar: {
     src: '/fotos/clinica.jpg',
     alt: 'Interior de uma Clínica da Família no Rio de Janeiro',
     credito: 'Sebástian Freire / Flickr · CC BY-SA 2.0',
   },
-  sinal: {
+  capa: {
     src: '/fotos/operacao.jpg',
     alt: 'Blindado em rua do Complexo do Alemão durante operação',
     credito: 'Agência Brasil / Wikimedia Commons · domínio público',
   },
-  gerente: {
+  sozinha: {
     src: '/fotos/agente-saude.jpg',
     alt: 'Agente comunitária de saúde do SUS em visita domiciliar',
     credito: 'Paulo H. Carvalho / Agência Brasília · CC BY 2.0',
   },
-  paciente: {
+  perde: {
     src: '/fotos/gestante.jpg',
     alt: 'Gestante em consulta de pré-natal com médica do SUS',
     credito: 'Passarinho / Prefeitura de Olinda · CC BY 2.0',

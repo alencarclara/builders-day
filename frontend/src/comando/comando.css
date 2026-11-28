@@ -1041,3 +1041,204 @@
 .dc-cartao h2 {
   color: var(--mc-tinta);
 }
+
+/* ------------------------------------------------------------- enredo antes do mapa */
+.dc-passo.capa {
+  background: transparent; /* a ponte deixa ver o mapa */
+}
+.dc-abre {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  background: #111214;
+  color: #f4efe6;
+}
+.dc-abre-foto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(0.35) contrast(1.05) brightness(0.62);
+}
+.dc-abre::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(10, 11, 13, 0.92) 0%, rgba(10, 11, 13, 0.35) 55%, rgba(10, 11, 13, 0.15) 100%);
+}
+.dc-abre-texto {
+  position: relative;
+  z-index: 1;
+  padding: 0 32px 72px;
+  display: grid;
+  gap: 16px;
+  max-width: 980px;
+}
+.dc-abre .mf-hora {
+  font-weight: 600;
+  font-size: clamp(96px, 16vw, 220px);
+  line-height: 0.8;
+  letter-spacing: -0.04em;
+  color: var(--mc-acento);
+  font-variant-numeric: tabular-nums;
+}
+.dc-abre h1 {
+  margin: 0;
+  font-family: 'Instrument Serif', serif;
+  font-weight: 400;
+  font-size: clamp(36px, 4.8vw, 68px);
+  line-height: 1.04;
+  color: #f4efe6;
+}
+.dc-abre h1 em {
+  font-style: normal;
+  color: var(--mc-acento);
+}
+.dc-abre .mc-selo,
+.dc-abre .dc-role {
+  color: rgba(244, 239, 230, 0.75);
+}
+.dc-credito,
+.dc-cena-foto figcaption {
+  position: absolute;
+  right: 16px;
+  bottom: 12px;
+  z-index: 1;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.8);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+.dc-cena {
+  position: relative;
+  z-index: 4;
+  min-height: 92vh;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  align-items: center;
+  gap: 64px;
+  padding: 64px 32px;
+  background: var(--mc-fundo);
+  border-top: 1px solid var(--mc-linha);
+}
+.dc-cena.inversa {
+  grid-template-columns: 1fr 1.15fr;
+}
+.dc-cena.inversa .dc-cena-foto,
+.dc-cena.inversa .dc-escala {
+  order: 2;
+}
+.dc-cena-foto {
+  position: relative;
+  margin: 0;
+  height: min(72vh, 640px);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--mc-linha);
+}
+.dc-cena-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.04);
+  filter: grayscale(0.15) contrast(1.03);
+}
+.dc-cena-texto {
+  display: grid;
+  gap: 16px;
+  max-width: 520px;
+}
+.dc-cena-texto h2 {
+  margin: 0;
+  font-weight: 600;
+  font-size: clamp(40px, 5vw, 72px);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--mc-tinta);
+}
+.dc-cena-texto p {
+  margin: 0;
+  font-size: clamp(18px, 1.6vw, 22px);
+  line-height: 1.45;
+  color: var(--mc-tinta-2);
+}
+.dc-cena-texto small {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--mc-mudo);
+}
+.dc-escala {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.dc-escala li {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  align-items: baseline;
+  gap: 16px;
+  padding: 20px 24px;
+  border-radius: 12px;
+  border-left: 6px solid var(--mc-baixo);
+  background: color-mix(in srgb, var(--mc-baixo) 7%, var(--mc-fundo));
+}
+.dc-escala li.medio {
+  border-left-color: var(--mc-medio);
+  background: color-mix(in srgb, var(--mc-medio) 8%, var(--mc-fundo));
+}
+.dc-escala li.alto {
+  border-left-color: var(--mc-alto);
+  background: color-mix(in srgb, var(--mc-alto) 8%, var(--mc-fundo));
+}
+.dc-escala li.critico {
+  border-left-color: var(--mc-critico);
+  background: color-mix(in srgb, var(--mc-critico) 8%, var(--mc-fundo));
+}
+.dc-escala b {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.dc-escala li.baixo b {
+  color: var(--mc-baixo);
+}
+.dc-escala li.medio b {
+  color: var(--mc-medio);
+}
+.dc-escala li.alto b {
+  color: var(--mc-alto);
+}
+.dc-escala li.critico b {
+  color: var(--mc-critico);
+}
+.dc-escala span {
+  color: var(--mc-tinta-2);
+}
+@media (max-width: 860px) {
+  .dc-cena,
+  .dc-cena.inversa {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding: 48px 16px;
+    min-height: auto;
+  }
+  .dc-cena.inversa .dc-cena-foto,
+  .dc-cena.inversa .dc-escala {
+    order: 0;
+  }
+  .dc-cena-foto {
+    height: 52vh;
+  }
+  .dc-abre-texto {
+    padding: 0 16px 48px;
+  }
+  .dc-escala li {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}

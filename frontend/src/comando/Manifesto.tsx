@@ -19,10 +19,43 @@ import { FOTOS } from './fotos'
 /** Discovery: a rolagem conduz o mapa e cada passo mostra o componente real do produto. */
 type Passo = { id: string; min: number; rotulo: string; frase: string; camera: Camera }
 
+/** O enredo antes do mapa: quatro cenas objetivas, cada uma com uma foto ou a escala do protocolo. */
+const ENREDO: { id: string; rotulo: string; titulo: string; texto: string; fonte?: string; foto?: string }[] = [
+  {
+    id: 'parar',
+    rotulo: 'o problema',
+    titulo: '784 vezes',
+    texto: 'De janeiro a outubro de 2025, unidades de saúde do Rio pararam 784 vezes por confronto armado',
+    fonte: 'O Globo, interrupções de unidades da SMS, jan a 15/out/2025',
+    foto: 'parar',
+  },
+  {
+    id: 'sozinha',
+    rotulo: 'quem decide',
+    titulo: 'Às seis da manhã, alguém decide sozinho',
+    texto: 'A gerente da Clínica da Família junta o que ouve por telefone e WhatsApp e decide se a unidade abre, se as visitas saem e quem avisar',
+    foto: 'sozinha',
+  },
+  {
+    id: 'perde',
+    rotulo: 'quem perde',
+    titulo: 'Fechar não pode significar perder o atendimento',
+    texto: 'Pré-natal, vacina, curativo, visita domiciliar. Quem estava marcado precisa saber para onde ir e como chegar',
+    foto: 'perde',
+  },
+  {
+    id: 'protocolo',
+    rotulo: 'o que já existe',
+    titulo: 'O protocolo existe',
+    texto: 'A Secretaria tem o Programa Acesso, com quatro níveis. Falta quem junte os sinais antes de a unidade abrir. É isso que a LEPV Rio faz',
+    fonte: 'SMS Rio, Programa Acesso',
+  },
+]
+
 const VISTA_RIO: Camera = { center: [-43.36, -22.9], zoom: 10.2 }
 const NA_UNIDADE: [number, number] = [-43.2885, -22.8445]
 const PASSOS: Passo[] = [
-  { id: 'capa', min: minutos('04:00'), rotulo: '24/01/2025 · zona norte do Rio', frase: '', camera: VISTA_RIO },
+  { id: 'capa', min: minutos('04:00'), rotulo: 'o dia no mapa', frase: 'A manhã de 24/01/2025, minuto a minuto', camera: VISTA_RIO },
   { id: 'rede', min: minutos('04:00'), rotulo: '01 · a rede', frase: 'Cada ponto é uma unidade de saúde', camera: VISTA_RIO },
   {
     id: 'sinal',
@@ -159,6 +192,48 @@ export function Manifesto() {
         </nav>
       </header>
 
+      <section className="dc-abre">
+        {FOTOS.capa && <img className="dc-abre-foto" src={FOTOS.capa.src} alt={FOTOS.capa.alt} />}
+        <div className="dc-abre-texto">
+          <span className="mc-selo">24/01/2025 · zona norte do Rio</span>
+          <span className="mf-hora">06:12</span>
+          <h1>
+            A gerente tem <em>48 minutos</em> para decidir se a clínica abre
+          </h1>
+          <span className="dc-role">role ↓</span>
+        </div>
+        {FOTOS.capa && <span className="dc-credito">{FOTOS.capa.credito}</span>}
+      </section>
+
+      {ENREDO.map((c, i) => {
+        const foto = c.foto ? FOTOS[c.foto] : undefined
+        return (
+          <section key={c.id} className={`dc-cena${i % 2 ? ' inversa' : ''}`}>
+            {foto ? (
+              <figure className="dc-cena-foto">
+                <img src={foto.src} alt={foto.alt} loading="lazy" />
+                <figcaption>{foto.credito}</figcaption>
+              </figure>
+            ) : (
+              <ol className="dc-escala" aria-label="Os quatro níveis do Programa Acesso">
+                {(['baixo', 'medio', 'alto', 'critico'] as const).map((n) => (
+                  <li key={n} className={n}>
+                    <b>{ROTULO[n]}</b>
+                    <span>{EFEITO[n]}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+            <div className="dc-cena-texto">
+              <span className="mc-selo">{c.rotulo}</span>
+              <h2>{c.titulo}</h2>
+              <p>{c.texto}</p>
+              {c.fonte && <small>{c.fonte}</small>}
+            </div>
+          </section>
+        )
+      })}
+
       <div className="dc-palco">
         <MapaComando
           tema={tema}
@@ -188,28 +263,11 @@ export function Manifesto() {
 
       <div className="dc-passos">
         {PASSOS.map((p, i) => {
-          const foto = FOTOS[p.id]
           return (
             <section key={p.id} data-passo={i} className={`dc-passo ${p.id}${ativo === i ? ' ativo' : ''}`}>
               <div className="dc-cartao">
-                {foto && (
-                  <figure className="dc-foto">
-                    <img src={foto.src} alt={foto.alt} loading="lazy" />
-                    <figcaption>{foto.credito}</figcaption>
-                  </figure>
-                )}
                 <span className="mc-selo">{p.rotulo}</span>
-                {p.id === 'capa' ? (
-                  <>
-                    <span className="mf-hora">06:12</span>
-                    <h1>
-                      A gerente tem <em>48 minutos</em> para decidir se a clínica abre
-                    </h1>
-                    <span className="dc-role">role ↓</span>
-                  </>
-                ) : (
-                  <h2>{p.frase}</h2>
-                )}
+                <h2>{p.frase}</h2>
 
                 {p.id === 'rede' && (
                   <div className="dc-comp dc-kpi">

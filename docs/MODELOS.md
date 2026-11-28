@@ -35,7 +35,7 @@ Variáveis de ambiente, com `TAREFA` em `FASE_A`, `FASE_B`, `RESPOSTA` ou `COMEN
 | `AGENTE_RESERVA_<TAREFA>` | Lista de reservas no OpenRouter, separada por vírgula |
 | `AGENTE_EFFORT_<TAREFA>` | Esforço de raciocínio: `low`, `medium`, `high` |
 | `AGENTE_PROVEDOR` | Força um provedor para todas as tarefas |
-| `AGENTE_TETO_OPENROUTER_USD` | Teto de gasto diário no OpenRouter. **Desligado por padrão** |
+| `AGENTE_TETO_OPENROUTER_USD` | Teto de gasto diário no OpenRouter. **Padrão: US$ 5**, o limite diário da chave; 0 desliga. Ao atingir o teto, o OpenRouter deixa de ser chamado e a tarefa segue na Anthropic |
 
 `AGENTE_MODELO` e `AGENTE_MODELOS_RESERVA`, globais, não são mais lidas.
 

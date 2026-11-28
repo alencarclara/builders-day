@@ -117,7 +117,7 @@ def _esforco(tarefa: str = "fase_a") -> str:
 
 # ----------------------------------------------------------------- OpenRouter
 URL_CHAVE_OPENROUTER = "https://openrouter.ai/api/v1/key"
-TETO_PADRAO_USD = 0.0      # desligado por padrão; AGENTE_TETO_OPENROUTER_USD liga
+TETO_PADRAO_USD = 5.0      # o limite diário da chave do time; AGENTE_TETO_OPENROUTER_USD troca (0 desliga)
 _CONFERIR_A_CADA_S = 60.0
 _gasto: dict[str, Any] = {"quando": 0.0, "usd": None}
 

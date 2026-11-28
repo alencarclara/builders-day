@@ -160,9 +160,9 @@ def test_se_o_provedor_da_tarefa_falhar_o_outro_responde(ambiente):
 
 def test_teto_de_gasto_do_openrouter_para_as_chamadas_e_o_outro_provedor_assume(ambiente):
     from app.agente import modelo
-    assert modelo.teto_openrouter_usd() == 0  # sem teto por padrão
+    assert modelo.teto_openrouter_usd() == 5.0  # padrão: o limite diário da chave
     ambiente.setenv("AGENTE_TETO_OPENROUTER_USD", "2.5")
-    ambiente.setattr(modelo, "gasto_openrouter_hoje", lambda: 2.61)
+    ambiente.setattr(modelo, "gasto_openrouter_hoje", lambda: 2.61)  # acima do teto de 2,5 definido acima
     ambiente.setattr(modelo.httpx, "post", lambda *a, **k: (_ for _ in ()).throw(AssertionError("não deveria chamar")))
     with pytest.raises(modelo.ErroModelo, match="teto de gasto"):
         modelo.chamar_openrouter("sistema", [{"role": "user", "content": "oi"}], [], "fase_b")

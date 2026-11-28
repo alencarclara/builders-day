@@ -22,7 +22,7 @@ import { useTema } from './comando/tema'
 import { fraseDeEspera, frasePasso } from './frases'
 import { LigacaoAgendada, nivelVigente, useRecargaLigacao } from './LigacaoAgendada'
 import './sala.css'
-import { distanciaM, gravarGerente, hora, ir, lerGerente, NIVEL_EFEITO, NIVEL_ROTULO, nomeCurto, ROTULO_ORIGEM, temCoordenada } from './util'
+import { distanciaM, filtrarPorClinica, gravarGerente, hora, ir, lerGerente, NIVEL_EFEITO, NIVEL_ROTULO, nomeCurto, ROTULO_ORIGEM, temCoordenada } from './util'
 
 type Aba = 'decisoes' | 'pendencias' | 'agenda' | 'relato' | 'avisos'
 
@@ -210,7 +210,14 @@ export function Sala() {
     return u ? `Gerente · ${u.nome}`.slice(0, 120) : ''
   }, [clinicas, clinica])
   const decisoes = useMemo(() => painel?.decisoes ?? [], [painel])
-  const pendentesAprov = decisoes.filter((d) => d.status === 'pendente_aprovacao' || d.status === 'revisao_manual')
+  // com a clínica escolhida em "Gerente de", as abas mostram só o que é dela; o mapa segue com a cidade toda
+  const minha = clinicas.some((c) => c.id === clinica) ? clinica : ''
+  const nomeMinha = clinicas.find((c) => c.id === minha)?.nome
+  const decisoesVistas = useMemo(() => filtrarPorClinica(decisoes, minha), [decisoes, minha])
+  const pendenciasVistas = useMemo(() => filtrarPorClinica(pendencias, minha), [pendencias, minha])
+  const avisosVistos = useMemo(() => filtrarPorClinica(avisos, minha), [avisos, minha])
+  const unidadeAgenda = minha || selecionada
+  const pendentesAprov = decisoesVistas.filter((d) => d.status === 'pendente_aprovacao' || d.status === 'revisao_manual')
 
   const decisaoSel =
     decisoes.find((d) => d.unidade_id === selecionada && (d.status === 'pendente_aprovacao' || d.status === 'revisao_manual')) ??
@@ -431,10 +438,10 @@ export function Sala() {
         />
         <div className="sl-abas" role="tablist">
           <BotaoAba aba="decisoes" atual={aba} setAba={setAba} rotulo="Decisões" n={pendentesAprov.length} />
-          <BotaoAba aba="pendencias" atual={aba} setAba={setAba} rotulo="Perguntas" n={pendencias.length} alerta />
+          <BotaoAba aba="pendencias" atual={aba} setAba={setAba} rotulo="Perguntas" n={pendenciasVistas.length} alerta />
           <BotaoAba aba="agenda" atual={aba} setAba={setAba} rotulo="Agenda" />
           <BotaoAba aba="relato" atual={aba} setAba={setAba} rotulo="Relato" />
-          <BotaoAba aba="avisos" atual={aba} setAba={setAba} rotulo="Caixa de saída" n={avisos.length} />
+          <BotaoAba aba="avisos" atual={aba} setAba={setAba} rotulo="Caixa de saída" n={avisosVistos.length} />
         </div>
 
         <div className="sl-lista">
@@ -444,21 +451,23 @@ export function Sala() {
             </button>
           )}
 
+          {nomeMinha && <p className="sl-ajuda">Mostrando só {nomeMinha}. Para ver todas as unidades, limpe o campo "Gerente de"</p>}
+
           {aba === 'decisoes' && (
             <>
-              {unidadeSel && !decisaoSel && (
+              {unidadeSel && !decisaoSel && (!minha || selecionada === minha) && (
                 <p className="sl-vazio">
                   {nomeCurto(unidadeSel.nome)} não tem decisão hoje. Mande um relato da equipe ou peça a avaliação desta unidade
                 </p>
               )}
-              {decisoes.length === 0 && (
+              {decisoesVistas.length === 0 && !(unidadeSel && !decisaoSel && selecionada === minha) && (
                 <Vazio
                   titulo="Nenhuma decisão hoje"
                   texto="O agente propõe um nível quando há tiroteio perto de uma unidade ou quando a equipe manda um relato. Médio ele executa sozinho; alto e crítico esperam você aqui"
                   acao={{ rotulo: 'Escrever um relato', fazer: () => setAba('relato') }}
                 />
               )}
-              {decisoes.map((d) => (
+              {decisoesVistas.map((d) => (
                 <CartaoDecisao
                   key={d.id}
                   d={d}
@@ -478,7 +487,7 @@ export function Sala() {
 
           {aba === 'pendencias' && (
             <>
-              {pendencias.length === 0 ? (
+              {pendenciasVistas.length === 0 ? (
                 <Vazio
                   titulo="Nenhuma pergunta agora"
                   texto="Quando o agente não tem certeza, por exemplo um relato que cita um lugar ambíguo, ele pausa e pergunta aqui. A mesma investigação continua com a sua resposta"
@@ -487,7 +496,7 @@ export function Sala() {
               ) : (
                 <p className="sl-ajuda">O agente pausou e espera a sua resposta para continuar</p>
               )}
-              {pendencias.map((p) => (
+              {pendenciasVistas.map((p) => (
                 <CartaoPendencia
                   key={p.id}
                   p={p}
@@ -506,8 +515,9 @@ export function Sala() {
 
           {aba === 'relato' && (
             <Relato
-              unidades={[...porId.values()]}
-              inicial={selecionada}
+              key={minha}
+              unidades={minha ? [...porId.values()].filter((u) => u.id === minha) : [...porId.values()]}
+              inicial={minha || selecionada}
               ocupado={exec?.status === 'rodando'}
               onEnviar={(uid, texto) => {
                 setSelecionada(uid)
@@ -516,9 +526,9 @@ export function Sala() {
             />
           )}
 
-          {aba === 'agenda' && <Agenda unidadeId={selecionada} nome={unidadeSel?.nome} recarga={avisos.length + decisoes.length} nivel={nivelVigente(selecionada, decisoes, unidadeSel)} />}
+          {aba === 'agenda' && <Agenda unidadeId={unidadeAgenda} nome={unidadeAgenda ? porId.get(unidadeAgenda)?.nome : undefined} recarga={avisos.length + decisoes.length} nivel={nivelVigente(unidadeAgenda, decisoes, unidadeAgenda ? porId.get(unidadeAgenda) : undefined)} />}
 
-          {aba === 'avisos' && <CaixaSaida avisos={avisos} porId={porId} onAbrir={setCelular} />}
+          {aba === 'avisos' && <CaixaSaida avisos={avisosVistos} porId={porId} onAbrir={setCelular} />}
         </div>
       </aside>
     </div>

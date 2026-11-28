@@ -101,3 +101,8 @@ export function lerRota(hash: string = globalThis.location?.hash ?? ''): Rota {
 export function ir(r: Rota) {
   globalThis.location.hash = r === 'manifesto' ? '/' : `/${r}`
 }
+
+/** Só os itens da clínica escolhida em "Gerente de"; sem clínica escolhida, todos. */
+export function filtrarPorClinica<T extends { unidade_id: string }>(itens: T[], clinicaId: string): T[] {
+  return clinicaId ? itens.filter((i) => i.unidade_id === clinicaId) : itens
+}

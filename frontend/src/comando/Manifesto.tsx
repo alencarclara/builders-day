@@ -227,10 +227,12 @@ export function Manifesto() {
         {FOTOS.capa && <span className="dc-credito">{FOTOS.capa.credito}</span>}
       </section>
 
-      {ENREDO.map((c, i) => {
+      <Problema />
+
+      {ENREDO.filter((c) => !c.foto).map((c) => {
         const foto = c.foto ? FOTOS[c.foto] : undefined
         return (
-          <section key={c.id} className={`dc-cena${i % 2 ? ' inversa' : ''}`}>
+          <section key={c.id} className="dc-cena">
             {foto ? (
               <figure className="dc-cena-foto">
                 <img src={foto.src} alt={foto.alt} loading="lazy" />
@@ -368,5 +370,60 @@ export function Manifesto() {
         })}
       </div>
     </div>
+  )
+}
+
+/** As três cenas do problema numa seção só: dados e fontes à esquerda, as fotos num carrossel ao lado. */
+const PROBLEMA = ENREDO.filter((c) => c.foto)
+const TROCA_MS = 6000
+
+function Problema() {
+  const [i, setI] = useState(0)
+  const [pausa, setPausa] = useState(false)
+
+  // avança sozinho; parar o mouse em cima pausa, e quem pede menos movimento não ganha troca automática
+  useEffect(() => {
+    if (pausa || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const t = window.setTimeout(() => setI((x) => (x + 1) % PROBLEMA.length), TROCA_MS)
+    return () => clearTimeout(t)
+  }, [pausa, i])
+
+  const atual = FOTOS[PROBLEMA[i].foto ?? '']
+
+  return (
+    <section className="dc-cena dc-problema" onMouseEnter={() => setPausa(true)} onMouseLeave={() => setPausa(false)}>
+      <div className="dc-problema-dados">
+        <span className="mc-selo">o problema</span>
+        <ol>
+          {PROBLEMA.map((c, k) => (
+            <li key={c.id} className={k === i ? 'on' : undefined} onClick={() => setI(k)}>
+              <h2>{c.titulo}</h2>
+              <p>{c.texto}</p>
+              {c.fonte && <small>Fonte: {c.fonte}</small>}
+            </li>
+          ))}
+        </ol>
+      </div>
+      <figure className="dc-cena-foto dc-carrossel" aria-roledescription="carrossel" aria-label="Fotos do problema">
+        {PROBLEMA.map((c, k) => {
+          const f = FOTOS[c.foto ?? '']
+          return f ? (
+            <img key={c.id} src={f.src} alt={f.alt} className={k === i ? 'on' : undefined} aria-hidden={k !== i} loading="lazy" />
+          ) : null
+        })}
+        {atual && <figcaption>{atual.credito}</figcaption>}
+        <div className="dc-carrossel-pontos">
+          {PROBLEMA.map((c, k) => (
+            <button
+              key={c.id}
+              className={k === i ? 'on' : undefined}
+              onClick={() => setI(k)}
+              aria-label={`Foto ${k + 1} de ${PROBLEMA.length}: ${c.titulo}`}
+              aria-current={k === i}
+            />
+          ))}
+        </div>
+      </figure>
+    </section>
   )
 }

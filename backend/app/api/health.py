@@ -13,6 +13,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 
 from app import clock, servicos as montagem
+from app.agente import modelo
 
 router = APIRouter()
 
@@ -47,6 +48,8 @@ class Saude(BaseModel):
     servicos: dict[str, StatusServico]
     # última consulta ao Fogo Cruzado: ao_vivo ou cache (API fora). None = ainda não consultou.
     fogo_cruzado: ConsultaFogoCruzado | None = None
+    # provedor e modelo de cada tarefa do agente (fase A na Anthropic; o resto em modelos chineses)
+    agente: dict[str, str] = {}
 
 
 def _status(variaveis: tuple[str, ...]) -> StatusServico:
@@ -72,6 +75,7 @@ def saude() -> Saude:
                         agora_local=clock.local(agora).isoformat()),
         servicos=_servicos(),
         fogo_cruzado=_ultima_consulta_fc(),
+        agente={t: f"{modelo.provedor(t)}:{modelo.modelo_configurado(t)}" for t in modelo.TAREFAS},
     )
 
 

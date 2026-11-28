@@ -6,7 +6,7 @@ cliente = TestClient(app)
 
 
 def test_saude_responde_sem_chaves(monkeypatch):
-    for var in ("FOGO_CRUZADO_EMAIL", "FOGO_CRUZADO_PASSWORD", "OPENROUTER_API_KEY"):
+    for var in ("FOGO_CRUZADO_EMAIL", "FOGO_CRUZADO_PASSWORD", "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY"):
         monkeypatch.delenv(var, raising=False)
     r = cliente.get("/saude")
     assert r.status_code == 200

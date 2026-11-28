@@ -269,6 +269,8 @@ GET  /replay/placar            → acertos vs gabarito + lista de erros   # regr
 GET  /saude                    → status das APIs externas (ao vivo / cache)
 GET  /unidades?todas=          → Clínicas da Família carregadas (sem coordenadas)
 GET  /execucoes/{id}           → status, passos, decisões e avisos de uma execução
+POST /avaliacao/rodar          {unidade_id, gerente?, observacao?} → {execucao_id}   # pedido do gerente
+GET  /unidades/{id}/agenda     → agenda do dia (fictícia) com a oferta de remarcação de cada paciente
 ```
 
 Para começar, combinar com o front um **mock JSON** com exatamente esses formatos.

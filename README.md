@@ -4,12 +4,12 @@
 Bibliotecas e serviços de terceiros usados (o restante do código foi escrito no evento):
 
 
-- [OpenRouter](https://openrouter.ai): serviço por onde passam as chamadas de modelo dos agentes (Claude Opus 5.5).
+- [OpenRouter](https://openrouter.ai): por onde passam as chamadas das partes mais simples do agente (fase B e comentário do placar), em modelos de empresas chinesas: `z-ai/glm-5.3`, com `deepseek/deepseek-v4.1-flash` e `qwen/qwen3.8-flash` de reserva.
 - [FastAPI](https://pypi.org/project/fastapi/): framework das rotas da API.
 - [Uvicorn](https://pypi.org/project/uvicorn/): servidor que roda a aplicação.
 - [Docker](https://hub.docker.com/_/python): imagem oficial `python:3.12-slim`.
 - [httpx](https://pypi.org/project/httpx/): cliente HTTP usado para chamar o OpenRouter.
-- [anthropic](https://pypi.org/project/anthropic/): SDK oficial da API do Claude, mantido como caminho de reserva (`AGENTE_PROVEDOR=anthropic`).
+- [anthropic](https://pypi.org/project/anthropic/): SDK oficial da API do Claude. A fase A do agente, que pensa o nível de risco, roda no Claude Opus 5.5 por ela.
 - [PyYAML](https://pypi.org/project/PyYAML/): leitura dos limites da regra-guarda (`regra.yaml`).
 - [tzdata](https://pypi.org/project/tzdata/): fuso horário de Brasília.
 - [pytest](https://pypi.org/project/pytest/): testes.

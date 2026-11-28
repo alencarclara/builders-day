@@ -11,6 +11,7 @@ Formato interno (o que o loop guarda e reenvia):
 from __future__ import annotations
 
 import json
+import logging
 import os
 import time
 from dataclasses import dataclass, field  # noqa: F401
@@ -18,8 +19,8 @@ from typing import Any, Callable
 
 import httpx
 
-MODELO_OPENROUTER = "anthropic/claude-opus-5.5"  # conferido no catálogo do OpenRouter em 28/11/2026
-MODELO_ANTHROPIC = "claude-opus-5-5"
+log = logging.getLogger("modelo")
+
 URL_OPENROUTER = "https://openrouter.ai/api/v1/chat/completions"
 MAX_TOKENS = 16000
 TENTATIVAS = 3
@@ -40,21 +41,75 @@ class Resposta:
 Chamador = Callable[[str, list[dict[str, Any]], list[dict[str, Any]]], Resposta]
 
 
-def provedor() -> str:
-    escolhido = os.environ.get("AGENTE_PROVEDOR", "").strip().lower()
-    if escolhido:
+_CHAVE = {"anthropic": "ANTHROPIC_API_KEY", "openrouter": "OPENROUTER_API_KEY"}
+
+
+def _outro(p: str) -> str:
+    return "openrouter" if p == "anthropic" else "anthropic"
+
+
+def _tem_chave(p: str) -> bool:
+    return bool(os.environ.get(_CHAVE.get(p, "")))
+
+
+def provedor(tarefa: str = "fase_a") -> str:
+    """Provedor da tarefa: o configurado, ou o outro quando só ele tem chave."""
+    escolhido = (os.environ.get(f"AGENTE_PROVEDOR_{tarefa.upper()}") or os.environ.get("AGENTE_PROVEDOR")
+                 or TAREFAS.get(tarefa, TAREFAS["fase_a"])["provedor"]).strip().lower()
+    if escolhido not in _CHAVE:
+        escolhido = TAREFAS.get(tarefa, TAREFAS["fase_a"])["provedor"]
+    if not _tem_chave(escolhido) and _tem_chave(_outro(escolhido)):
+        return _outro(escolhido)
+    return escolhido
+
+
+# Provedor, modelo, reservas e esforço de raciocínio por tarefa.
+#   - Quem pensa o nível de risco (fase A) roda na API da Anthropic.
+#   - As partes mais simples (fase B: agenda, encaminhar, redigir avisos; e o comentário do placar)
+#     rodam em modelos de empresas chinesas pelo OpenRouter. Os freios e a conferência dessas partes
+#     estão em código, então o modelo erra pouco sem ser pego.
+# Cada tarefa tem um modelo em cada provedor: se o provedor dela falhar ou não tiver chave, o outro
+# assume (ver chamador_padrao). Tudo pode ser trocado por variável de ambiente, sem mexer no código:
+# AGENTE_PROVEDOR_<TAREFA>, AGENTE_MODELO_<TAREFA>, AGENTE_RESERVA_<TAREFA> (lista separada por
+# vírgula, só no OpenRouter) e AGENTE_EFFORT_<TAREFA>, com TAREFA em FASE_A, FASE_B ou COMENTARIO.
+GLM, DEEPSEEK_FLASH, QWEN_FLASH, QWEN_MAX = ("z-ai/glm-5.3", "deepseek/deepseek-v4.1-flash",
+                                             "qwen/qwen3.8-flash", "qwen/qwen4-max")
+TAREFAS: dict[str, dict[str, Any]] = {
+    "fase_a": {"provedor": "anthropic", "anthropic": "claude-opus-5-5", "openrouter": QWEN_MAX,
+               "reservas": [GLM], "esforco": "medium"},
+    "fase_b": {"provedor": "openrouter", "openrouter": GLM, "anthropic": "claude-sonnet-5-5",
+               "reservas": [DEEPSEEK_FLASH, QWEN_FLASH], "esforco": "medium"},
+    "comentario": {"provedor": "openrouter", "openrouter": GLM, "anthropic": "claude-sonnet-5-5",
+                   "reservas": [DEEPSEEK_FLASH, QWEN_FLASH], "esforco": "medium"},
+}
+
+
+def _da_tarefa(tarefa: str, campo: str) -> str | None:
+    return os.environ.get(f"{campo}_{tarefa.upper()}")
+
+
+def modelo_configurado(tarefa: str = "fase_a", no_provedor: str | None = None) -> str:
+    cfg = TAREFAS.get(tarefa, TAREFAS["fase_a"])
+    p = no_provedor or provedor(tarefa)
+    escolhido = _da_tarefa(tarefa, "AGENTE_MODELO")
+    # o modelo pedido por variável vale para o provedor a que pertence ("fornecedor/modelo" = OpenRouter)
+    if escolhido and ("/" in escolhido) == (p == "openrouter"):
         return escolhido
-    return "openrouter" if os.environ.get("OPENROUTER_API_KEY") else "anthropic"
+    return cfg[p]
 
 
-def modelo_configurado() -> str:
-    if provedor() == "openrouter":
-        return os.environ.get("AGENTE_MODELO") or MODELO_OPENROUTER
-    return MODELO_ANTHROPIC
+def reservas_configuradas(tarefa: str = "fase_a") -> list[str]:
+    """Modelos que o OpenRouter tenta, em ordem, se o principal estiver indisponível."""
+    bruto = _da_tarefa(tarefa, "AGENTE_RESERVA")
+    lista = ([m.strip() for m in bruto.split(",") if m.strip()] if bruto is not None
+             else list(TAREFAS.get(tarefa, TAREFAS["fase_a"])["reservas"]))
+    principal = modelo_configurado(tarefa, "openrouter")
+    return [m for m in lista if m != principal]
 
 
-def _esforco() -> str:
-    return os.environ.get("AGENTE_EFFORT", "medium")
+def _esforco(tarefa: str = "fase_a") -> str:
+    return (_da_tarefa(tarefa, "AGENTE_EFFORT") or os.environ.get("AGENTE_EFFORT")
+            or TAREFAS.get(tarefa, TAREFAS["fase_a"])["esforco"])
 
 
 # ----------------------------------------------------------------- OpenRouter
@@ -66,7 +121,10 @@ def ferramentas_para_openai(definicoes: list[dict[str, Any]]) -> list[dict[str, 
 
 
 def mensagens_para_openai(sistema: str, mensagens: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    saida: list[dict[str, Any]] = [{"role": "system", "content": sistema}]
+    # O prompt fixo (com as ferramentas, que vêm antes dele) é igual em todas as rodadas de uma
+    # execução: marcado para cache, as rodadas seguintes pagam uma fração do preço de entrada.
+    saida: list[dict[str, Any]] = [{"role": "system", "content": [
+        {"type": "text", "text": sistema, "cache_control": {"type": "ephemeral"}}]}]
     for m in mensagens:
         conteudo = m["content"]
         if isinstance(conteudo, str):
@@ -124,26 +182,29 @@ def resposta_de_openai(corpo: dict[str, Any]) -> Resposta:
     if any(b["type"] == "tool_use" for b in blocos):
         parada = "tool_use"
     u = corpo.get("usage") or {}
-    uso = {"tokens_entrada": u.get("prompt_tokens", 0), "tokens_saida": u.get("completion_tokens", 0)}
+    uso = {"tokens_entrada": u.get("prompt_tokens", 0), "tokens_saida": u.get("completion_tokens", 0),
+           "tokens_cache": (u.get("prompt_tokens_details") or {}).get("cached_tokens", 0) or 0}
     if u.get("cost") is not None:
         uso["custo_usd"] = u["cost"]
     return Resposta(parada, blocos, corpo.get("model", ""), uso)
 
 
 def chamar_openrouter(sistema: str, mensagens: list[dict[str, Any]],
-                      definicoes: list[dict[str, Any]]) -> Resposta:
+                      definicoes: list[dict[str, Any]], tarefa: str = "fase_a") -> Resposta:
     chave = os.environ.get("OPENROUTER_API_KEY")
     if not chave:
         raise ErroModelo("OPENROUTER_API_KEY não está definida")
     corpo: dict[str, Any] = {
-        "model": modelo_configurado(),
+        "model": modelo_configurado(tarefa, "openrouter"),
         "messages": mensagens_para_openai(sistema, mensagens),
-        "tools": ferramentas_para_openai(definicoes),
-        "tool_choice": "auto",
         "max_tokens": MAX_TOKENS,
-        "reasoning": {"effort": _esforco()},
+        "reasoning": {"effort": _esforco(tarefa)},
+        "usage": {"include": True},  # devolve o custo da chamada
     }
-    reservas = [m.strip() for m in os.environ.get("AGENTE_MODELOS_RESERVA", "").split(",") if m.strip()]
+    if definicoes:
+        corpo["tools"] = ferramentas_para_openai(definicoes)
+        corpo["tool_choice"] = "auto"
+    reservas = reservas_configuradas(tarefa)
     if reservas:
         corpo["models"] = [corpo["model"], *reservas]  # o OpenRouter tenta na ordem
     ultimo = ""
@@ -165,15 +226,19 @@ def chamar_openrouter(sistema: str, mensagens: list[dict[str, Any]],
 
 # ------------------------------------------------------------------ Anthropic
 def chamar_anthropic(sistema: str, mensagens: list[dict[str, Any]],
-                     definicoes: list[dict[str, Any]]) -> Resposta:
+                     definicoes: list[dict[str, Any]], tarefa: str = "fase_a") -> Resposta:
     import anthropic  # dependência opcional: só no modo de reserva
 
+    # Uma conversa que começou no OpenRouter pode chegar aqui (troca de provedor por falha): os blocos
+    # de raciocínio de outros modelos não existem para a API da Anthropic e ficam de fora.
+    limpas = [m if isinstance(m["content"], str) else
+              {**m, "content": [b for b in m["content"] if b.get("type") != "raciocinio"]} for m in mensagens]
     try:
         r = anthropic.Anthropic().beta.messages.create(
-            model=MODELO_ANTHROPIC, max_tokens=MAX_TOKENS,
+            model=modelo_configurado(tarefa, "anthropic"), max_tokens=MAX_TOKENS,
             system=[{"type": "text", "text": sistema, "cache_control": {"type": "ephemeral"}}],
-            tools=definicoes, messages=mensagens,
-            thinking={"type": "adaptive"}, output_config={"effort": _esforco()},
+            tools=definicoes, messages=limpas,
+            thinking={"type": "adaptive"}, output_config={"effort": _esforco(tarefa)},
             # se um classificador recusar, a API refaz no modelo de reserva na mesma chamada
             betas=["server-side-fallback-2026-07-01"], fallbacks="default",
         )
@@ -189,5 +254,19 @@ def chamar_anthropic(sistema: str, mensagens: list[dict[str, Any]],
     return Resposta(r.stop_reason or "end_turn", blocos, r.model, uso)
 
 
-def chamador_padrao() -> Chamador:
-    return chamar_openrouter if provedor() == "openrouter" else chamar_anthropic
+_CHAMAR = {"openrouter": chamar_openrouter, "anthropic": chamar_anthropic}
+
+
+def chamador_padrao(tarefa: str = "fase_a") -> Chamador:
+    """Chamador da tarefa, com modelo, reservas e esforço. Se o provedor dela falhar, o outro assume."""
+    def chamar(sistema: str, mensagens: list[dict[str, Any]], definicoes: list[dict[str, Any]]) -> Resposta:
+        principal = provedor(tarefa)
+        try:
+            return _CHAMAR[principal](sistema, mensagens, definicoes, tarefa)
+        except ErroModelo as e:
+            reserva = _outro(principal)
+            if not _tem_chave(reserva):
+                raise
+            log.warning("%s falhou na tarefa %s (%s); tentando %s", principal, tarefa, e, reserva)
+            return _CHAMAR[reserva](sistema, mensagens, definicoes, tarefa)
+    return chamar

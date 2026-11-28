@@ -178,3 +178,14 @@ Achados do portão com chamadas reais (`backend/tests/casos_reais.py`, caso `cli
 - **Teto no código:** `AGENTE_TETO_OPENROUTER_USD` (em dólares; padrão 5, o limite diário da chave; 0 desliga). O agente confere o gasto real da chave no OpenRouter no máximo uma vez por minuto. Passou do teto, o OpenRouter deixa de ser chamado: a tarefa segue na Anthropic, se houver chave, ou a execução vai para revisão manual.
 - **O agendador gasta sozinho.** Toda fase B marca uma reavaliação; a reavaliação roda a fase A; se o nível continuar em médio ou mais, vem outra fase B e outra reavaliação. Enquanto houver unidade acima de baixo no banco do deploy, o ciclo se repete sem ninguém olhar. Para a demo isso é o comportamento desejado. Fora dela, `AGENDADOR=0` desliga, e `LIMITE_EXECUCOES_HORA` limita.
 - **Variáveis antigas que o código não lê mais:** `AGENTE_MODELO` e `AGENTE_MODELOS_RESERVA` (globais). Valem agora as por tarefa: `AGENTE_PROVEDOR_<TAREFA>`, `AGENTE_MODELO_<TAREFA>`, `AGENTE_RESERVA_<TAREFA>`, `AGENTE_EFFORT_<TAREFA>`, com `FASE_A`, `FASE_B`, `RESPOSTA` e `COMENTARIO`. `AGENTE_PROVEDOR` (global) ainda força um provedor para todas as tarefas; se estiver como `openrouter` no Railway, a fase A roda em `qwen/qwen4-max` em vez do Claude.
+
+## Agendador: prazo da pergunta e gatilho de tiroteio novo (Milena, 15h10)
+
+Feito na branch `plataforma/gatilhos-do-agendador`, em `backend/app/servicos.py`, com testes em `backend/tests/test_gatilhos.py`. O laço do agendador (`iniciar_agendador`) agora roda três tarefas a cada volta; a falha de uma não impede as outras.
+
+- **`expirar_pendencias_vencidas()`**: pergunta do agente sem resposta há mais de `PRAZO_PENDENCIA_MIN` minutos (padrão 15; 0 desliga) chama `loop.expirar_pendencia`. A execução vai para revisão manual; na fase A, a unidade fica com o nível da regra. A pendência é fechada com o gerente "sistema" e sai da lista de `GET /pendencias`.
+- **`rodar_tiroteios_novos()`**: o gatilho "tiroteio novo" do fluxograma. A cada volta, consulta os tiroteios recentes (o que sincroniza com o Fogo Cruzado, no máximo a cada 2 minutos) e, para cada tiroteio que ainda não tinha visto, dispara a fase A para a unidade da atenção primária mais próxima, se ela estiver dentro do raio da regra-guarda. Só dispara quando a regra vê risco e a unidade não tem decisão valendo nesse nível nem proposta esperando o gerente. As vizinhas ficam com o agente, que as avalia na mesma execução.
+  - A primeira volta depois que o servidor sobe só toma nota do que já existia: tiroteio anterior à subida não dispara.
+  - Conta no limite de custo, na mesma cota das reavaliações. Se o limite estourar, o tiroteio fica para a volta seguinte.
+  - `GATILHO_TIROTEIO=0` desliga. No relógio simulado (Validação) os dois ficam parados.
+- **Custo:** cada tiroteio novo perto de uma clínica é uma fase A, que hoje roda no Claude Opus pela API da Anthropic. Em dia de operação, com vários registros seguidos, isso soma.

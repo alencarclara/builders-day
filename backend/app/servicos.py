@@ -90,6 +90,8 @@ def configurar(p: PlataformaSQLite, *, tipos_cnes: dict[str, str] | None = None,
     """Para testes: banco em memória, modelo falso e execução síncrona."""
     global _plataforma, _tipos, _chamar, _fundo
     with _trava:
+        global _tiroteios_vistos
+        _tiroteios_vistos = None
         _plataforma, _tipos, _chamar, _fundo = p, tipos_cnes or {}, chamar, fundo
 
 
@@ -204,6 +206,100 @@ def rodar_reavaliacoes_vencidas() -> list[str]:
     return disparadas
 
 
+# ---------------------------------------------------------------- prazo da pergunta ao gerente
+def expirar_pendencias_vencidas() -> list[str]:
+    """Pergunta do agente sem resposta há mais de PRAZO_PENDENCIA_MIN minutos (padrão 15; 0 desliga):
+    a execução deixa de esperar e vai para revisão manual. Na fase A, a unidade fica com o nível da regra.
+    Devolve os ids das pendências expiradas."""
+    from datetime import datetime, timedelta, timezone
+
+    prazo_min = float(os.environ.get("PRAZO_PENDENCIA_MIN", "15"))
+    p = plataforma()
+    if prazo_min <= 0 or clock.modo() == "simulado":
+        return []
+    limite = p.agora() - timedelta(minutes=prazo_min)
+    expiradas = []
+    for pend in p.listar_pendencias(abertas=True):
+        criada = datetime.fromisoformat(pend["criada_em"])
+        if criada.tzinfo is None:
+            criada = criada.replace(tzinfo=timezone.utc)
+        if criada > limite:
+            continue
+        try:
+            loop.expirar_pendencia(pend["id"], p)
+        except ValueError:  # a execução já seguiu por outro caminho; só fecha a pergunta
+            log.info("pendência %s vencida sem execução esperando", pend["id"])
+        p.responder_pendencia(pend["id"], f"(sem resposta em {prazo_min:g} min; seguiu para revisão manual)", "sistema")
+        expiradas.append(pend["id"])
+    return expiradas
+
+
+# ---------------------------------------------------------------- gatilho: tiroteio novo
+_CENTRO_DO_RIO, _RAIO_DA_CIDADE_M = (-22.90, -43.35), 70_000
+_tiroteios_vistos: set[str] | None = None
+
+
+def rodar_tiroteios_novos() -> list[str]:
+    """Acorda o agente quando o Fogo Cruzado registra um tiroteio novo perto de uma unidade.
+
+    Uma execução por tiroteio, para a unidade da atenção primária mais próxima dentro do raio da
+    regra-guarda; as vizinhas ficam com o agente, que as avalia na mesma execução. Só dispara se a
+    regra vê risco e a unidade ainda não tem decisão nesse nível nem proposta esperando o gerente.
+    A primeira volta só toma nota do que já existia. Conta no limite de custo, como as reavaliações.
+    GATILHO_TIROTEIO=0 desliga. Devolve os ids das execuções.
+    """
+    global _tiroteios_vistos
+    from datetime import timedelta
+
+    from fastapi import HTTPException
+
+    from app.contratos import ORDEM_NIVEL
+    from app.ferramentas import no_escopo
+    from app.limites import limitador
+    from app.regra import guarda
+
+    p = plataforma()
+    if clock.modo() == "simulado" or os.environ.get("GATILHO_TIROTEIO", "1") == "0":
+        return []
+    agora = p.agora()
+    desde = agora - timedelta(hours=guarda.janela_maxima_h())
+    recentes, _ = p.buscar_tiroteios(*_CENTRO_DO_RIO, _RAIO_DA_CIDADE_M, desde, agora)  # sincroniza com o Fogo Cruzado
+    ids = {t.id for t in recentes}
+    if _tiroteios_vistos is None:
+        _tiroteios_vistos = ids
+        return []
+    novos = sorted((t for t in recentes if t.id not in _tiroteios_vistos), key=lambda t: t.quando)
+    _tiroteios_vistos |= ids
+    if not novos:
+        return []
+    unidades = [u for u in p.listar_unidades() if no_escopo(u)]
+    situacao = p.situacao_das_unidades()
+    disparadas: list[str] = []
+    feitas: set[str] = set()
+    for t in novos:
+        perto = min(((guarda.distancia_m(u.lat, u.lon, t.lat, t.lon), u.id, u) for u in unidades), default=None)
+        if perto is None or perto[0] > guarda.raio_maximo_m() or perto[1] in feitas:
+            continue
+        distancia, _, u = perto
+        regra = guarda.avaliar(u, recentes, p.ler_relatos(u.id, desde), agora)
+        s = situacao.get(u.id) or {}
+        vigente = s.get("vigente") or {}
+        ja_coberta = vigente.get("nivel") in ORDEM_NIVEL and ORDEM_NIVEL[vigente["nivel"]] >= ORDEM_NIVEL[regra.nivel]
+        if regra.nivel == "baixo" or s.get("aguardando") or ja_coberta:
+            continue
+        try:
+            limitador.registrar("agendador")
+        except HTTPException:
+            log.warning("limite de custo atingido: tiroteio %s espera a próxima volta", t.id)
+            _tiroteios_vistos.discard(t.id)
+            break
+        feitas.add(u.id)
+        disparadas.append(iniciar_fase_a(Gatilho(
+            "tiroteio", u.id, tiroteio_id=t.id,
+            observacao=f"Tiroteio novo registrado no Fogo Cruzado a {round(distancia)} m da unidade.")))
+    return disparadas
+
+
 def iniciar_agendador(intervalo_s: float | None = None) -> threading.Event:
     """Thread que confere as reavaliações vencidas a cada `intervalo_s`. Devolve o evento que a para."""
     intervalo = intervalo_s or float(os.environ.get("AGENDADOR_INTERVALO_S", "30"))
@@ -211,10 +307,13 @@ def iniciar_agendador(intervalo_s: float | None = None) -> threading.Event:
 
     def volta() -> None:
         while not parar.wait(intervalo):
-            try:
-                rodar_reavaliacoes_vencidas()
-            except Exception:
-                log.exception("agendador: falha ao conferir reavaliações")
+            for nome, tarefa in (("reavaliações", rodar_reavaliacoes_vencidas),
+                                 ("perguntas sem resposta", expirar_pendencias_vencidas),
+                                 ("tiroteios novos", rodar_tiroteios_novos)):
+                try:
+                    tarefa()
+                except Exception:  # uma falha não impede as outras nem para o laço
+                    log.exception("agendador: falha em %s", nome)
 
     threading.Thread(target=volta, name="agendador", daemon=True).start()
     log.info("agendador da reavaliação ligado (a cada %.0f s)", intervalo)

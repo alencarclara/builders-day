@@ -57,6 +57,12 @@ function lerLargura(): number {
   }
 }
 
+/** Atenção primária: Clínica da Família e Centro Municipal de Saúde, as unidades que recebem decisão. */
+function atencaoPrimaria(nome: string): boolean {
+  const n = ` ${nome.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase()} `
+  return [' CF ', ' CMS ', 'CLINICA DA FAMILIA', 'CENTRO MUNICIPAL DE SAUDE'].some((m) => n.includes(m))
+}
+
 export function Sala() {
   const [largura, setLargura] = useState(lerLargura)
   const [arrastando, setArrastando] = useState(false)
@@ -74,7 +80,8 @@ export function Sala() {
   const [pendencias, setPendencias] = useState<Pendencia[]>([])
   const [avisos, setAvisos] = useState<Aviso[]>([])
   const [erro, setErro] = useState<string | null>(null)
-  const [gerente, setGerente] = useState(lerGerente)
+  // a gerente se identifica pela clínica; o que fica guardado no navegador é o id da unidade
+  const [clinica, setClinica] = useState(lerGerente)
   const [aba, setAba] = useState<Aba>('decisoes')
   const [selecionada, setSelecionada] = useState<string | undefined>()
   const [exec, setExec] = useState<ExecucaoAoVivo | null>(null)
@@ -162,6 +169,19 @@ export function Sala() {
     for (const u of unidades) m.set(u.id, { ...m.get(u.id), ...u, lat: u.lat ?? m.get(u.id)?.lat, lon: u.lon ?? m.get(u.id)?.lon })
     return m
   }, [base, unidades])
+  const clinicas = useMemo(
+    () =>
+      [...porId.values()]
+        .filter((u) => atencaoPrimaria(u.nome))
+        .map((u) => ({ id: u.id, nome: nomeCurto(u.nome) }))
+        .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
+    [porId],
+  )
+  // o nome que vai para o registro de cada decisão
+  const gerente = useMemo(() => {
+    const u = clinicas.find((c) => c.id === clinica)
+    return u ? `Gerente · ${u.nome}`.slice(0, 120) : ''
+  }, [clinicas, clinica])
   const decisoes = useMemo(() => painel?.decisoes ?? [], [painel])
   const pendentesAprov = decisoes.filter((d) => d.status === 'pendente_aprovacao' || d.status === 'revisao_manual')
 
@@ -256,24 +276,29 @@ export function Sala() {
         </div>
         <span className="sl-espaco" />
         <label className="sl-gerente">
-          <span>Gerente</span>
-          <input
-            value={gerente}
-            type="text"
-            name="gerente"
-            autoComplete="off"
-            placeholder="seu nome"
-            title="O nome vai para o registro de cada decisão"
+          <span>Gerente de</span>
+          <select
+            value={clinicas.some((c) => c.id === clinica) ? clinica : ''}
+            name="clinica"
+            title="A clínica escolhida vai para o registro de cada decisão"
             onChange={(e) => {
-              setGerente(e.target.value)
+              setClinica(e.target.value)
               gravarGerente(e.target.value)
+              if (e.target.value) setSelecionada(e.target.value)
             }}
-          />
+          >
+            <option value="">{clinicas.length ? 'escolha sua clínica' : 'carregando clínicas…'}</option>
+            {clinicas.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nome}
+              </option>
+            ))}
+          </select>
         </label>
         <button
           className="sl-btn primario"
           disabled={exec?.status === 'rodando' || (!!selecionada && semGerente)}
-          title={selecionada && semGerente ? 'Escreva seu nome para pedir a avaliação' : ''}
+          title={selecionada && semGerente ? 'Escolha sua clínica para pedir a avaliação' : ''}
           onClick={() =>
             selecionada ? void acao(() => api.avaliar(selecionada, gerente.trim())) : setAba('relato')
           }
@@ -665,7 +690,7 @@ function CartaoDecisao(props: {
               </button>
             </div>
           )}
-          {modo === 'nada' && props.semGerente && <p className="meta sl-dica">Escreva seu nome no topo para decidir</p>}
+          {modo === 'nada' && props.semGerente && <p className="meta sl-dica">Escolha sua clínica no topo para decidir</p>}
           {modo !== 'nada' && (
             <form
               className="sl-form"

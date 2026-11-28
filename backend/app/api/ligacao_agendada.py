@@ -257,10 +257,12 @@ function nomes(e){ for (const k of ['u-espera','u-chamando','u-conversa']) $(k).
   $('s-espera').textContent = 'Atendimento: ' + e.servico + ' · ' + e.paciente; }
 function semLigacao(){ CODIGO = null; horaMs = null; mostrar('espera'); pararToque();
   for (const k of ['u-espera','u-chamando','u-conversa']) $(k).textContent = 'Nenhuma ligação agendada';
-  $('s-espera').textContent = 'Agende na sala da gerente, aba Agenda. Esta página toca sozinha na hora marcada.';
+  $('s-espera').textContent = textoEspera();
   $('conta').textContent = '--:--'; $('hora-txt').textContent = ''; carregarOpcoes(); }
 // agendar daqui mesmo: só na página única (/ligacao), quando não há ligação esperando
-let opcoesEm = 0;
+let opcoesEm = 0, temOpcoes = false;
+function textoEspera(){ return temOpcoes ? 'Escolha o paciente e a hora: esta página toca nesse horário.'
+  : 'Agende na sala da gerente, aba Agenda. Esta página toca sozinha na hora marcada.'; }
 async function carregarOpcoes(){
   if (!UNICA || Date.now() - opcoesEm < 15000) return; opcoesEm = Date.now();
   let j; try { j = await (await fetch('/ligacao-agendada/opcoes', {cache: 'no-store'})).json(); } catch (x) { return; }
@@ -269,10 +271,9 @@ async function carregarOpcoes(){
     o.textContent = a.paciente + ' · ' + a.servico + ' ' + a.hora + ' · ' + a.unidade; sel.appendChild(o); }
   if (antes) sel.value = antes;
   if (!$('ag-hora').value) $('ag-hora').value = j.sugestao || '';
-  const tem = sel.options.length > 0; $('agendar').hidden = false; $('ag-enviar').disabled = !tem; sel.disabled = !tem;
+  const tem = sel.options.length > 0; temOpcoes = tem; $('agendar').hidden = false; $('ag-enviar').disabled = !tem; sel.disabled = !tem;
   $('ag-msg').textContent = tem ? '' : 'Nenhuma unidade em alto ou crítico agora: sem paciente para ligar.';
-  $('s-espera').textContent = tem ? 'Escolha o paciente e a hora: esta página toca nesse horário.'
-    : 'Agende na sala da gerente, aba Agenda. Esta página toca sozinha na hora marcada.'; }
+  $('s-espera').textContent = textoEspera(); }
 $('agendar').addEventListener('submit', async (ev) => { ev.preventDefault();
   const id_ = $('ag-atend').value, hora = $('ag-hora').value; if (!id_ || !hora) return;
   $('ag-enviar').disabled = true; $('ag-msg').textContent = 'Agendando…';

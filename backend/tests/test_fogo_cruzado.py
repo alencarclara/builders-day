@@ -14,7 +14,9 @@ AGORA = datetime(2026, 11, 28, 12, 0, tzinfo=timezone.utc)
 
 def ocorrencia(id_, minutos_atras=30, lat="-22.8500000000", lon="-43.2500000000", policia=False, vitimas=0):
     return {"id": id_, "latitude": lat, "longitude": lon, "policeAction": policia,
-            "date": (AGORA - timedelta(minutes=minutos_atras)).isoformat().replace("+00:00", ".000Z"),
+            # como a API manda: hora de Brasília com "Z" no fim
+            "date": (AGORA - timedelta(minutes=minutos_atras)).astimezone(fc.FUSO_BRASILIA)
+                    .strftime("%Y-%m-%dT%H:%M:%S.000Z"),
             "victims": [{"situation": "Dead"}] * vitimas}
 
 
@@ -92,8 +94,11 @@ def test_tempo_limite_vira_erro():
         cliente(lento).buscar(AGORA - timedelta(hours=1), AGORA)
 
 
-def test_data_sem_fuso_e_hora_de_brasilia():
-    assert fc.ler_data("2025-01-24T06:40:00") == datetime(2025, 1, 24, 9, 40, tzinfo=timezone.utc)
+def test_data_com_z_ou_sem_fuso_e_hora_de_brasilia():
+    esperado = datetime(2025, 1, 24, 9, 40, tzinfo=timezone.utc)  # 06:40 em Brasília
+    assert fc.ler_data("2025-01-24T06:40:00.000Z") == esperado
+    assert fc.ler_data("2025-01-24T06:40:00") == esperado
+    assert fc.ler_data("2025-01-24T06:40:00-03:00") == esperado
 
 
 def test_do_ambiente(monkeypatch):

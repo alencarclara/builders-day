@@ -8,50 +8,22 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import time
 from pathlib import Path
 from typing import Any
 
-import anthropic
-
+from app.agente import modelo
+from app.agente.modelo import Chamador, ErroModelo
 from app.contratos import Gatilho, Plataforma
 from app.ferramentas import DEFINICOES, ErroFerramenta, Ferramentas
 from app.regra import guarda
 
 log = logging.getLogger("agente")
 
-MODELO = "claude-opus-5-5"
 PROMPT_VERSAO = "fase_a-v1"
 MAX_ITERACOES = 15
 MAX_COBRANCAS = 2  # vezes que o loop devolve "você encerrou sem registrar"
 _PROMPT = (Path(__file__).parent / "prompts" / "fase_a.md").read_text(encoding="utf-8")
-
-
-def _cliente() -> anthropic.Anthropic:
-    return anthropic.Anthropic()  # lê ANTHROPIC_API_KEY do ambiente
-
-
-def _chamar(cliente: Any, mensagens: list[dict[str, Any]]) -> Any:
-    params: dict[str, Any] = dict(
-        model=MODELO,
-        max_tokens=16000,
-        system=[{"type": "text", "text": _PROMPT, "cache_control": {"type": "ephemeral"}}],
-        tools=DEFINICOES,
-        messages=mensagens,
-        thinking={"type": "adaptive"},
-        output_config={"effort": os.environ.get("AGENTE_EFFORT", "medium")},
-    )
-    if os.environ.get("AGENTE_FALLBACKS", "1") == "1":
-        # Se um classificador recusar o pedido, a API refaz no modelo de reserva na mesma chamada.
-        return cliente.beta.messages.create(
-            **params, betas=["server-side-fallback-2026-07-01"], fallbacks="default")
-    return cliente.messages.create(**params)
-
-
-def _bloco(b: Any) -> dict[str, Any]:
-    """Blocos do SDK viram dicts JSON, para guardar a conversa e reenviá-la igual."""
-    return b if isinstance(b, dict) else b.model_dump(mode="json", exclude_none=True)
 
 
 def _mensagem_inicial(gatilho: Gatilho, p: Plataforma) -> str:
@@ -93,7 +65,7 @@ def _revisao_manual(execucao_id: str, gatilho_unidade: str, p: Plataforma, motiv
             "ids_relatos": [e["id"] for e in res.evidencias if e["tipo"] == "relato"],
             "status": "revisao_manual", "reabertura": False, "nivel_anterior": None,
             "reavaliar_em": None, "origem_dados": origem, "criada_em": agora,
-            "modelo": MODELO, "prompt_versao": PROMPT_VERSAO,
+            "modelo": modelo.modelo_configurado(), "prompt_versao": PROMPT_VERSAO,
         })
     p.finalizar_execucao(execucao_id, "revisao_manual", motivo)
 
@@ -108,11 +80,12 @@ class _PlataformaCarimbada:
         return getattr(self._p, nome)
 
     def salvar_decisao(self, decisao: dict[str, Any]) -> str:
-        return self._p.salvar_decisao({**decisao, "modelo": MODELO, "prompt_versao": PROMPT_VERSAO})
+        return self._p.salvar_decisao({**decisao, "modelo": modelo.modelo_configurado(),
+                                        "provedor": modelo.provedor(), "prompt_versao": PROMPT_VERSAO})
 
 
 def _rodar(execucao_id: str, unidade_gatilho: str, mensagens: list[dict[str, Any]],
-           ferr: Ferramentas, p: Plataforma, cliente: Any, ordem: int, cobrancas: int) -> str:
+           ferr: Ferramentas, p: Plataforma, chamar: Chamador, ordem: int, cobrancas: int) -> str:
     def salvar(extra: dict[str, Any] | None = None) -> None:
         p.salvar_conversa(execucao_id, {
             "mensagens": mensagens, "estado": ferr.exportar_estado(), "ordem": ordem,
@@ -120,18 +93,12 @@ def _rodar(execucao_id: str, unidade_gatilho: str, mensagens: list[dict[str, Any
 
     for _ in range(MAX_ITERACOES):
         try:
-            resp = _chamar(cliente, mensagens)
-        except anthropic.RateLimitError as e:
-            _revisao_manual(execucao_id, unidade_gatilho, p, f"limite de uso do modelo atingido ({e})")
-            return execucao_id
-        except anthropic.APIStatusError as e:
-            _revisao_manual(execucao_id, unidade_gatilho, p, f"erro {e.status_code} do modelo")
-            return execucao_id
-        except anthropic.APIConnectionError:
-            _revisao_manual(execucao_id, unidade_gatilho, p, "sem conexão com o modelo")
+            resp = chamar(_PROMPT, mensagens, DEFINICOES)
+        except ErroModelo as e:
+            _revisao_manual(execucao_id, unidade_gatilho, p, str(e))
             return execucao_id
 
-        conteudo = [_bloco(b) for b in resp.content]
+        conteudo = resp.content
         mensagens.append({"role": "assistant", "content": conteudo})
 
         if resp.stop_reason in ("refusal", "max_tokens"):
@@ -206,16 +173,17 @@ def _rodar(execucao_id: str, unidade_gatilho: str, mensagens: list[dict[str, Any
     return execucao_id
 
 
-def executar(gatilho: Gatilho, plataforma: Plataforma, cliente: Any | None = None) -> str:
+def executar(gatilho: Gatilho, plataforma: Plataforma, chamar: Chamador | None = None) -> str:
     """Roda a fase A para um gatilho. Devolve o id da execução (concluída, pausada ou em revisão)."""
     p = _PlataformaCarimbada(plataforma)
     execucao_id = p.criar_execucao(gatilho)
     mensagens = [{"role": "user", "content": _mensagem_inicial(gatilho, p)}]
     return _rodar(execucao_id, gatilho.unidade_id, mensagens, Ferramentas(p, execucao_id),
-                  p, cliente or _cliente(), ordem=0, cobrancas=0)
+                  p, chamar or modelo.chamador_padrao(), ordem=0, cobrancas=0)
 
 
-def retomar(pendencia_id: str, resposta: str, plataforma: Plataforma, cliente: Any | None = None) -> str:
+def retomar(pendencia_id: str, resposta: str, plataforma: Plataforma,
+            chamar: Chamador | None = None) -> str:
     """O gerente respondeu a um pedir_humano: a mesma execução continua de onde parou."""
     p = _PlataformaCarimbada(plataforma)
     pend = p.obter_pendencia(pendencia_id)
@@ -231,6 +199,5 @@ def retomar(pendencia_id: str, resposta: str, plataforma: Plataforma, cliente: A
     mensagens = conversa["mensagens"] + [{"role": "user", "content": resultados}]
     ferr = Ferramentas(p, execucao_id, conversa["estado"])
     ferr.pendencias_abertas = max(0, ferr.pendencias_abertas - 1)
-    # Depois da resposta, a unidade precisa de decisão: zera o contador para a conferência valer.
     return _rodar(execucao_id, conversa["unidade_gatilho"], mensagens, ferr, p,
-                  cliente or _cliente(), ordem=conversa["ordem"], cobrancas=conversa["cobrancas"])
+                  chamar or modelo.chamador_padrao(), ordem=conversa["ordem"], cobrancas=conversa["cobrancas"])

@@ -1,31 +1,28 @@
-from types import SimpleNamespace
-
 from app.agente import loop
+from app.agente.modelo import ErroModelo, Resposta
 from app.contratos import Gatilho
 from tests.fakes import cenario
 
 
 class ClienteFalso:
-    """Devolve respostas roteirizadas, como se fosse o modelo."""
+    """Faz o papel do modelo: devolve respostas roteirizadas no formato interno."""
 
     def __init__(self, roteiro):
         self.roteiro = list(roteiro)
         self.chamadas = []
-        self.beta = SimpleNamespace(messages=SimpleNamespace(create=self._create))
-        self.messages = SimpleNamespace(create=self._create)
 
-    def _create(self, **kw):
-        self.chamadas.append({**kw, "messages": list(kw["messages"])})
+    def __call__(self, sistema, mensagens, definicoes):
+        self.chamadas.append({"messages": list(mensagens)})
         return self.roteiro.pop(0)
 
 
 def usa(*usos):
-    return SimpleNamespace(stop_reason="tool_use", content=[
+    return Resposta("tool_use", [
         {"type": "tool_use", "id": f"tu-{n}-{i}", "name": n, "input": e} for i, (n, e) in enumerate(usos)])
 
 
 def fim(texto="Resumo para o gerente."):
-    return SimpleNamespace(stop_reason="end_turn", content=[{"type": "text", "text": texto}])
+    return Resposta("end_turn", [{"type": "text", "text": texto}])
 
 
 DEC = dict(unidade_id="cf-a", nivel="alto", acoes=["adiar a abertura"], justificativa="dois tiroteios a < 500 m",
@@ -48,7 +45,7 @@ def test_fluxo_completo_registra_passos_e_decisao():
     assert [x["ferramenta"] for x in p.passos] == ["ler_relatos", "buscar_tiroteios", "checar_regra", "registrar_decisao"]
     assert [x["ordem"] for x in p.passos] == [1, 2, 3, 4]
     d = p.decisoes[0]
-    assert d["status"] == "pendente_aprovacao" and d["modelo"] == loop.MODELO and d["prompt_versao"]
+    assert d["status"] == "pendente_aprovacao" and d["modelo"] and d["provedor"] and d["prompt_versao"]
     # os dois resultados da primeira rodada voltam juntos numa única mensagem
     assert len(c.chamadas[1]["messages"][-1]["content"]) == 2
 
@@ -97,3 +94,14 @@ def test_teto_de_rodadas_leva_a_revisao_manual():
     c = ClienteFalso([usa(LER)] * (loop.MAX_ITERACOES + 1))
     eid = loop.executar(GATILHO, p, c)
     assert p.execucoes[eid]["status"] == "revisao_manual" and len(c.chamadas) == loop.MAX_ITERACOES
+
+
+def test_falha_do_modelo_leva_a_revisao_manual_com_o_nivel_da_regra():
+    p = cenario()
+
+    def quebrado(sistema, mensagens, definicoes):
+        raise ErroModelo("erro 502 do OpenRouter")
+
+    eid = loop.executar(GATILHO, p, quebrado)
+    assert p.execucoes[eid]["status"] == "revisao_manual"
+    assert p.decisoes[0]["status"] == "revisao_manual" and p.decisoes[0]["nivel_regra"] == "alto"

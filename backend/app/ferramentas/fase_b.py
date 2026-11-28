@@ -10,6 +10,9 @@ from app.contratos import Atendimento, Plataforma, Unidade
 from app.ferramentas import DEFINICOES, ErroFerramenta, _ferramenta, _limitar
 from app.regra import guarda
 
+MAX_CANDIDATAS = 5      # unidades abertas checadas por consulta
+RAIO_BUSCA_M = 15_000
+
 _PEDIR_HUMANO = next(d for d in DEFINICOES if d["name"] == "pedir_humano")
 _ATENDIMENTO = {"type": "string", "description": "id do atendimento, como veio em agenda_do_dia"}
 
@@ -148,9 +151,24 @@ class FerramentasB:
             return "tem tiroteio recente por perto"
         return None
 
-    def _abertas(self, servico: str) -> list[Unidade]:
-        candidatas = self.p.buscar_unidades(self.u.lat, self.u.lon, 15_000)
-        return [v for v in candidatas if self._aberta(v, servico) is None]
+    def _abertas(self, servico: str, perto: tuple[float, float] | None = None,
+                 limite: int = MAX_CANDIDATAS) -> list[Unidade]:
+        """As `limite` unidades abertas mais próximas de `perto` (padrão: a própria unidade).
+
+        Com o cadastro real há centenas de unidades em 15 km. O filtro barato (serviço) e a ordem por
+        distância vêm antes; a checagem cara (decisões e tiroteios perto de cada uma) para no limite.
+        """
+        lat, lon = perto or (self.u.lat, self.u.lon)
+        candidatas = [v for v in self.p.buscar_unidades(self.u.lat, self.u.lon, RAIO_BUSCA_M)
+                      if servico in v.servicos]
+        candidatas.sort(key=lambda v: guarda.distancia_m(lat, lon, v.lat, v.lon))
+        abertas: list[Unidade] = []
+        for v in candidatas:
+            if self._aberta(v, servico) is None:
+                abertas.append(v)
+                if len(abertas) >= limite:
+                    break
+        return abertas
 
     # ------------------------------------------------------------- ferramentas
     def executar(self, nome: str, entrada: dict[str, Any]) -> tuple[str, str | None]:
@@ -174,16 +192,18 @@ class FerramentasB:
     def _t_unidades_abertas(self, servico: str):
         itens = [{"id": v.id, "nome": v.nome,
                   "distancia_m": round(guarda.distancia_m(self.u.lat, self.u.lon, v.lat, v.lon)),
-                  "servicos": v.servicos} for v in self._abertas(servico) if v.id != self.u.id]
+                  "servicos": v.servicos}
+                 for v in self._abertas(servico, limite=MAX_CANDIDATAS + 1) if v.id != self.u.id][:MAX_CANDIDATAS]
         itens.sort(key=lambda i: i["distancia_m"])
         return ({"servico": servico, "unidades": itens,
-                 "nota": "lista vazia significa que nenhuma unidade próxima pode receber este serviço agora"}, None)
+                 "nota": f"São as {MAX_CANDIDATAS} mais próximas que podem receber o serviço agora. "
+                         "Lista vazia significa que nenhuma unidade próxima pode."}, None)
 
     def _t_melhor_clinica_e_rota(self, atendimento_id: str):
         a = self._atendimento(atendimento_id)
         origem_pt = (a.lat, a.lon) if a.lat is not None and a.lon is not None else (self.u.lat, self.u.lon)
-        opcoes, com_rota = [], False
-        for v in self._abertas(a.servico):
+        opcoes, com_rota, origens = [], False, set()
+        for v in self._abertas(a.servico, perto=origem_pt, limite=MAX_CANDIDATAS + 1):
             if v.id == self.u.id and self.nivel in ("alto", "critico"):
                 continue
             dist = round(guarda.distancia_m(origem_pt[0], origem_pt[1], v.lat, v.lon))
@@ -194,16 +214,25 @@ class FerramentasB:
             item: dict[str, Any] = {"unidade_id": v.id, "nome": v.nome, "distancia_m": dist}
             if rota:
                 com_rota = True
-                item.update(duracao_min=rota.get("duracao_min"), rota=rota.get("resumo"),
-                            origem_rota=rota.get("origem", "ao_vivo"))
+                origens.add(rota.get("origem", "ao_vivo"))
+                duracao = rota.get("duracao_min")
+                item.update(duracao_min=round(duracao) if duracao is not None else None,
+                            rota=rota.get("resumo"), origem_rota=rota.get("origem", "ao_vivo"))
             else:
                 item.update(duracao_min=None, rota=None, origem_rota="sem rota: distância em linha reta")
             opcoes.append(item)
         opcoes.sort(key=lambda o: (o["duracao_min"] is None, o["duracao_min"] or 0, o["distancia_m"]))
+        if not com_rota:
+            nota = "Sem rota disponível: a ordem é por distância em linha reta. Não cite linha de ônibus."
+        elif origens == {"ao_vivo"}:
+            nota = "A rota é a de agora."
+        else:
+            nota = ("A rota vem do horário programado das linhas, não da posição real dos ônibus: "
+                    "apresente a duração como estimativa.")
+        nota += " A rota informa como chegar; não diz nada sobre a segurança do trajeto."
+        origem_dado = None if not com_rota else ("ao_vivo" if origens == {"ao_vivo"} else sorted(origens)[0])
         return ({"atendimento_id": a.id, "servico": a.servico, "opcoes": opcoes[:3],
-                 "rota_disponivel": com_rota,
-                 "nota": "A rota é a de agora. Ela informa como chegar; não diz nada sobre segurança do trajeto."},
-                "ao_vivo" if com_rota else None)
+                 "rota_disponivel": com_rota, "nota": nota}, origem_dado)
 
     def _t_remarcar_visitas(self, atendimento_ids: list[str], motivo: str):
         # Freio: só com decisão valendo, e de nível médio para cima.

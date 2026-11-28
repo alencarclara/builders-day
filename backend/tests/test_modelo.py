@@ -69,6 +69,9 @@ def ambiente(monkeypatch):
         monkeypatch.delenv(v, raising=False)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "teste-a")
     monkeypatch.setenv("OPENROUTER_API_KEY", "teste-o")
+    from app.agente import modelo
+    monkeypatch.delenv("AGENTE_TETO_OPENROUTER_USD", raising=False)
+    monkeypatch.setattr(modelo, "gasto_openrouter_hoje", lambda: 0.0)  # sem rede nos testes
     return monkeypatch
 
 
@@ -153,3 +156,38 @@ def test_se_o_provedor_da_tarefa_falhar_o_outro_responde(ambiente):
     ambiente.delenv("ANTHROPIC_API_KEY")
     with pytest.raises(modelo.ErroModelo):
         modelo.chamador_padrao("fase_b")("sistema", [{"role": "user", "content": "oi"}], [])
+
+
+def test_teto_de_gasto_do_openrouter_para_as_chamadas_e_o_outro_provedor_assume(ambiente):
+    from app.agente import modelo
+    ambiente.setattr(modelo, "gasto_openrouter_hoje", lambda: 2.61)
+    ambiente.setattr(modelo.httpx, "post", lambda *a, **k: (_ for _ in ()).throw(AssertionError("não deveria chamar")))
+    with pytest.raises(modelo.ErroModelo, match="teto de gasto"):
+        modelo.chamar_openrouter("sistema", [{"role": "user", "content": "oi"}], [], "fase_b")
+    # com a chave da Anthropic, a tarefa continua no outro provedor
+    ambiente.setitem(modelo._CHAMAR, "anthropic",
+                     lambda s, m, d, tarefa: modelo.Resposta("end_turn", [{"type": "text", "text": "ok"}], "claude-sonnet-5-5"))
+    assert modelo.chamador_padrao("fase_b")("sistema", [{"role": "user", "content": "oi"}], []).modelo == "claude-sonnet-5-5"
+    # teto configurável; 0 desliga
+    ambiente.setenv("AGENTE_TETO_OPENROUTER_USD", "0")
+    ambiente.setattr(modelo.httpx, "post", lambda url, json, **kw: _R("z-ai/glm-5.3"))
+    assert modelo.chamar_openrouter("sistema", [{"role": "user", "content": "oi"}], [], "fase_b").modelo == "z-ai/glm-5.3"
+
+
+def test_gasto_e_conferido_no_openrouter_no_maximo_uma_vez_por_minuto(monkeypatch):
+    from app.agente import modelo
+    consultas = []
+
+    class K:
+        def json(self):
+            return {"data": {"usage_daily": 1.25}}
+
+    monkeypatch.setattr(modelo, "_gasto", {"quando": 0.0, "usd": None})
+    monkeypatch.setattr(modelo.httpx, "get", lambda url, **kw: (consultas.append(url), K())[1])
+    assert modelo.gasto_openrouter_hoje() == 1.25 and modelo.gasto_openrouter_hoje() == 1.25
+    assert len(consultas) == 1
+    # sem resposta do OpenRouter, não trava
+    monkeypatch.setattr(modelo, "_gasto", {"quando": 0.0, "usd": None})
+    monkeypatch.setattr(modelo.httpx, "get", lambda url, **kw: (_ for _ in ()).throw(TimeoutError()))
+    assert modelo.gasto_openrouter_hoje() is None
+    modelo._conferir_teto()  # não levanta

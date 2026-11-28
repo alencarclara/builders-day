@@ -116,6 +116,42 @@ def _esforco(tarefa: str = "fase_a") -> str:
 
 
 # ----------------------------------------------------------------- OpenRouter
+URL_CHAVE_OPENROUTER = "https://openrouter.ai/api/v1/key"
+TETO_PADRAO_USD = 2.5      # metade do limite diário de US$ 5 da chave do time
+_CONFERIR_A_CADA_S = 60.0
+_gasto: dict[str, Any] = {"quando": 0.0, "usd": None}
+
+
+def gasto_openrouter_hoje() -> float | None:
+    """Quanto a chave já gastou hoje, segundo o próprio OpenRouter (inclui o que outros gastaram com ela).
+    Consulta no máximo uma vez por minuto. None se não deu para saber."""
+    agora = time.monotonic()
+    if _gasto["usd"] is None or agora - _gasto["quando"] > _CONFERIR_A_CADA_S:
+        _gasto["quando"] = agora
+        try:
+            r = httpx.get(URL_CHAVE_OPENROUTER, timeout=8,
+                          headers={"Authorization": f"Bearer {os.environ.get('OPENROUTER_API_KEY', '')}"})
+            _gasto["usd"] = float((r.json().get("data") or {}).get("usage_daily"))
+        except Exception:  # sem resposta: segue sem travar por isso
+            log.warning("não foi possível conferir o gasto da chave do OpenRouter")
+    return _gasto["usd"]
+
+
+def teto_openrouter_usd() -> float:
+    try:
+        return float(os.environ.get("AGENTE_TETO_OPENROUTER_USD", TETO_PADRAO_USD))
+    except ValueError:
+        return TETO_PADRAO_USD
+
+
+def _conferir_teto() -> None:
+    """Freio de custo: passou do teto do dia, o OpenRouter deixa de ser chamado. O chamador da tarefa
+    tenta o outro provedor; sem ele, a unidade vai para revisão manual com o nível da regra."""
+    teto, gasto = teto_openrouter_usd(), gasto_openrouter_hoje()
+    if teto > 0 and gasto is not None and gasto >= teto:
+        raise ErroModelo(f"teto de gasto do OpenRouter atingido hoje (US$ {gasto:.2f} de US$ {teto:.2f})")
+
+
 def ferramentas_para_openai(definicoes: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [{"type": "function",
              "function": {"name": d["name"], "description": d["description"],
@@ -197,6 +233,7 @@ def chamar_openrouter(sistema: str, mensagens: list[dict[str, Any]],
     chave = os.environ.get("OPENROUTER_API_KEY")
     if not chave:
         raise ErroModelo("OPENROUTER_API_KEY não está definida")
+    _conferir_teto()
     corpo: dict[str, Any] = {
         "model": modelo_configurado(tarefa, "openrouter"),
         "messages": mensagens_para_openai(sistema, mensagens),
@@ -219,7 +256,10 @@ def chamar_openrouter(sistema: str, mensagens: list[dict[str, Any]],
             ultimo = f"sem conexão com o OpenRouter ({type(e).__name__})"
         else:
             if r.status_code == 200:
-                return resposta_de_openai(r.json())
+                resposta = resposta_de_openai(r.json())
+                if _gasto["usd"] is not None:  # soma local até a próxima conferência
+                    _gasto["usd"] += (resposta.uso or {}).get("custo_usd") or 0.0
+                return resposta
             ultimo = f"erro {r.status_code} do OpenRouter: {r.text[:300]}"
             if r.status_code not in (408, 409, 429) and r.status_code < 500:
                 break  # erro do pedido: repetir não adianta

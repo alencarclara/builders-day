@@ -33,7 +33,8 @@ O critério vale 20 pontos e pede: tarefa de ponta a ponta, cada decisão rastre
 - **Freios vivem no backend, dentro das ferramentas:**
   - nível alto ou crítico, e reabertura a partir deles, ficam `pendente_aprovacao`;
   - divergência da regra-guarda sem justificativa devolve erro ao agente;
-  - `remarcar_visitas` só é aceita com decisão média vigente;
+  - `oferecer_remarcacao` só é aceita com decisão vigente de nível médio para cima, para atendimento que o nível afeta, com horários vistos em `horarios_livres` na mesma execução, e uma oferta aberta por atendimento;
+  - a resposta do paciente chega ao agente como valor de lista fechada (horário oferecido, outra clínica, não consigo), nunca como texto livre;
   - a execução só encerra depois de `conferir_resultado` sem falhas;
   - o loop tem teto de iterações; ao estourar, a unidade vai para revisão manual com o nível da regra.
 - **Todo passo é gravado** em `passos_agente` antes de a resposta voltar ao modelo: ferramenta, entrada, saída resumida, duração, `origem`.

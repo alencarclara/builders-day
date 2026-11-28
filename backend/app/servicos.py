@@ -120,6 +120,16 @@ def iniciar_fase_b(decisao_id: str) -> str:
     return eid
 
 
+def iniciar_resposta(oferta_id: str) -> str:
+    """O paciente respondeu pelo link: cria a execução e o agente resolve o caso dele em fundo."""
+    p = plataforma()
+    oferta = p.obter_oferta(oferta_id)
+    eid = p.criar_execucao(Gatilho("resposta_paciente", oferta["unidade_id"], oferta_id=oferta_id))
+    _em_fundo(_protegido("resposta do paciente", eid,
+                         lambda: loop.executar_resposta(oferta_id, p, _chamar, execucao_id=eid)))
+    return eid
+
+
 def iniciar_fase_a(gatilho: Gatilho) -> str:
     """Cria a execução, devolve o id na hora e roda a fase A em fundo.
 

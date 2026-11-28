@@ -148,7 +148,7 @@ Consequência para nós: **a ordem das ferramentas não pode ser fixa no código
                                                               ▼
                                   AGENTE, fase B "cuidar de quem dependia da unidade"
                                     agenda_do_dia, unidades_abertas, melhor_clinica_e_rota,
-                                    remarcar_visitas, agendar_reavaliacao, redigir_aviso,
+                                    horarios_livres, oferecer_remarcacao, agendar_reavaliacao, redigir_aviso,
                                     conferir_resultado, pedir_humano
                                                               │
                                                               ▼
@@ -197,7 +197,9 @@ Conferido com o código às 13h35 (`backend/app/ferramentas/`). São 14 ferramen
 | `agenda_do_dia` | — | visitas e atendimentos (fictícios), com prioridade e quem é afetado pelo nível atual | `data/agenda.csv` |
 | `unidades_abertas` | serviço | unidades que podem receber o paciente agora | decisões do sistema + regra |
 | `melhor_clinica_e_rota` | atendimento | até 3 opções entre as 5 abertas mais próximas, por tempo de viagem; sem rota, por distância em linha reta | plataforma (`rota`; hoje devolve vazio) |
-| `remarcar_visitas` | atendimentos, motivo | atendimentos remarcados | banco |
+| `horarios_livres` | atendimento, quantos | próximos horários livres da unidade | agenda fictícia (origem: sintetico) |
+| `oferecer_remarcacao` | atendimento, horários, texto do SMS | oferta com link de uso único e aviso na caixa de saída | banco |
+| `confirmar_remarcacao` (fase de resposta) | — | horário escolhido pelo paciente gravado na agenda | banco |
 | `agendar_reavaliacao` | minutos (15 a 720) | horário da próxima avaliação | banco; a plataforma dispara na hora |
 | `redigir_aviso` | público (equipe, coordenação, paciente), atendimento, unidade de destino, texto | aviso na caixa de saída. O envio real é da plataforma | banco |
 | `conferir_resultado` | — | lista do que falta. **Obrigatória antes de encerrar** | código |

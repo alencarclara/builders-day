@@ -11,7 +11,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import clock, servicos
-from app.api import health, rotas
+from app.api import health, remarcacao, rotas
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -29,6 +29,7 @@ async def ciclo_de_vida(_: FastAPI):
 app = FastAPI(title="Copiloto do Programa Acesso", lifespan=ciclo_de_vida)
 app.include_router(health.router)
 app.include_router(rotas.router)
+app.include_router(remarcacao.router)
 
 # O front entra por último, para não esconder as rotas da API.
 _FRONTEND = Path(os.environ.get("FRONTEND_DIR", Path(__file__).resolve().parents[2] / "frontend"))

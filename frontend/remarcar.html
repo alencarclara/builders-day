@@ -55,13 +55,14 @@
   function carregar() {
     if (!token) { sub.textContent = 'Link incompleto. Abra o link exatamente como chegou no aviso.'; return; }
     fetch('/remarcacoes/' + encodeURIComponent(token)).then(function (r) {
-      if (!r.ok) throw new Error('Link inválido ou expirado.'); return r.json();
+      if (!r.ok) return r.json().then(function (j) { throw new Error(j.detail || 'Link inválido.'); }); return r.json();
     }).then(function (d) {
       sub.textContent = d.paciente + ' · ' + d.servico + ' · marcado para ' + d.hora_original + ' em ' + d.unidade_original;
       conteudo.innerHTML = '';
       if (d.escolha_atual) {
-        var e = el('div', 'card ok'); e.appendChild(el('h2', null, 'Sua escolha atual'));
-        e.appendChild(el('p', null, dataBR(d.escolha_atual.data) + ' às ' + d.escolha_atual.hora + '. Você pode trocar abaixo.'));
+        var e = el('div', 'card ok'); e.appendChild(el('h2', null, 'Atendimento confirmado'));
+        e.appendChild(el('p', null, d.escolha_atual.unidade_nome + ', ' + dataBR(d.escolha_atual.data) + ' às ' + d.escolha_atual.hora + '.'));
+        e.appendChild(el('p', 'muted', 'Para mudar de novo, fale com a sua clínica.'));
         conteudo.appendChild(e);
       }
       d.opcoes.forEach(function (op) {

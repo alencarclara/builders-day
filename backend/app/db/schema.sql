@@ -162,7 +162,8 @@ CREATE TABLE IF NOT EXISTS links_remarcacao (
     decisao_id          TEXT,
     unidade_origem_id   TEXT NOT NULL,
     unidade_sugerida_id TEXT,
-    criado_em           TEXT NOT NULL
+    criado_em           TEXT NOT NULL,
+    expira_em           TEXT NOT NULL                -- 48 horas depois; o link funciona uma vez
 );
 
 -- O que o paciente escolheu pelo link. Só acréscimo: a escolha mais recente é a que vale.

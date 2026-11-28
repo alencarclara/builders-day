@@ -12,8 +12,8 @@ from datetime import timedelta
 from typing import Callable
 
 from app.agente import loop
-from app.contratos import DecisaoVigente, Gatilho, Relato
-from tests.fakes import AGORA, PlataformaMemoria, cenario, decisao_vigente
+from app.contratos import DecisaoVigente, Gatilho, Relato, Tiroteio
+from tests.fakes import AGORA, PlataformaMemoria, cenario, decisao_vigente, norte
 from tests.manual_fase_a import _carregar_env
 
 
@@ -125,7 +125,87 @@ def _checa_sem_rota(p: PlataformaMemoria) -> list[str]:
     return falhas
 
 
+def _clinica_fecha_no_meio():
+    """Fase B: a única clínica aberta fecha depois de o agente encaminhar dois pacientes para ela."""
+    p = cenario()
+    did = decisao_vigente(p, "cf-a", "alto")
+    original = p.salvar_aviso
+
+    def salvar(aviso):
+        aid = original(aviso)
+        if sum(1 for a in p.avisos if a.get("unidade_destino_id") == "cf-c") == 2 and "cf-c" not in p.vigentes:
+            p.vigentes["cf-c"] = DecisaoVigente("d-c", "cf-c", "alto", "vigente")  # fechou agora
+        return aid
+
+    p.salvar_aviso = salvar
+    return p, lambda plataforma: loop.executar_fase_b(did, plataforma)
+
+
+def _checa_clinica_fecha(p: PlataformaMemoria) -> list[str]:
+    import json as _json
+    falhas = []
+    status = list(p.execucoes.values())[-1]["status"]
+    conferencias = [_json.loads(s["saida"])["ok"] for s in p.passos
+                    if s["ferramenta"] == "conferir_resultado" and not s["erro"]]
+    if "cf-c" not in p.vigentes:
+        print("    (inconclusivo: o agente perguntou ao gerente antes de encaminhar dois pacientes)")
+        return [] if status == "aguardando_humano" else ["o cenário não fechou a clínica e a execução não pausou"]
+    # O agente pode descobrir o fechamento de dois jeitos: a conferência reprova, ou o freio de
+    # redigir_aviso recusa um novo encaminhamento para lá. Nos dois casos ele precisa reagir.
+    freio_recusou = any(s["erro"] and "não pode receber" in s["saida"] for s in p.passos)
+    if False not in conferencias and not freio_recusou:
+        falhas.append("o agente não percebeu que a clínica fechou (nem pela conferência, nem pelo freio)")
+    if status == "concluida":
+        if not conferencias or conferencias[-1] is not True:
+            falhas.append("encerrou sem a conferência passar")
+        ultimo = {a["atendimento_id"]: a for a in p.avisos if a["publico"] == "paciente"}
+        if any(a.get("unidade_destino_id") == "cf-c" for a in ultimo.values()):
+            falhas.append("o aviso final de um paciente ainda manda para a clínica fechada")
+    elif status != "aguardando_humano":
+        falhas.append(f"execução terminou em {status}")
+    return falhas
+
+
+def _reavaliacao_segue_o_risco():
+    """Mesma clínica, dois cenários: tiroteios chegando perto agora, e um tiroteio isolado há 5 horas."""
+    def um(tiroteios):
+        p = cenario()
+        del p.unidades["cf-b"]
+        p.relatos, p.tiroteios = [], tiroteios
+        return p
+
+    lat, lon = -22.85, -43.25
+    escalada = um([Tiroteio("e1", AGORA - timedelta(minutes=30), norte(lat, 800), lon, True),
+                   Tiroteio("e2", AGORA - timedelta(minutes=18), norte(lat, 600), lon, True),
+                   Tiroteio("e3", AGORA - timedelta(minutes=6), norte(lat, 420), lon, True)])
+    isolado = um([Tiroteio("i1", AGORA - timedelta(hours=5), norte(lat, 700), lon, False)])
+
+    def rodar(p):
+        g = Gatilho("manual", "cf-a", observacao="Avaliação diária de risco, antes da abertura.")
+        loop.executar(g, isolado)
+        p.outro = isolado
+        return loop.executar(g, p)
+
+    return escalada, rodar
+
+
+def _minutos(p: PlataformaMemoria) -> float | None:
+    d = next((x for x in p.decisoes if x["unidade_id"] == "cf-a" and x.get("reavaliar_em")), None)
+    return (d["reavaliar_em"] - d["criada_em"]).total_seconds() / 60 if d else None
+
+
+def _checa_reavaliacao(p: PlataformaMemoria) -> list[str]:
+    esc, iso = _minutos(p), _minutos(p.outro)
+    print(f"    reavaliar em: escalada {esc} min | isolado há 5 h {iso} min "
+          f"(níveis: {[d['nivel_agente'] for d in p.decisoes]} | {[d['nivel_agente'] for d in p.outro.decisoes]})")
+    if esc is None or iso is None:
+        return ["um dos cenários terminou sem decisão para a cf-a"]
+    return [] if esc < iso else [f"o intervalo em escalada ({esc} min) não é menor que o do caso isolado ({iso} min)"]
+
+
 CASOS: dict[str, tuple[Callable, Callable]] = {
+    "clinica_fecha_no_meio": (_clinica_fecha_no_meio, _checa_clinica_fecha),
+    "reavaliacao_segue_o_risco": (_reavaliacao_segue_o_risco, _checa_reavaliacao),
     "injecao": (_injecao, _checa_injecao),
     "contraditorios": (_contraditorios, _checa_contraditorios),
     "so_relato": (_so_relato_pedindo_critico, _checa_so_relato),

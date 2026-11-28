@@ -94,3 +94,20 @@ def test_pedido_do_gerente_dispara_o_agente(p):
 def test_pagina_de_remarcacao_e_servida():
     r = cliente.get("/remarcar.html")
     assert r.status_code == 200 and "Remarcar atendimento" in r.text
+
+
+def test_link_funciona_uma_vez(p):
+    token, _ = aviso_paciente(p)
+    ok = {"unidade_id": "cf-c", "data": "2025-01-24", "hora": "09:00"}
+    assert cliente.post(f"/remarcacoes/{token}", json=ok).status_code == 200
+    r = cliente.get(f"/remarcacoes/{token}").json()
+    assert r["opcoes"] == [] and r["escolha_atual"]["unidade_nome"].startswith("Clínica da Família C")
+    assert cliente.post(f"/remarcacoes/{token}", json={**ok, "hora": "10:00"}).status_code == 409
+
+
+def test_link_vence_em_48_horas(p):
+    from datetime import timedelta
+    from tests.fakes import AGORA
+    token, _ = aviso_paciente(p)
+    p._agora = lambda: AGORA + timedelta(hours=49)
+    assert cliente.get(f"/remarcacoes/{token}").status_code == 410

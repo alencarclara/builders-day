@@ -18,3 +18,4 @@ Bibliotecas e serviços de terceiros usados (o restante do código foi escrito n
 - Gabarito de 24/01/2025 em `data/gabarito_2025-01-24.csv`: digitado à mão da matéria da CNN Brasil do dia; a equivalência com os níveis é inferência do time.
 - Agenda do dia em `data/agenda.csv`: **fictícia**, gerada por `scripts/gerar_agenda.py` com semente fixa (8 atendimentos por Clínica da Família, pacientes identificados só como "Paciente 12").
 - [GTFS planejado da SMTR](https://github.com/jucmaluco/builders-day-rio): `data/gtfs_schedule.zip`, do repositório do evento. Base de `app/clients/transito.py`, a rota de ônibus sem chave (linha direta, horário programado, `origem: historico`).
+- [OpenStreetMap / Nominatim](https://nominatim.openstreetmap.org): localiza o lugar citado num relato, perto da unidade (`app/clients/geocodificacao.py`). Dados © colaboradores do OpenStreetMap, licença ODbL. Sem chave; uma consulta por segundo, com cache.

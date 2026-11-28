@@ -13,7 +13,8 @@ class ClienteFalso:
 
     def __call__(self, sistema, mensagens, definicoes):
         self.chamadas.append({"messages": list(mensagens)})
-        return self.roteiro.pop(0)
+        # roteiro esgotado: o "modelo" só confirma o encerramento (cobre a revisão final)
+        return self.roteiro.pop(0) if self.roteiro else fim("Mantenho o que registrei.")
 
 
 def usa(*usos):

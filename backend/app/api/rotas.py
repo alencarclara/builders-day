@@ -359,7 +359,9 @@ def _link_ou_404(token: str) -> tuple[dict[str, Any], Any]:
     link = p.obter_link(token)
     a = p.obter_atendimento(link["atendimento_id"]) if link else None
     if link is None or a is None:
-        raise HTTPException(404, "link de remarcação inválido ou expirado")
+        raise HTTPException(404, "link de remarcação inválido")
+    if link["expirado"] and not link["usado"]:
+        raise HTTPException(410, "este link venceu (vale 48 horas). Fale com a sua clínica.")
     return link, a
 
 
@@ -371,17 +373,23 @@ def ver_remarcacao(token: str) -> dict[str, Any]:
     origem = p.obter_unidade(link["unidade_origem_id"])
     opcoes = []
     sugerida_id = link["unidade_sugerida_id"]
-    if sugerida_id and not _fechada(p, sugerida_id):
+    if link["usado"]:  # já escolheu: a página só mostra a confirmação
+        pass
+    elif sugerida_id and not _fechada(p, sugerida_id):
         s = p.obter_unidade(sugerida_id)
         rota = p.rota((a.lat, a.lon) if a.lat is not None else (origem.lat, origem.lon), (s.lat, s.lon)) if s else None
         opcoes.append({"unidade_id": sugerida_id, "nome": s.nome if s else sugerida_id, "sugerida": True,
                        "como_chegar": rota["resumo"] if rota else None,
                        "fonte_rota": rota.get("fonte") if rota else None,
                        "vagas": _vagas(p, sugerida_id, a.servico, origem=False)})
-    opcoes.append({"unidade_id": origem.id, "nome": origem.nome, "sugerida": False, "como_chegar": None,
-                   "fonte_rota": None, "fechada_hoje": _fechada(p, origem.id),
-                   "vagas": _vagas(p, origem.id, a.servico, origem=True)})
+    if not link["usado"]:
+        opcoes.append({"unidade_id": origem.id, "nome": origem.nome, "sugerida": False, "como_chegar": None,
+                       "fonte_rota": None, "fechada_hoje": _fechada(p, origem.id),
+                       "vagas": _vagas(p, origem.id, a.servico, origem=True)})
     escolha = p.reagendamento_atual(a.id)
+    if escolha:
+        u = p.obter_unidade(escolha["unidade_id"])
+        escolha = {**escolha, "unidade_nome": u.nome if u else escolha["unidade_id"]}
     return _local({"paciente": a.paciente, "servico": a.servico, "tipo": a.tipo, "hora_original": a.hora,
                    "unidade_original": origem.nome, "opcoes": opcoes, "escolha_atual": escolha,
                    "origem": "sintetico",
@@ -400,6 +408,8 @@ def remarcar(token: str, e: Escolha) -> dict[str, Any]:
     with _acoes:
         p = servicos.plataforma()
         link, a = _link_ou_404(token)
+        if link["usado"]:
+            raise HTTPException(409, "este link já foi usado. Para mudar de novo, fale com a sua clínica.")
         permitidas = {link["unidade_origem_id"]} | ({link["unidade_sugerida_id"]} if link["unidade_sugerida_id"] else set())
         if e.unidade_id not in permitidas:
             raise HTTPException(422, "escolha a clínica sugerida ou a sua clínica de origem")

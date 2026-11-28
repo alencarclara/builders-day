@@ -167,7 +167,7 @@ def test_com_cadastro_grande_so_as_mais_proximas_sao_checadas_e_roteadas():
     p, f = nova("alto")
     base = p.unidades["cf-a"]
     for i in range(200):  # 200 unidades abertas, de 2 km a 12 km, todas com pré-natal
-        p.unidades[f"x{i}"] = Unidade(f"x{i}", f"Clínica X{i}", norte(base.lat, 2000 + 50 * i), base.lon + 0.03,
+        p.unidades[f"x{i}"] = Unidade(f"x{i}", f"CF X{i}", norte(base.lat, 2000 + 50 * i), base.lon + 0.03,
                                       ["pre-natal"])
     pedidos_de_rota, consultas_de_tiroteio = [], []
     rota_original, busca_original = p.rota, p.buscar_tiroteios
@@ -196,3 +196,14 @@ def test_nota_da_rota_segue_a_origem_do_dado():
     p.rota = rota_original
     r = chamar(f, "melhor_clinica_e_rota", atendimento_id="a1")
     assert "linha reta" in r["nota"] and "segurança" in r["nota"]
+
+
+def test_unidade_fora_da_atencao_primaria_nao_recebe_encaminhamento():
+    from app.contratos import Unidade
+    from tests.fakes import norte
+    p, f = nova("alto")
+    p.unidades["upa"] = Unidade("upa", "SMS UPA 24H EXEMPLO AP 31", norte(-22.85, 2000), -43.25, ["pre-natal", "curativo"])
+    assert "upa" not in [u["id"] for u in chamar(f, "unidades_abertas", servico="pre-natal")["unidades"]]
+    assert "upa" not in [o["unidade_id"] for o in chamar(f, "melhor_clinica_e_rota", atendimento_id="a1")["opcoes"]]
+    with pytest.raises(ErroFerramenta, match="atenção primária"):
+        aviso(f, "paciente", "Olá. Seu pré-natal de hoje será na UPA Exemplo. Para remarcar, responda.", "a1", "upa")

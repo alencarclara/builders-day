@@ -11,6 +11,7 @@ from app.regra import guarda
 
 NIVEIS = ["baixo", "medio", "alto", "critico"]
 MAX_UNIDADES_POR_EXECUCAO = 8
+RAIO_REVISAO_M = 1500  # vizinhas conferidas antes de a fase A encerrar
 
 
 def no_escopo(u: Unidade) -> bool:
@@ -123,10 +124,13 @@ def _limitar(valor: int, minimo: int, maximo: int, nome: str) -> int:
 class Ferramentas:
     """Executa as ferramentas de uma execução e guarda o que o agente já viu."""
 
-    def __init__(self, plataforma: Plataforma, execucao_id: str, estado: dict[str, Any] | None = None):
+    def __init__(self, plataforma: Plataforma, execucao_id: str, estado: dict[str, Any] | None = None,
+                 unidade_gatilho: str | None = None):
         self.p = plataforma
         self.execucao_id = execucao_id
         e = estado or {}
+        self.unidade_gatilho: str | None = unidade_gatilho or e.get("unidade_gatilho")
+        self.revisoes: int = int(e.get("revisoes", 0))
         self.tiroteios_vistos: set[str] = set(e.get("tiroteios_vistos", []))
         self.relatos_vistos: set[str] = set(e.get("relatos_vistos", []))
         self.relato_unidade: dict[str, str] = dict(e.get("relato_unidade", {}))  # relato -> unidade de origem
@@ -142,14 +146,40 @@ class Ferramentas:
             "relato_unidade": self.relato_unidade,
             "unidades_decididas": self.unidades_decididas,
             "pendencias_abertas": self.pendencias_abertas,
+            "unidade_gatilho": self.unidade_gatilho, "revisoes": self.revisoes,
         }
 
+    def _vizinhas_sem_decisao(self) -> list[str]:
+        """Unidades do escopo, perto da unidade do gatilho, em que a regra vê risco e que ficaram sem decisão."""
+        g = self.p.obter_unidade(self.unidade_gatilho) if self.unidade_gatilho else None
+        if g is None:
+            return []
+        faltam = []
+        for v in self.p.buscar_unidades(g.lat, g.lon, RAIO_REVISAO_M):
+            if v.id in self.unidades_decididas or not no_escopo(v):
+                continue
+            res, _ = self._regra(v)
+            vig = self.p.decisao_vigente(v.id)
+            if res.nivel == "baixo" or (vig and ORDEM_NIVEL[vig.nivel] >= ORDEM_NIVEL[res.nivel]):
+                continue
+            faltam.append(f"{v.nome} (id {v.id}): a regra-guarda indica {res.nivel} ({res.regra_id})")
+        return faltam[:max(0, MAX_UNIDADES_POR_EXECUCAO - len(self.unidades_decididas))]
+
     def bloqueio_para_encerrar(self) -> str | None:
-        if self.unidades_decididas or self.pendencias_abertas:
+        if self.pendencias_abertas:
             return None
-        return ("Você encerrou sem registrar decisão nem abrir pergunta ao gerente. "
-                "Registre a decisão da unidade do gatilho com registrar_decisao, "
-                "ou use pedir_humano se não for possível decidir.")
+        if not self.unidades_decididas:
+            return ("Você encerrou sem registrar decisão nem abrir pergunta ao gerente. "
+                    "Registre a decisão da unidade do gatilho com registrar_decisao, "
+                    "ou use pedir_humano se não for possível decidir.")
+        if self.revisoes == 0:  # revisão única: o agente pode discordar da regra, mas precisa registrar
+            self.revisoes = 1
+            faltam = self._vizinhas_sem_decisao()
+            if faltam:
+                return ("Revisão antes de encerrar: estas unidades próximas têm sinal de risco pela "
+                        "regra-guarda e ficaram sem decisão:\n- " + "\n- ".join(faltam) +
+                        "\nAvalie cada uma e registre a decisão dela, mesmo que seja para manter o nível.")
+        return None
 
     # ------------------------------------------------------------------ apoio
     def _unidade(self, unidade_id: str) -> Unidade:

@@ -14,6 +14,7 @@ from typing import Callable
 from app import clock
 from app.agente import loop
 from app.agente.modelo import Chamador
+from app.clients import transito
 from app.clients.fogo_cruzado import FogoCruzado
 from app.contratos import Atendimento, Gatilho
 from app.db import PlataformaSQLite
@@ -56,12 +57,24 @@ def carregar_dados(p: PlataformaSQLite) -> dict[str, str]:
     return tipos
 
 
+def _geocodificador():
+    """Nominatim (OpenStreetMap), sem chave. GEOCODIFICACAO=0 desliga (o agente pergunta ao gerente)."""
+    if os.environ.get("GEOCODIFICACAO", "1") == "0":
+        return None
+    from app.clients import geocodificacao
+    return geocodificacao.localizar
+
+
 def plataforma() -> PlataformaSQLite:
     global _plataforma, _tipos
     with _trava:
         if _plataforma is None:
             _plataforma = PlataformaSQLite(os.environ.get("DATABASE_PATH", "/data/copiloto.db"),
-                                           fogo_cruzado=FogoCruzado.do_ambiente())
+                                           fogo_cruzado=FogoCruzado.do_ambiente(),
+                                           rotas=transito.rota,
+                                           geocodificador=_geocodificador())
+            # o GTFS leva cerca de 20 s para carregar: fora do caminho da primeira execução do agente
+            threading.Thread(target=transito.carregar, name="gtfs", daemon=True).start()
             _tipos = carregar_dados(_plataforma)
         return _plataforma
 

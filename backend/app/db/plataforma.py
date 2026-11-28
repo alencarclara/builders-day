@@ -27,7 +27,8 @@ log = logging.getLogger(__name__)
 
 _ESQUEMA = (Path(__file__).with_name("schema.sql")).read_text(encoding="utf-8")
 _CAMPOS_DATA = ("reavaliar_em", "criada_em")  # campos de decisão que voltam como datetime
-_SINCRONIA_S = 120  # não consulta o Fogo Cruzado de novo antes disso
+_SINCRONIA_S = 120
+VALIDADE_LINK_H = 48  # o link de remarcação vale 48 horas (fluxograma do time)  # não consulta o Fogo Cruzado de novo antes disso
 
 
 class FonteTiroteios(Protocol):
@@ -65,7 +66,9 @@ def _dump(valor: Any) -> str:
 class PlataformaSQLite:
     def __init__(self, caminho: str | Path = ":memory:", *,
                  agora: Callable[[], datetime] = clock.agora,
-                 fogo_cruzado: FonteTiroteios | None = None):
+                 fogo_cruzado: FonteTiroteios | None = None,
+                 rotas: Callable[..., dict[str, Any] | None] | None = None,
+                 geocodificador: Callable[..., dict[str, Any] | None] | None = None):
         if caminho != ":memory:":
             Path(caminho).parent.mkdir(parents=True, exist_ok=True)
         self._con = sqlite3.connect(str(caminho), check_same_thread=False, isolation_level=None)
@@ -73,6 +76,8 @@ class PlataformaSQLite:
         self._trava = threading.RLock()
         self._agora = agora
         self._fonte = fogo_cruzado
+        self._rotas = rotas                    # rota(origem, destino, quando) -> dict | None
+        self._geocodificador = geocodificador  # localizar(texto, perto) -> dict | None
         self._sincronizado: tuple[datetime, datetime] | None = None  # (desde, quando)
         self.ultima_consulta_fc: dict[str, str] | None = None  # para o /saude
         with self._trava:
@@ -339,7 +344,14 @@ class PlataformaSQLite:
                                  (execucao_id, depois_de))]
 
     def localizar(self, texto: str, perto: tuple[float, float]) -> dict[str, Any] | None:
-        return None  # chega com clients/maps.py; None faz o agente pedir ajuda ao gerente
+        """Lugar citado num relato. None (sem serviço, erro ou não achou) faz o agente perguntar ao gerente."""
+        if self._geocodificador is None:
+            return None
+        try:
+            return self._geocodificador(texto, perto)
+        except Exception as e:
+            log.warning("localizar falhou (%s)", type(e).__name__)
+            return None
 
     # ---------------------------------------------------------------- fase B
     def ler_agenda(self, unidade_id: str) -> list[Atendimento]:
@@ -354,15 +366,13 @@ class PlataformaSQLite:
                     (atendimento_id, execucao_id, motivo, self._agora_iso()))
 
     def rota(self, origem: tuple[float, float], destino: tuple[float, float]) -> dict[str, Any] | None:
-        """Rota de ônibus pelo GTFS planejado da SMTR (Google Maps entra aqui quando houver chave).
-
-        None se não houver linha direta: o agente usa a distância em linha reta.
-        """
-        from app.clients import transito
+        """Rota de transporte público. None (sem serviço, erro ou sem linha) faz o agente usar a linha reta."""
+        if self._rotas is None:
+            return None
         try:
-            return transito.rota(origem, destino, self._agora())
-        except Exception:
-            log.exception("GTFS falhou; o agente usa a linha reta")
+            return self._rotas(origem, destino, self._agora())
+        except Exception as e:
+            log.warning("rota falhou (%s)", type(e).__name__)
             return None
 
     def salvar_aviso(self, aviso: dict[str, Any]) -> str:
@@ -372,9 +382,10 @@ class PlataformaSQLite:
         with self._trava:
             if aviso.get("publico") == "paciente" and aviso.get("atendimento_id"):
                 token = secrets.token_urlsafe(16)
-                self._x("INSERT INTO links_remarcacao VALUES (?, ?, ?, ?, ?, ?, ?)",
+                self._x("INSERT INTO links_remarcacao VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                         (token, aviso["atendimento_id"], aid, aviso.get("decisao_id"), aviso.get("unidade_id") or "",
-                         aviso.get("unidade_destino_id"), self._agora_iso()))
+                         aviso.get("unidade_destino_id"), self._agora_iso(),
+                         _iso(self._agora() + timedelta(hours=VALIDADE_LINK_H))))
                 dados["link_remarcar"] = self._url_remarcar(token)
             self._x("INSERT INTO avisos (id, execucao_id, decisao_id, unidade_id, publico, texto, dados, criado_em) "
                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -391,8 +402,14 @@ class PlataformaSQLite:
 
     # ---------------------------------------------------------------- remarcação pelo paciente
     def obter_link(self, token: str) -> dict[str, Any] | None:
+        """O link, com `expirado` e `usado` (o paciente já escolheu: o link funciona uma vez)."""
         r = self._q("SELECT * FROM links_remarcacao WHERE token = ?", (token,))
-        return dict(r[0]) if r else None
+        if not r:
+            return None
+        link = dict(r[0])
+        link["expirado"] = self._agora() > datetime.fromisoformat(link["expira_em"])
+        link["usado"] = bool(self._q("SELECT 1 FROM reagendamentos WHERE token = ?", (token,)))
+        return link
 
     def obter_atendimento(self, atendimento_id: str) -> Atendimento | None:
         r = self._q("SELECT unidade_id FROM agenda WHERE id = ?", (atendimento_id,))

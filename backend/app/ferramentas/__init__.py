@@ -64,8 +64,9 @@ DEFINICOES: list[dict[str, Any]] = [
     ),
     _ferramenta(
         "registrar_decisao",
-        "Registra o nível de uma unidade. Baixo e médio passam a valer na hora. Alto, crítico e a "
-        "reabertura de unidade que estava em alto ou crítico ficam pendentes até o gerente aprovar.",
+        "Registra o nível de uma unidade. Baixo e médio passam a valer na hora. Ficam pendentes até "
+        "o gerente aprovar: alto, crítico, a reabertura de unidade que estava em alto ou crítico, e "
+        "qualquer nível abaixo do indicado pela regra-guarda.",
         {"unidade_id": _UNIDADE,
          "nivel": {"type": "string", "enum": NIVEIS},
          "acoes": {"type": "array", "items": {"type": "string"},
@@ -247,8 +248,13 @@ class Ferramentas:
         anterior = self.p.decisao_vigente(u.id)
         reabre = bool(anterior and anterior.nivel in ("alto", "critico")
                       and ORDEM_NIVEL[nivel] < ORDEM_NIVEL[anterior.nivel])
-        pendente = nivel in ("alto", "critico") or reabre
+        # Freio D3+: propor nível abaixo do da regra é a direção perigosa; sempre espera o gerente.
+        abaixo_da_regra = ORDEM_NIVEL[nivel] < ORDEM_NIVEL[res.nivel]
+        pendente = nivel in ("alto", "critico") or reabre or abaixo_da_regra
         status = "pendente_aprovacao" if pendente else "vigente"
+        motivo_pendencia = ("nível alto ou crítico" if nivel in ("alto", "critico")
+                            else "reabertura de unidade em alto ou crítico" if reabre
+                            else "nível abaixo do indicado pela regra-guarda" if abaixo_da_regra else "")
 
         agora = self.p.agora()
         decisao_id = self.p.salvar_decisao({
@@ -258,7 +264,8 @@ class Ferramentas:
             "divergencia_da_regra": divergencia_da_regra.strip() if diverge else "",
             "acoes": acoes, "justificativa": justificativa.strip(),
             "ids_tiroteios": ids_tiroteios, "ids_relatos": ids_relatos,
-            "status": status, "reabertura": reabre,
+            "status": status, "reabertura": reabre, "abaixo_da_regra": abaixo_da_regra,
+            "motivo_pendencia": motivo_pendencia,
             "nivel_anterior": anterior.nivel if anterior else None,
             "reavaliar_em": agora + timedelta(minutes=reavaliar_em_min),
             "origem_dados": origem, "criada_em": agora,
@@ -266,7 +273,7 @@ class Ferramentas:
         if u.id not in self.unidades_decididas:
             self.unidades_decididas.append(u.id)
         return ({"decisao_id": decisao_id, "status": status,
-                 "mensagem": ("Pendente: o gerente precisa aprovar antes de valer."
+                 "mensagem": (f"Pendente ({motivo_pendencia}): o gerente precisa aprovar antes de valer."
                               if pendente else "Vigente a partir de agora."),
                  "reavaliar_em": self._local(agora + timedelta(minutes=reavaliar_em_min))}, origem)
 

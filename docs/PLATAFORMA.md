@@ -3,45 +3,34 @@
 Frente: backend sem o agente. Pastas: `backend/app/api/`, `clients/`, `db/`, `clock.py`, `Dockerfile`, `docker-compose.yml`.
 Divisão do time: PLANO, seção 3. Regras: REGRAS.md. Rotas: PLANO 2.5. Ciclo do agente e camadas de regra: ORQUESTRACAO.md (branch `docs/orquestracao`).
 
-## O que já existe (Milena, até 12h04)
+## O que já existe (atualizado às 12h25)
 
-- `backend/app/contratos.py`: a costura. Define `Unidade`, `Tiroteio`, `Relato`, `Gatilho`, `DecisaoVigente`, os status e o protocolo **`Plataforma`**, que é o que esta frente implementa.
-- `backend/tests/fakes.py`: `PlataformaMemoria`, uma versão em memória da `Plataforma`. **É a referência de comportamento** para a versão com SQLite.
-- Agente da fase A (`agente/loop.py`): `executar(gatilho, plataforma)` e `retomar(pendencia_id, resposta, plataforma)`. Modelo pelo OpenRouter (`agente/modelo.py`), com a Anthropic de reserva.
-- Ferramentas com os freios. O descarte de tiroteio duplicado, sem coordenada ou no futuro já acontece em `buscar_tiroteios` da ferramenta.
-- `.env.example`, `.dockerignore`, `backend/pytest.ini`, `backend/requirements-agente.txt`, README com "O que veio pronto".
+- `backend/app/contratos.py`: a costura. O protocolo **`Plataforma`** tem hoje 25 métodos: fase A (unidades, tiroteios, relatos, decisões, execuções, passos, `localizar`), fase B (`obter_decisao`, `tem_pendencia_grave`, agenda, `remarcar`, `rota`, avisos, `agendar_reavaliacao`) e pausa e retomada (pendências, conversa).
+- `backend/tests/fakes.py`: `PlataformaMemoria`, a versão em memória. **É a referência de comportamento** para a versão com SQLite.
+- Agente (Milena): `loop.executar(gatilho, p)`, `loop.executar_fase_b(decisao_id, p)` e `loop.retomar(pendencia_id, resposta, p)`. A docstring de `Plataforma` diz quando a plataforma chama cada um.
+- Esqueleto da plataforma (Clara, na `main`): `Dockerfile`, `docker-compose.yml`, `main.py`, `/saude`, `clock.py`.
 
-**Ainda não existe:** `Dockerfile`, `docker-compose.yml`, `main.py`, `/saude`, `clock.py`, `db/`, `clients/`, `api/`.
+## Banco: `PlataformaSQLite` (`backend/app/db/`)
 
-## O núcleo do trabalho: `PlataformaSQLite`
+- Uma classe que cumpre o protocolo `Plataforma`, com `sqlite3` da biblioteca padrão.
+- **Decisões só recebem acréscimos.** Aprovar, mudar, descartar e substituir viram linhas em `decisoes_eventos`; o status atual é o do último evento. O id da decisão não muda, e é ele que vai para `executar_fase_b`.
+- **Teste de contrato:** os mesmos testes rodam contra `PlataformaMemoria` e `PlataformaSQLite`. Mais um teste roda o agente de verdade (com modelo falso) sobre o SQLite.
+- `localizar` e `rota` devolvem `None` até existir `clients/maps.py`. O contrato já prevê isso: o agente usa linha reta.
 
-Uma classe em `backend/app/db/` que cumpre o protocolo `Plataforma`, método a método:
+## Fogo Cruzado (`backend/app/clients/fogo_cruzado.py`)
 
-| Método | O que guarda ou lê |
-|---|---|
-| `agora()` | Delega para `clock.agora()` (real ou simulado) |
-| `obter_unidade`, `buscar_unidades` | Tabela `unidades`, carregada de `data/` na subida |
-| `buscar_tiroteios` | `clients/fogo_cruzado` → tabela `tiroteios_cache`. Devolve `(lista, origem)`: `ao_vivo`, `cache` se a API caiu, `historico` na Validação |
-| `ler_relatos` | Tabela `relatos` (gravada por `POST /relatos`) |
-| `decisao_vigente` | Última decisão `vigente` da unidade. Pendentes não contam |
-| `criar_execucao`, `finalizar_execucao` | Tabela `execucoes` |
-| `salvar_passo` | Tabela `passos_agente` (só acréscimo). É o que o SSE lê |
-| `salvar_decisao` | Tabela `decisoes` (só acréscimo). Campos abaixo |
-| `criar_pendencia`, `obter_pendencia` | Tabela `pendencias` |
-| `salvar_conversa`, `carregar_conversa` | Tabela `conversas`, com o JSON da conversa (para `retomar`) |
+Da documentação da API v2 (api.fogocruzado.org.br/docs):
+- Base `https://api-service.fogocruzado.org.br/api/v2`. Login em `POST /auth/login` com `email` e `password`; token JWT em `data.accessToken`, válido por `expiresIn` segundos; `POST /auth/refresh` renova.
+- `GET /occurrences` filtra por estado (`idState`, que vem de `GET /states`), cidade e datas (`initialdate`, `finaldate`), com páginas (`page`, `take`). **Não filtra por raio:** a plataforma baixa as ocorrências do estado na janela, grava no cache e filtra a distância no banco.
+- Latitude e longitude chegam como texto; vítimas são uma lista (`victims`), sem contagem pronta; ação policial em `policeAction`.
+- **Conferir na primeira chamada real:** o fuso de `date` (a documentação diz Brasília, mas o exemplo vem com `Z`) e o tamanho máximo de `take`.
 
-Campos que o agente manda em `salvar_decisao` (de `ferramentas/__init__.py` e `agente/loop.py`): `execucao_id`, `unidade_id`, `nivel_agente`, `nivel_regra`, `regra_id`, `regra_versao`, `diverge_da_regra`, `divergencia_da_regra`, `acoes`, `justificativa`, `ids_tiroteios`, `ids_relatos`, `status`, `reabertura`, `nivel_anterior`, `reavaliar_em`, `origem_dados`, `criada_em`, `modelo`, `provedor`, `prompt_versao`. As rotas de aprovar, mudar e descartar acrescentam uma linha nova com `gerente`, `motivo` e `decisao_anterior_id`, sem editar a antiga.
+## Combinar com a Milena (pontos abertos)
 
-**Teste de contrato:** rodar os testes de `fakes.py` contra as duas implementações (memória e SQLite) com `pytest.mark.parametrize`. Se as duas passam, a junção com o agente funciona.
-
-## Combinar com a Milena (pontos abertos no contrato)
-
-1. **`execucao_id` antes de o agente rodar.** `executar` cria a execução e só devolve o id no fim, porque roda o loop inteiro. A rota `POST /relatos` precisa devolver o id na hora para o front abrir o SSE. Proposta: `executar` aceita um `execucao_id` já criado pela rota, e a rota roda o agente numa thread de fundo.
+1. **`execucao_id` antes de o agente rodar.** `executar` cria a execução e só devolve o id no fim. A rota `POST /relatos` precisa devolver o id na hora para o front abrir o SSE. Proposta: `executar` aceita um `execucao_id` já criado pela rota, e a rota roda o agente numa thread de fundo.
 2. **Idempotência:** o mesmo gatilho não gera duas execuções. Proposta: a rota cuida disso antes de chamar o agente.
-3. **Fase B depois da aprovação:** falta uma entrada como `continuar_decisao(decisao_id, nivel, gerente, plataforma)`, chamada por `aprovar` e `mudar`.
-4. **Métodos da fase B que vão entrar no protocolo:** agenda, `unidades_abertas`, remarcar visitas, avisos (rascunho e envio), agendar reavaliação. Bom fechar os nomes antes das 13h, mesmo que só sejam implementados depois.
-5. **Trava de envio:** fica em `clients/avisos.py` (plataforma), que consulta o status da decisão. A ferramenta `enviar_aviso` não consegue contornar.
-6. **Clínicas para o paciente (ORQUESTRACAO, M2):** quem descarta as clínicas em alto ou crítico e as com tiroteio perto do destino, a ferramenta ou a plataforma?
+3. **Trava de envio:** `salvar_aviso` grava na caixa de saída; o envio real (e-mail, SMS) é da plataforma, que confere o status da decisão antes de mandar.
+4. **Clínicas para o paciente (ORQUESTRACAO, M2):** quem descarta as clínicas em alto ou crítico e as com tiroteio perto do destino, a ferramenta ou a plataforma?
 
 ## Combinar com o Marcell
 
@@ -66,17 +55,17 @@ Campos que o agente manda em `salvar_decisao` (de `ferramentas/__init__.py` e `a
 ## Blocos
 
 ### Até 12h15: esqueleto no ar
-- [ ] `backend/requirements-plataforma.txt` (fastapi, uvicorn) e `backend/requirements.txt` incluindo os dois; linhas novas em "O que veio pronto"
-- [ ] `backend/app/main.py` com FastAPI, servindo `frontend/` como estático
-- [ ] `GET /saude`: versão e status de cada serviço (`ao_vivo`, `cache`, `sem_chave`)
-- [ ] `clock.py`: `agora()` em UTC, modo real e modo simulado
-- [ ] `Dockerfile` (Python 3.12 slim, `uvicorn` na `PORT`, diretório de trabalho `backend/` por causa do `pytest.ini`) e `docker-compose.yml` com recarga e `./data` montado
-- [ ] `.env.example`: acrescentar `PORT` e `DATABASE_PATH`
-- [ ] `docker compose run --rm api pytest` passando, incluindo os testes da Milena
-- [ ] Push e aviso ao Marcell
+- [x] `backend/requirements-plataforma.txt` (fastapi, uvicorn) e `backend/requirements.txt` incluindo os dois; linhas novas em "O que veio pronto"
+- [x] `backend/app/main.py` com FastAPI, servindo `frontend/` como estático
+- [x] `GET /saude`: versão e status de cada serviço (`ao_vivo`, `cache`, `sem_chave`)
+- [x] `clock.py`: `agora()` em UTC, modo real e modo simulado
+- [x] `Dockerfile` (Python 3.12 slim, `uvicorn` na `PORT`, diretório de trabalho `backend/` por causa do `pytest.ini`) e `docker-compose.yml` com recarga e `./data` montado
+- [x] `.env.example`: acrescentar `PORT` e `DATABASE_PATH`
+- [x] `docker compose run --rm api pytest` passando, incluindo os testes da Milena
+- [x] Push e aviso ao Marcell
 
 ### Até 13h00: protótipo
-- [ ] `db/`: esquema e `PlataformaSQLite`, com uma conexão por thread
+- [ ] `db/`: esquema e `PlataformaSQLite`, uma conexão compartilhada com trava
 - [ ] Teste de contrato contra `PlataformaMemoria`
 - [ ] Carga de `data/` na subida (arquivos de exemplo até os dados reais chegarem)
 - [ ] `clients/fogo_cruzado.py`: login com `FOGO_CRUZADO_EMAIL` e `FOGO_CRUZADO_PASSWORD`, renovação do token, tempo limite, nova tentativa, cache

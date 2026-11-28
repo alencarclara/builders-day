@@ -1,7 +1,8 @@
-"""Loop do agente, fase A ("avaliar"). O modelo escolhe os passos; o código segura os freios.
+"""Loop do agente. O modelo escolhe os passos; o código segura os freios.
 
 Entradas oferecidas à plataforma (contratos.py):
-    executar(gatilho, plataforma) -> execucao_id
+    executar(gatilho, plataforma) -> execucao_id            fase A: avaliar
+    executar_fase_b(decisao_id, plataforma) -> execucao_id  fase B: cuidar de quem dependia da unidade
     retomar(pendencia_id, resposta, plataforma) -> execucao_id
 """
 from __future__ import annotations
@@ -9,6 +10,7 @@ from __future__ import annotations
 import json
 import logging
 import time
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -16,21 +18,54 @@ from app.agente import modelo
 from app.agente.modelo import Chamador, ErroModelo
 from app.contratos import Gatilho, Plataforma
 from app.ferramentas import DEFINICOES, ErroFerramenta, Ferramentas
+from app.ferramentas.fase_b import DEFINICOES_B, FerramentasB
 from app.regra import guarda
 
 log = logging.getLogger("agente")
 
-PROMPT_VERSAO = "fase_a-v1"
-MAX_ITERACOES = 15
-MAX_COBRANCAS = 2  # vezes que o loop devolve "você encerrou sem registrar"
-_PROMPT = (Path(__file__).parent / "prompts" / "fase_a.md").read_text(encoding="utf-8")
+MAX_COBRANCAS = 3  # vezes que o loop devolve "você ainda não pode encerrar"
+_PROMPTS = Path(__file__).parent / "prompts"
 
 
-def _mensagem_inicial(gatilho: Gatilho, p: Plataforma) -> str:
+@dataclass(frozen=True)
+class Fase:
+    nome: str
+    prompt: str
+    prompt_versao: str
+    definicoes: list[dict[str, Any]]
+    max_iteracoes: int
+
+
+FASE_A = Fase("A", (_PROMPTS / "fase_a.md").read_text(encoding="utf-8"), "fase_a-v2", DEFINICOES, 15)
+FASE_B = Fase("B", (_PROMPTS / "fase_b.md").read_text(encoding="utf-8"), "fase_b-v1", DEFINICOES_B, 25)
+_FASES = {"A": FASE_A, "B": FASE_B}
+PROMPT_VERSAO = FASE_A.prompt_versao
+
+
+class _PlataformaCarimbada:
+    """Acrescenta provedor, modelo e versão do prompt a toda decisão salva (rastro, REGRAS seção 3)."""
+
+    def __init__(self, p: Plataforma, fase: Fase):
+        self._p = p
+        self._fase = fase
+
+    def __getattr__(self, nome: str) -> Any:
+        return getattr(self._p, nome)
+
+    def salvar_decisao(self, decisao: dict[str, Any]) -> str:
+        return self._p.salvar_decisao({**decisao, "modelo": modelo.modelo_configurado(),
+                                       "provedor": modelo.provedor(),
+                                       "prompt_versao": self._fase.prompt_versao})
+
+
+def _local(p: Plataforma) -> str:
+    return p.agora().astimezone(guarda.FUSO).isoformat(timespec="minutes")
+
+
+def _mensagem_fase_a(gatilho: Gatilho, p: Plataforma) -> str:
     u = p.obter_unidade(gatilho.unidade_id)
-    agora = p.agora().astimezone(guarda.FUSO)
     linhas = [
-        f"Agora: {agora.isoformat(timespec='minutes')} (horário de Brasília).",
+        f"Agora: {_local(p)} (horário de Brasília).",
         f"Gatilho: {gatilho.tipo}.",
         f"Unidade: {u.nome} (id {u.id}), abre às {u.hora_abertura}." if u else
         f"Unidade do gatilho: id {gatilho.unidade_id}.",
@@ -48,14 +83,30 @@ def _mensagem_inicial(gatilho: Gatilho, p: Plataforma) -> str:
     return "\n".join(linhas)
 
 
-def _revisao_manual(execucao_id: str, gatilho_unidade: str, p: Plataforma, motivo: str) -> None:
-    """O agente falhou: a unidade fica com o nível da regra, marcada para alguém olhar."""
-    log.warning("execucao %s em revisao manual: %s", execucao_id, motivo)
-    u = p.obter_unidade(gatilho_unidade)
-    if u is not None:
-        f = Ferramentas(p, execucao_id)
-        res, origem = f._regra(u)
-        agora = p.agora()
+def _mensagem_fase_b(decisao: dict[str, Any], p: Plataforma) -> str:
+    u = p.obter_unidade(decisao["unidade_id"])
+    linhas = [
+        f"Agora: {_local(p)} (horário de Brasília).",
+        f"Unidade: {u.nome} (id {u.id}), abre às {u.hora_abertura}.",
+        f"Nível que está valendo: {decisao['nivel']} (decisão {decisao['id']}).",
+    ]
+    if decisao.get("nivel_agente") and decisao["nivel_agente"] != decisao["nivel"]:
+        linhas.append(f"O gerente mudou o nível proposto ({decisao['nivel_agente']}) para {decisao['nivel']}. "
+                      "Trabalhe com o nível dele.")
+    if decisao.get("acoes"):
+        linhas.append("Ações previstas na decisão: " + "; ".join(decisao["acoes"]) + ".")
+    if decisao.get("justificativa"):
+        linhas.append(f"Motivo registrado: {decisao['justificativa']}")
+    linhas.append("Cuide de quem dependia da unidade hoje e deixe os avisos prontos.")
+    return "\n".join(linhas)
+
+
+def _revisao_manual(execucao_id: str, unidade_id: str, fase: Fase, p: Plataforma, motivo: str) -> None:
+    """O agente falhou. Na fase A a unidade fica com o nível da regra; em ambas, alguém precisa olhar."""
+    log.warning("execucao %s (fase %s) em revisao manual: %s", execucao_id, fase.nome, motivo)
+    u = p.obter_unidade(unidade_id)
+    if fase.nome == "A" and u is not None:
+        res, origem = Ferramentas(p, execucao_id)._regra(u)
         p.salvar_decisao({
             "execucao_id": execucao_id, "unidade_id": u.id, "nivel_agente": None,
             "nivel_regra": res.nivel, "regra_id": res.regra_id, "regra_versao": res.versao,
@@ -63,60 +114,46 @@ def _revisao_manual(execucao_id: str, gatilho_unidade: str, p: Plataforma, motiv
             "justificativa": f"Revisão manual: {motivo}. Nível indicado pela regra-guarda.",
             "ids_tiroteios": [e["id"] for e in res.evidencias if e["tipo"] == "tiroteio"],
             "ids_relatos": [e["id"] for e in res.evidencias if e["tipo"] == "relato"],
-            "status": "revisao_manual", "reabertura": False, "nivel_anterior": None,
-            "reavaliar_em": None, "origem_dados": origem, "criada_em": agora,
-            "modelo": modelo.modelo_configurado(), "prompt_versao": PROMPT_VERSAO,
+            "status": "revisao_manual", "reabertura": False, "abaixo_da_regra": False,
+            "motivo_pendencia": "", "nivel_anterior": None,
+            "reavaliar_em": None, "origem_dados": origem, "criada_em": p.agora(),
         })
     p.finalizar_execucao(execucao_id, "revisao_manual", motivo)
 
 
-class _PlataformaCarimbada:
-    """Acrescenta modelo e versão do prompt a toda decisão salva (rastro, REGRAS seção 3)."""
-
-    def __init__(self, p: Plataforma):
-        self._p = p
-
-    def __getattr__(self, nome: str) -> Any:
-        return getattr(self._p, nome)
-
-    def salvar_decisao(self, decisao: dict[str, Any]) -> str:
-        return self._p.salvar_decisao({**decisao, "modelo": modelo.modelo_configurado(),
-                                        "provedor": modelo.provedor(), "prompt_versao": PROMPT_VERSAO})
-
-
-def _rodar(execucao_id: str, unidade_gatilho: str, mensagens: list[dict[str, Any]],
-           ferr: Ferramentas, p: Plataforma, chamar: Chamador, ordem: int, cobrancas: int) -> str:
-    def salvar(extra: dict[str, Any] | None = None) -> None:
+def _rodar(execucao_id: str, unidade_id: str, fase: Fase, mensagens: list[dict[str, Any]],
+           ferr: Any, p: Plataforma, chamar: Chamador, ordem: int, cobrancas: int,
+           extra: dict[str, Any] | None = None) -> str:
+    def salvar(mais: dict[str, Any] | None = None) -> None:
         p.salvar_conversa(execucao_id, {
-            "mensagens": mensagens, "estado": ferr.exportar_estado(), "ordem": ordem,
-            "cobrancas": cobrancas, "unidade_gatilho": unidade_gatilho, **(extra or {})})
+            "fase": fase.nome, "mensagens": mensagens, "estado": ferr.exportar_estado(),
+            "ordem": ordem, "cobrancas": cobrancas, "unidade_id": unidade_id,
+            **(extra or {}), **(mais or {})})
 
-    for _ in range(MAX_ITERACOES):
+    for _ in range(fase.max_iteracoes):
         try:
-            resp = chamar(_PROMPT, mensagens, DEFINICOES)
+            resp = chamar(fase.prompt, mensagens, fase.definicoes)
         except ErroModelo as e:
-            _revisao_manual(execucao_id, unidade_gatilho, p, str(e))
+            _revisao_manual(execucao_id, unidade_id, fase, p, str(e))
             return execucao_id
 
         conteudo = resp.content
         mensagens.append({"role": "assistant", "content": conteudo})
 
         if resp.stop_reason in ("refusal", "max_tokens"):
-            _revisao_manual(execucao_id, unidade_gatilho, p, f"o modelo parou com '{resp.stop_reason}'")
+            _revisao_manual(execucao_id, unidade_id, fase, p, f"o modelo parou com '{resp.stop_reason}'")
             return execucao_id
 
         usos = [b for b in conteudo if b.get("type") == "tool_use"]
         if not usos:
-            # Conferência da fase A: ninguém encerra sem decisão ou pergunta registrada.
-            if not ferr.unidades_decididas and not ferr.pendencias_abertas and cobrancas < MAX_COBRANCAS:
+            # Conferência: ninguém encerra com trabalho faltando.
+            bloqueio = ferr.bloqueio_para_encerrar()
+            if bloqueio and cobrancas < MAX_COBRANCAS:
                 cobrancas += 1
-                mensagens.append({"role": "user", "content":
-                                  "Você encerrou sem registrar decisão nem abrir pergunta ao gerente. "
-                                  "Registre a decisão da unidade do gatilho com registrar_decisao, "
-                                  "ou use pedir_humano se não for possível decidir."})
+                mensagens.append({"role": "user", "content": bloqueio})
                 continue
-            if not ferr.unidades_decididas and not ferr.pendencias_abertas:
-                _revisao_manual(execucao_id, unidade_gatilho, p, "o agente encerrou sem decidir")
+            if bloqueio:
+                _revisao_manual(execucao_id, unidade_id, fase, p, "o agente encerrou com trabalho faltando")
                 return execucao_id
             resumo = "\n".join(b["text"] for b in conteudo if b.get("type") == "text").strip()
             salvar()
@@ -129,31 +166,26 @@ def _rodar(execucao_id: str, unidade_gatilho: str, mensagens: list[dict[str, Any
             nome, entrada = uso["name"], uso.get("input") or {}
             ordem += 1
             inicio = time.monotonic()
-            if nome == "pedir_humano" and pausa is None:
-                try:
-                    pid = p.criar_pendencia(execucao_id, entrada["unidade_id"], entrada["motivo"],
-                                            entrada["pergunta"], uso["id"])
-                except KeyError as e:
-                    texto, erro = f"Campo obrigatório ausente em pedir_humano: {e}.", True
-                else:
-                    ferr.pendencias_abertas += 1
-                    pausa = {"pendencia_id": pid, "tool_use_id": uso["id"]}
-                    p.salvar_passo(execucao_id, ordem, nome, entrada,
-                                   f"pendência {pid} aberta; aguardando o gerente", 0, None, False)
-                    continue
-                origem = None
-            else:
-                try:
-                    texto, origem = ferr.executar(nome, entrada)
-                    erro = False
-                except ErroFerramenta as e:
-                    texto, origem, erro = str(e), None, True
-                except TypeError as e:  # argumentos fora do esquema
-                    texto, origem, erro = f"Argumentos inválidos para {nome}: {e}", None, True
-                except Exception as e:  # falha de serviço externo não derruba a execução
-                    log.exception("falha na ferramenta %s", nome)
-                    texto, origem, erro = (f"A ferramenta {nome} falhou agora ({type(e).__name__}). "
-                                           "Siga com o que já tem ou use pedir_humano."), None, True
+            origem: str | None = None
+            if nome == "pedir_humano" and pausa is None and {"unidade_id", "motivo", "pergunta"} <= set(entrada):
+                pid = p.criar_pendencia(execucao_id, entrada["unidade_id"], entrada["motivo"],
+                                        entrada["pergunta"], uso["id"])
+                ferr.pendencias_abertas += 1
+                pausa = {"pendencia_id": pid, "tool_use_id": uso["id"]}
+                p.salvar_passo(execucao_id, ordem, nome, entrada,
+                               f"pendência {pid} aberta; aguardando o gerente", 0, None, False)
+                continue
+            try:
+                texto, origem = ferr.executar(nome, entrada)
+                erro = False
+            except ErroFerramenta as e:
+                texto, erro = str(e), True
+            except TypeError as e:  # argumentos fora do esquema
+                texto, erro = f"Argumentos inválidos para {nome}: {e}", True
+            except Exception as e:  # falha de serviço externo não derruba a execução
+                log.exception("falha na ferramenta %s", nome)
+                texto, erro = (f"A ferramenta {nome} falhou agora ({type(e).__name__}). "
+                               "Siga com o que já tem ou use pedir_humano."), True
             p.salvar_passo(execucao_id, ordem, nome, entrada, texto[:2000],
                            int((time.monotonic() - inicio) * 1000), origem, erro)
             r: dict[str, Any] = {"type": "tool_result", "tool_use_id": uso["id"], "content": texto}
@@ -169,35 +201,59 @@ def _rodar(execucao_id: str, unidade_gatilho: str, mensagens: list[dict[str, Any
         mensagens.append({"role": "user", "content": resultados})
         salvar()
 
-    _revisao_manual(execucao_id, unidade_gatilho, p, f"o agente passou de {MAX_ITERACOES} rodadas")
+    _revisao_manual(execucao_id, unidade_id, fase, p, f"o agente passou de {fase.max_iteracoes} rodadas")
     return execucao_id
 
 
 def executar(gatilho: Gatilho, plataforma: Plataforma, chamar: Chamador | None = None) -> str:
-    """Roda a fase A para um gatilho. Devolve o id da execução (concluída, pausada ou em revisão)."""
-    p = _PlataformaCarimbada(plataforma)
+    """Fase A: avalia um gatilho. Devolve o id da execução (concluída, pausada ou em revisão)."""
+    p = _PlataformaCarimbada(plataforma, FASE_A)
     execucao_id = p.criar_execucao(gatilho)
-    mensagens = [{"role": "user", "content": _mensagem_inicial(gatilho, p)}]
-    return _rodar(execucao_id, gatilho.unidade_id, mensagens, Ferramentas(p, execucao_id),
+    mensagens = [{"role": "user", "content": _mensagem_fase_a(gatilho, p)}]
+    return _rodar(execucao_id, gatilho.unidade_id, FASE_A, mensagens, Ferramentas(p, execucao_id),
                   p, chamar or modelo.chamador_padrao(), ordem=0, cobrancas=0)
+
+
+def executar_fase_b(decisao_id: str, plataforma: Plataforma, chamar: Chamador | None = None) -> str:
+    """Fase B: a decisão passou a valer (médio na hora; alto ou crítico depois da aprovação)."""
+    p = _PlataformaCarimbada(plataforma, FASE_B)
+    decisao = p.obter_decisao(decisao_id)
+    if decisao is None:
+        raise ValueError(f"decisão '{decisao_id}' não existe")
+    if decisao.get("status") != "vigente":
+        # Freio: nada acontece para equipe e pacientes antes de a decisão valer.
+        raise ValueError(f"a decisão '{decisao_id}' está '{decisao.get('status')}', não vigente")
+    execucao_id = p.criar_execucao(Gatilho("fase_b", decisao["unidade_id"], decisao_id=decisao_id))
+    mensagens = [{"role": "user", "content": _mensagem_fase_b(decisao, p)}]
+    return _rodar(execucao_id, decisao["unidade_id"], FASE_B, mensagens,
+                  FerramentasB(p, execucao_id, decisao), p, chamar or modelo.chamador_padrao(),
+                  ordem=0, cobrancas=0, extra={"decisao_id": decisao_id})
 
 
 def retomar(pendencia_id: str, resposta: str, plataforma: Plataforma,
             chamar: Chamador | None = None) -> str:
     """O gerente respondeu a um pedir_humano: a mesma execução continua de onde parou."""
-    p = _PlataformaCarimbada(plataforma)
-    pend = p.obter_pendencia(pendencia_id)
+    pend = plataforma.obter_pendencia(pendencia_id)
     if pend is None:
         raise ValueError(f"pendência '{pendencia_id}' não existe")
     execucao_id = pend["execucao_id"]
-    conversa = p.carregar_conversa(execucao_id)
+    conversa = plataforma.carregar_conversa(execucao_id)
     if not conversa or conversa.get("pendencia_id") != pendencia_id:
         raise ValueError(f"a execução '{execucao_id}' não está aguardando esta pendência")
+    fase = _FASES[conversa.get("fase", "A")]
+    p = _PlataformaCarimbada(plataforma, fase)
     resultados = list(conversa["resultados_parciais"]) + [{
         "type": "tool_result", "tool_use_id": conversa["tool_use_id"],
         "content": json.dumps({"resposta_do_gerente": resposta}, ensure_ascii=False)}]
     mensagens = conversa["mensagens"] + [{"role": "user", "content": resultados}]
-    ferr = Ferramentas(p, execucao_id, conversa["estado"])
+    extra = None
+    if fase.nome == "B":
+        decisao = p.obter_decisao(conversa["decisao_id"])
+        ferr: Any = FerramentasB(p, execucao_id, decisao, conversa["estado"])
+        extra = {"decisao_id": conversa["decisao_id"]}
+    else:
+        ferr = Ferramentas(p, execucao_id, conversa["estado"])
     ferr.pendencias_abertas = max(0, ferr.pendencias_abertas - 1)
-    return _rodar(execucao_id, conversa["unidade_gatilho"], mensagens, ferr, p,
-                  chamar or modelo.chamador_padrao(), ordem=conversa["ordem"], cobrancas=conversa["cobrancas"])
+    return _rodar(execucao_id, conversa["unidade_id"], fase, mensagens, ferr, p,
+                  chamar or modelo.chamador_padrao(), ordem=conversa["ordem"],
+                  cobrancas=conversa["cobrancas"], extra=extra)

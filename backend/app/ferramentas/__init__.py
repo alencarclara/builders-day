@@ -122,6 +122,13 @@ class Ferramentas:
             "pendencias_abertas": self.pendencias_abertas,
         }
 
+    def bloqueio_para_encerrar(self) -> str | None:
+        if self.unidades_decididas or self.pendencias_abertas:
+            return None
+        return ("Você encerrou sem registrar decisão nem abrir pergunta ao gerente. "
+                "Registre a decisão da unidade do gatilho com registrar_decisao, "
+                "ou use pedir_humano se não for possível decidir.")
+
     # ------------------------------------------------------------------ apoio
     def _unidade(self, unidade_id: str) -> Unidade:
         u = self.p.obter_unidade(unidade_id)

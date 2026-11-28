@@ -120,3 +120,22 @@
 /* barra de troca: de propósito fora do desenho avaliado */
 .pt-troca { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 99; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 999px; background: #111; color: #fff; font: 600 14px system-ui, sans-serif; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); }
 .pt-troca button { width: 32px; height: 32px; border-radius: 50%; border: 0; background: #333; color: #fff; cursor: pointer; font-size: 16px; }
+
+/* D, E, F: versão simples */
+.pt-s { background: #fff; }
+.pt-s-topo { display: flex; justify-content: space-between; padding: 18px 24px; border-bottom: 1px solid var(--linha); font-size: 18px; color: var(--tinta2); }
+.pt-s-topo b { color: var(--tinta); }
+.pt-s main { max-width: 560px; margin: 0 auto; padding: 32px 20px; display: flex; flex-direction: column; gap: 14px; }
+.pt-s-bloco { border-radius: 20px; padding: 32px 28px; text-align: center; color: #fff; }
+.pt-s-bloco.alto { background: var(--alto); }
+.pt-s-bloco.medio { background: var(--medio); }
+.pt-s-bloco.baixo { background: var(--baixo); }
+.pt-s-bloco h1 { font-size: 34px; margin: 10px 0 12px; }
+.pt-s-bloco p { font-size: 20px; margin: 0; }
+.pt-s-icone { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: rgba(255, 255, 255, 0.22); font-size: 30px; font-weight: 800; }
+.pt-s-btn { font: inherit; font-size: 22px; font-weight: 700; min-height: 72px; border-radius: 16px; border: 2px solid var(--tinta); background: #fff; color: var(--tinta); cursor: pointer; }
+.pt-s-btn.sim { background: var(--tinta); color: #fff; }
+.pt-s-nota { text-align: center; color: var(--tinta2); margin: 6px 0 0; }
+.pt-s-link { font: inherit; background: none; border: 0; text-decoration: underline; color: var(--tinta); cursor: pointer; padding: 10px; }
+.pt-s-mais { border-top: 1px solid var(--linha); padding-top: 8px; }
+.pt-s-mais .pt-mapa { margin: 20px auto 0; }

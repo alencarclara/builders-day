@@ -223,10 +223,75 @@ function VarianteC() {
   )
 }
 
+/* ------------------------------------------------------------------ D, E, F: versão simples.
+   Uma coisa por tela: a situação da minha clínica em uma frase e, no máximo, uma pergunta com
+   duas respostas. Todo o resto fica atrás de "Ver por quê". São três estados da mesma tela. */
+function Simples(p: { estado: 'decidir' | 'calmo' | 'pergunta' }) {
+  const [aberto, setAberto] = useState(false)
+  return (
+    <div className="pt pt-s">
+      <header className="pt-s-topo">
+        <b>Clínica da Família Adib Jatene</b>
+        <span>16:04</span>
+      </header>
+      <main>
+        {p.estado === 'calmo' && (
+          <>
+            <div className="pt-s-bloco baixo">
+              <span className="pt-s-icone">✓</span>
+              <h1>Sua clínica está funcionando normalmente.</h1>
+              <p>Nenhum tiroteio registrado por perto nas últimas horas.</p>
+            </div>
+            <button className="pt-s-btn contorno">Ouvi tiros ou soube de algo: avisar</button>
+            <p className="pt-s-nota">Última conferência do agente às 16:00. A próxima é automática.</p>
+          </>
+        )}
+        {p.estado === 'decidir' && (
+          <>
+            <div className="pt-s-bloco alto">
+              <span className="pt-s-icone">!</span>
+              <h1>Fechar a clínica agora?</h1>
+              <p>A equipe avisou às 16:00 que há tiros a cerca de 100 m, e eles continuam.</p>
+            </div>
+            <button className="pt-s-btn sim">Sim, fechar a clínica</button>
+            <button className="pt-s-btn contorno">Não, continuar atendendo</button>
+            <p className="pt-s-nota">Se você fechar, os 8 pacientes de hoje são avisados e a clínica é reavaliada às 17:00.</p>
+            <button className="pt-s-link" onClick={() => setAberto(!aberto)}>{aberto ? 'Esconder' : 'Ver por quê e onde'}</button>
+            {aberto && (
+              <div className="pt-s-mais">
+                <Porques />
+                <MapaQuadrado lado={220} />
+              </div>
+            )}
+          </>
+        )}
+        {p.estado === 'pergunta' && (
+          <>
+            <div className="pt-s-bloco medio">
+              <span className="pt-s-icone">?</span>
+              <h1>Os tiros continuam ou já pararam?</h1>
+              <p>O agente precisa da sua resposta para decidir se a clínica deve fechar.</p>
+            </div>
+            <button className="pt-s-btn sim">Continuam</button>
+            <button className="pt-s-btn contorno">Já pararam</button>
+            <button className="pt-s-btn contorno">Não sei</button>
+          </>
+        )}
+      </main>
+    </div>
+  )
+}
+const VarianteD = () => <Simples estado="decidir" />
+const VarianteE = () => <Simples estado="calmo" />
+const VarianteF = () => <Simples estado="pergunta" />
+
 const VARIANTES = [
   { chave: 'A', nome: 'Fila e detalhe', C: VarianteA },
   { chave: 'B', nome: 'Uma decisão por vez', C: VarianteB },
   { chave: 'C', nome: 'A página da minha clínica', C: VarianteC },
+  { chave: 'D', nome: 'Simples · decidir', C: VarianteD },
+  { chave: 'E', nome: 'Simples · tudo normal', C: VarianteE },
+  { chave: 'F', nome: 'Simples · pergunta do agente', C: VarianteF },
 ]
 
 export function varianteDaUrl(): string | null {

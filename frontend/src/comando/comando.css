@@ -1620,14 +1620,20 @@
   line-height: 0.95;
 }
 .dc-abre h1 {
-  font-size: clamp(46px, 6vw, 96px);
+  font-size: clamp(38px, 4.6vw, 72px);
   text-transform: uppercase;
-  line-height: 0.92;
+  line-height: 0.94;
   max-width: 16ch;
 }
+/* vinho: chama atenção sem gritar; a faixa clara atrás garante contraste sobre a foto escura */
 .dc-abre h1 em {
   font-style: normal;
-  color: #ff8a4c;
+  color: #ffffff;
+  background: #8e1b2c;
+  padding: 0 0.12em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  text-shadow: none;
 }
 .dc-abre-texto {
   max-width: 980px;
@@ -1650,6 +1656,6 @@
 }
 @media (max-width: 720px) {
   .dc-abre h1 {
-    font-size: clamp(40px, 11vw, 64px);
+    font-size: clamp(34px, 9vw, 52px);
   }
 }

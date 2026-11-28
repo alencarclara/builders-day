@@ -19,6 +19,7 @@ import {
 import { MapaComando } from './comando/Comando'
 import { dados, type RiscoUnidade, type RotaMapa, type TiroteioMapa, type UnidadeMapa } from './comando/dados'
 import { useTema } from './comando/tema'
+import { fraseDeEspera, frasePasso } from './frases'
 import './sala.css'
 import { distanciaM, gravarGerente, hora, ir, lerGerente, NIVEL_EFEITO, NIVEL_ROTULO, nomeCurto, ROTULO_ORIGEM, temCoordenada } from './util'
 
@@ -489,13 +490,6 @@ function BotaoAba(p: { aba: Aba; atual: Aba; setAba: (a: Aba) => void; rotulo: s
 
 /* -------------------------------------------------------------- trilha */
 
-function resumoEntrada(e: Record<string, unknown>): string {
-  return Object.entries(e)
-    .map(([k, v]) => `${k}=${typeof v === 'string' ? v : JSON.stringify(v)}`)
-    .join(', ')
-    .slice(0, 90)
-}
-
 function Trilha({ exec, porId, onFechar }: { exec: ExecucaoAoVivo | null; porId: Map<string, PainelUnidade>; onFechar: () => void }) {
   const fim = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -504,42 +498,55 @@ function Trilha({ exec, porId, onFechar }: { exec: ExecucaoAoVivo | null; porId:
   if (!exec) return null
   const modelos = [...new Set(exec.passos.map((p) => p.modelo).filter(Boolean))]
   const passos = [...exec.passos].sort((a, b) => a.ordem - b.ordem)
+  const espera = fraseDeEspera(exec.status, passos.length)
   return (
     <div className="sl-trilha" aria-live="polite">
       <header>
-        <strong>Trilha do agente</strong>
+        <strong>O que o agente está fazendo</strong>
         <span className={`estado ${exec.status}`}>
           {exec.status === 'rodando' && <i className="vivo" />}
           {ROTULO_STATUS[exec.status] ?? exec.status}
         </span>
-        {modelos.length > 0 && <span className="meta">{modelos.join(', ')}</span>}
         <button className="fechar" onClick={onFechar} aria-label="Fechar trilha">
           ×
         </button>
       </header>
-      {passos.length === 0 && <p className="meta">Esperando o primeiro passo</p>}
       <ol>
         {passos.map((p) => {
-          const uid = typeof p.entrada.unidade_id === 'string' ? porId.get(p.entrada.unidade_id)?.nome : undefined
+          const f = frasePasso(p, (id) => porId.get(id)?.nome)
           return (
             <li key={p.ordem} className={p.erro ? 'erro' : ''}>
-              <span className="ord">{p.fase ? `${p.fase}${p.ordem}` : p.ordem}</span>
-              <div>
-                <div className="linha1">
-                  <code title={JSON.stringify(p.entrada)}>{p.ferramenta}</code>
-                  <span className="meta">{uid ? nomeCurto(uid) : resumoEntrada(p.entrada)}</span>
-                </div>
-                <div className="saida">{p.saida.slice(0, 160)}</div>
-              </div>
-              <span className="meta direita">
-                {p.origem ? `${ROTULO_ORIGEM[p.origem] ?? p.origem} · ` : ''}
-                {p.duracao_ms} ms
+              <span className="icone" aria-hidden="true">
+                {f.icone}
               </span>
+              <div>
+                <div className="frase">{f.texto}</div>
+                {f.detalhe && <div className="detalhe">{f.detalhe}</div>}
+                <details>
+                  <summary>
+                    passo {p.fase ? `${p.fase}${p.ordem}` : p.ordem} · {p.ferramenta}
+                    {p.origem ? ` · ${ROTULO_ORIGEM[p.origem] ?? p.origem}` : ''} · {p.duracao_ms} ms
+                  </summary>
+                  <pre>
+                    {`entrada: ${JSON.stringify(p.entrada)}
+saída: ${p.saida.slice(0, 1200)}`}
+                  </pre>
+                </details>
+              </div>
             </li>
           )
         })}
+        {espera && (
+          <li className="espera">
+            <span className="icone" aria-hidden="true">
+              …
+            </span>
+            <div className="frase">{espera}</div>
+          </li>
+        )}
       </ol>
       {exec.resumo && <p className="resumo">{exec.resumo}</p>}
+      {modelos.length > 0 && <p className="meta modelos">Modelo: {modelos.join(', ')}</p>}
       <div ref={fim} />
     </div>
   )

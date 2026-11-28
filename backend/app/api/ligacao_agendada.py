@@ -51,7 +51,8 @@ def status_de(reg: dict[str, Any], agora: datetime) -> str:
 
 
 def _pagina(base: str, codigo: str) -> str:
-    return f"{base}/l/{codigo}"
+    """Endereço único para todas as ligações: /ligacao toca a próxima agendada. /l/{codigo} continua valendo."""
+    return f"{base}/ligacao"
 
 
 def resumo(p: Any, atendimento_id: str, base: str) -> dict[str, Any] | None:
@@ -214,7 +215,8 @@ _HTML = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 </section>
 <script>
 let id = null;  // a ligação do agente, aberta ao atender (a conversa usa as rotas /ligacao/{id})
-const CODIGO = __CODIGO__;
+let CODIGO = __CODIGO__;
+const UNICA = CODIGO === null;  // /ligacao: sem código, toca a próxima ligação agendada
 """ + JS_CONVERSA + """
 const $ = x => document.getElementById(x);
 let ctx = null, trava = null, ativo = false, toque = null, atendendo = false, horaMs = null, desvio = 0, fim = false;
@@ -243,10 +245,19 @@ function tocarCampainha(){ if (toque) return; bip(); toque = setInterval(bip, 30
 function pararToque(){ if (toque){ clearInterval(toque); toque = null; } if (navigator.vibrate) navigator.vibrate(0); }
 function nomes(e){ for (const k of ['u-espera','u-chamando','u-conversa']) $(k).textContent = e.unidade;
   $('s-espera').textContent = 'Atendimento: ' + e.servico + ' · ' + e.paciente; }
+function semLigacao(){ CODIGO = null; horaMs = null; mostrar('espera'); pararToque();
+  for (const k of ['u-espera','u-chamando','u-conversa']) $(k).textContent = 'Nenhuma ligação agendada';
+  $('s-espera').textContent = 'Agende na sala da gerente, aba Agenda. Esta página toca sozinha na hora marcada.';
+  $('conta').textContent = '--:--'; $('hora-txt').textContent = ''; }
 async function consultar(){
   if (fim || id || atendendo) return;
+  if (UNICA && !CODIGO){
+    try { const j = await (await fetch('/ligacao-agendada/proxima', {cache: 'no-store'})).json();
+      if (!j.codigo) return semLigacao(); CODIGO = j.codigo; } catch (x) { return; } }
   let r, e; try { r = await fetch('/l/' + CODIGO + '/estado', {cache: 'no-store'}); e = await r.json(); } catch (x) { return; }
-  if (r.status === 404) return terminar('Ligação não encontrada', 'Confira o código na sala do gerente.');
+  if (r.status === 404) return UNICA ? semLigacao() : terminar('Ligação não encontrada', 'Confira o código na sala do gerente.');
+  // na página única, ligação cancelada ou perdida antes de atender: volta a esperar a próxima
+  if (UNICA && ['perdida','cancelada','atendida'].includes(e.status)){ semLigacao(); return consultar(); }
   desvio = Date.parse(e.agora) - Date.now(); horaMs = Date.parse(e.hora); nomes(e);
   $('hora-txt').textContent = 'Marcada para ' + e.hora.slice(11, 16) + ' (horário de Brasília).';
   if (e.status === 'agendada') mostrar('espera');
@@ -280,8 +291,22 @@ _NAO_ENCONTRADA = ("<!doctype html><html lang=\"pt-BR\"><head><meta charset=\"ut
                    "</main></body></html>")
 
 
-def pagina_html(codigo: str) -> str:
+def pagina_html(codigo: str | None) -> str:
     return _HTML.replace("__CODIGO__", html.escape(json.dumps(codigo), quote=False))
+
+
+@router.get("/ligacao-agendada/proxima")
+def proxima() -> dict[str, Any]:
+    """Código da próxima ligação agendada que ainda vai tocar ou está tocando; null se não há nenhuma."""
+    p = servicos.plataforma()
+    reg = p.proxima_ligacao_agendada(p.agora() - TOCA_POR)
+    return {"codigo": reg["codigo"] if reg else None}
+
+
+@router.get("/ligacao", response_class=HTMLResponse, include_in_schema=False)
+def pagina_unica() -> HTMLResponse:
+    """Endereço único no celular: sem código, a página toca a próxima ligação agendada."""
+    return HTMLResponse(pagina_html(None))
 
 
 @router.get("/l/{codigo}", response_class=HTMLResponse, include_in_schema=False)

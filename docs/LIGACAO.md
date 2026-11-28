@@ -72,3 +72,7 @@ O ElevenLabs é só a voz: o agente continua escrevendo cada fala e o Twilio con
 Conversa de 5 falas do paciente (pergunta o motivo, pergunta de outra unidade e ônibus, pede manhã, escolhe): 9 chamadas ao modelo, cerca de 3 s por fala (pior 5,5 s), US$ 0,0024 a ligação. Repetir: `python -m tests.manual_ligacao` (ou `conversar` para digitar as falas).
 
 Não verificado: ligação telefônica real pelo Twilio (falta a conta); qualidade do reconhecimento de fala em português na linha.
+
+### Endereço único no celular
+
+`GET /ligacao` é a página do celular sem código: ela pergunta a `GET /ligacao-agendada/proxima` qual é a próxima ligação agendada (a de hora mais cedo que ainda vai tocar ou está tocando) e toca na hora. O campo `pagina` do agendamento aponta para ela. `/l/{codigo}` continua valendo para uma ligação específica.

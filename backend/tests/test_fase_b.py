@@ -55,7 +55,8 @@ def test_melhor_clinica_com_rota_e_reserva_em_linha_reta():
     r = chamar(f, "melhor_clinica_e_rota", atendimento_id="a1")
     assert r["rota_disponivel"] and r["opcoes"][0]["unidade_id"] == "cf-c" and r["opcoes"][0]["duracao_min"]
     p.rotas_disponiveis = False
-    r = chamar(f, "melhor_clinica_e_rota", atendimento_id="a1")
+    # a3 (vacina, prioridade normal): sem rota, segue em linha reta; gestante não (regra de encaminhamento)
+    r = chamar(f, "melhor_clinica_e_rota", atendimento_id="a3")
     assert not r["rota_disponivel"] and "linha reta" in r["opcoes"][0]["origem_rota"]
 
 
@@ -282,3 +283,51 @@ def test_aviso_de_encaminhamento_leva_o_link_do_google_maps_da_unidade_de_destin
     assert nome_para_paciente(Unidade("x", "SMS CF RODRIGO Y AGUILAR ROIG AP 31", 0, 0)) == \
         "Clínica da Família Rodrigo y Aguilar Roig"
     assert nome_para_paciente(Unidade("y", "SMS CMS RODOLPHO ROCCO AP 32", 0, 0)) == "Centro Municipal de Saúde Rodolpho Rocco"
+
+
+# ---------------------------------------------------------- regra de encaminhamento (rota e condição)
+def _rota_de_uma_hora(p):
+    p.rota = lambda origem, destino: {"duracao_min": 60, "caminhada_m": 300, "linha": "999",
+                                      "resumo": "linha 999 (fictícia)", "origem": "sintetico"}
+
+
+def test_gestante_com_viagem_de_uma_hora_nao_e_encaminhada():
+    p, f = nova("alto")
+    _rota_de_uma_hora(p)
+    r = chamar(f, "melhor_clinica_e_rota", atendimento_id="a1")  # a1: pré-natal
+    assert r["opcoes"] == []
+    assert any("60 min acima do limite de 30 min para gestante" in d["motivo"] for d in r["descartadas"])
+    assert "horarios_livres" in r["proximo_passo"] and "oferecer_remarcacao" in r["proximo_passo"]
+    assert "pedir_humano" in r["proximo_passo"]
+    with pytest.raises(ErroFerramenta, match="limite de 30 min"):
+        aviso(f, "paciente", "Seu atendimento de hoje será na CF C. Veja o caminho: {mapa}", "a1", "cf-c")
+
+
+def test_paciente_comum_com_a_mesma_viagem_segue_encaminhado():
+    p, f = nova("alto")
+    _rota_de_uma_hora(p)
+    r = chamar(f, "melhor_clinica_e_rota", atendimento_id="a3")  # a3: vacina, prioridade normal
+    assert r["opcoes"][0]["unidade_id"] == "cf-c" and r["descartadas"] == []
+    assert aviso(f, "paciente", "Seu atendimento de hoje será na CF C. Veja o caminho: {mapa}", "a3", "cf-c")
+
+
+def test_gestante_sem_rota_nao_vai_a_outra_unidade():
+    p, f = nova("alto")
+    p.rotas_disponiveis = False
+    r = chamar(f, "melhor_clinica_e_rota", atendimento_id="a1")
+    assert r["opcoes"] == [] and "sem linha de ônibus direta" in r["descartadas"][0]["motivo"]
+    r = chamar(f, "melhor_clinica_e_rota", atendimento_id="a3")
+    assert r["opcoes"][0]["unidade_id"] == "cf-c"
+
+
+def test_linha_que_passa_perto_do_tiroteio_e_descartada():
+    from tests.fakes import norte
+    p, f = nova("alto")
+    # a única linha passa pela altura dos tiroteios de cf-a (400 e 450 m ao norte)
+    p.rota = lambda origem, destino: {"duracao_min": 20, "linha": "628", "resumo": "linha 628", "origem": "sintetico",
+                                      "pontos": [[norte(-22.85, 300), -43.25], [destino[0], destino[1]]]}
+    r = chamar(f, "melhor_clinica_e_rota", atendimento_id="a3")
+    assert r["opcoes"] == []
+    assert "Linha 628 descartada: passa a" in r["descartadas"][0]["motivo"]
+    with pytest.raises(ErroFerramenta, match="tiroteio"):
+        aviso(f, "paciente", "Seu atendimento de hoje será na CF C. Veja o caminho: {mapa}", "a3", "cf-c")

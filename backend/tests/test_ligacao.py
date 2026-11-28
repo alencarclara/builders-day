@@ -238,3 +238,20 @@ def test_webhooks_de_voz_devolvem_twiml_e_desligam_no_fim(mundo):
     assert "<Hangup/>" in r.text and "equipe da unidade" in r.text and "<Gather" not in r.text
     assert cliente.get(f"/ligacao/{lid}/estado").json()["resultado"] == "equipe"
     assert "<Hangup/>" in cliente.post("/voz/nao-existe/inicio").text
+
+
+def test_ligacao_nao_encaminha_gestante_para_viagem_longa():
+    """Regra de encaminhamento também na ligação: outras_unidades vazia com o próximo passo, e o freio."""
+    import json as _json
+    from app.ferramentas import ErroFerramenta as _Erro
+    from app.ferramentas.ligacao import FerramentasL
+    from tests.fakes import cenario, decisao_vigente
+
+    p = cenario()
+    did = decisao_vigente(p, "cf-a", "alto")
+    p.rota = lambda origem, destino: {"duracao_min": 60, "linha": "999", "resumo": "linha 999", "origem": "sintetico"}
+    f = FerramentasL(p, "exec-l", p.obter_decisao(did), "a1")  # a1: pré-natal
+    r = _json.loads(f.executar("outras_unidades", {})[0])
+    assert r["opcoes"] == [] and "marcar_horario" in r["proximo_passo"]
+    with pytest.raises(_Erro, match="limite de 30 min"):
+        f.executar("encaminhar_para_unidade", {"unidade_destino_id": "cf-c"})

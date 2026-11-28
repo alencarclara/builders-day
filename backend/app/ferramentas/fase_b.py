@@ -8,7 +8,7 @@ from typing import Any
 
 from app.contratos import Atendimento, Horario, Plataforma, Unidade
 from app.ferramentas import DEFINICOES, ErroFerramenta, _ferramenta, _limitar, no_escopo
-from app.regra import guarda
+from app.regra import encaminhamento, guarda
 
 MAX_CANDIDATAS = 5      # unidades abertas checadas por consulta
 RAIO_BUSCA_M = 15_000
@@ -149,6 +149,10 @@ class FerramentasB:
         self.pendencias_abertas: int = int(e.get("pendencias_abertas", 0))
         self.horarios_vistos: set[str] = set(e.get("horarios_vistos", []))
 
+    # o que fazer quando nenhuma unidade cabe na regra de encaminhamento
+    sem_destino = ("Nenhuma unidade cabe na regra de encaminhamento para este paciente: não o encaminhe a "
+                   "outra unidade. Ofereça remarcação na própria unidade (horarios_livres e "
+                   "oferecer_remarcacao); sem horário livre, use pedir_humano.")
     exige_vigente = True     # a fase de resposta do paciente (resposta.py) não depende da decisão
     excluir_propria = False  # na fase de resposta, 'outra clínica' nunca é a própria unidade
 
@@ -206,6 +210,40 @@ class FerramentasB:
             return "tem tiroteio recente por perto"
         return None
 
+    def _origem_de(self, a: Atendimento) -> tuple[tuple[float, float], tuple[float, float] | None]:
+        """(ponto de partida da rota, ponto de saída do paciente). Sem coordenada, a rota parte da
+        unidade, e a saída do paciente não é conhecida (não entra na checagem de tiroteio)."""
+        if a.lat is not None and a.lon is not None:
+            return (a.lat, a.lon), (a.lat, a.lon)
+        return (self.u.lat, self.u.lon), None
+
+    def _tiroteios_recentes(self) -> list:
+        return encaminhamento.tiroteios_recentes(self.p.buscar_tiroteios, self.p.agora())
+
+    def _rota(self, origem: tuple[float, float], destino: Unidade) -> dict[str, Any] | None:
+        try:
+            return self.p.rota(origem, (destino.lat, destino.lon))
+        except Exception:  # serviço de rotas fora do ar não derruba a execução
+            return None
+
+    def _escolha(self, a: Atendimento, v: Unidade, tiros: list | None = None,
+                 rota: dict[str, Any] | None = None, com_rota: bool = False) -> encaminhamento.Escolha:
+        """Regra de encaminhamento (regra/encaminhamento.py) para levar `a` até `v`."""
+        partida, saida = self._origem_de(a)
+        if not com_rota:
+            rota = self._rota(partida, v)
+        return encaminhamento.escolher(rota, self._tiroteios_recentes() if tiros is None else tiros,
+                                       self.p.agora(), encaminhamento.limite_para(a.servico, a.prioridade),
+                                       saida, (v.lat, v.lon))
+
+    def _motivo_destino(self, a: Atendimento, v: Unidade) -> str | None:
+        """None se `v` pode receber `a` agora; senão, o motivo (unidade fechada ou regra de encaminhamento)."""
+        motivo = self._aberta(v, a.servico)
+        if motivo:
+            return motivo
+        e = self._escolha(a, v)
+        return None if e.permitida else e.motivo
+
     def _abertas(self, servico: str, perto: tuple[float, float] | None = None,
                  limite: int = MAX_CANDIDATAS) -> list[Unidade]:
         """As `limite` unidades abertas mais próximas de `perto` (padrão: a própria unidade).
@@ -257,16 +295,21 @@ class FerramentasB:
 
     def _t_melhor_clinica_e_rota(self, atendimento_id: str):
         a = self._atendimento(atendimento_id)
-        origem_pt = (a.lat, a.lon) if a.lat is not None and a.lon is not None else (self.u.lat, self.u.lon)
-        opcoes, com_rota, origens = [], False, set()
+        origem_pt, _ = self._origem_de(a)
+        limite = encaminhamento.limite_para(a.servico, a.prioridade)
+        tiros = self._tiroteios_recentes()  # uma busca por chamada, na cidade inteira
+        opcoes, descartadas, com_rota, origens = [], [], False, set()
         for v in self._abertas(a.servico, perto=origem_pt, limite=MAX_CANDIDATAS + 1):
             if v.id == self.u.id and (self.excluir_propria or self.nivel in ("alto", "critico")):
                 continue
             dist = round(guarda.distancia_m(origem_pt[0], origem_pt[1], v.lat, v.lon))
-            try:
-                rota = self.p.rota(origem_pt, (v.lat, v.lon))
-            except Exception:  # serviço de rotas fora do ar não derruba a execução
-                rota = None
+            escolha = self._escolha(a, v, tiros, self._rota(origem_pt, v), com_rota=True)
+            descartadas += [{"unidade_id": v.id, "nome": v.nome, "motivo": m} for m in escolha.descartadas]
+            if not escolha.permitida:
+                if not escolha.descartadas:
+                    descartadas.append({"unidade_id": v.id, "nome": v.nome, "motivo": escolha.motivo})
+                continue
+            rota = escolha.opcao
             item: dict[str, Any] = {"unidade_id": v.id, "nome": v.nome,
                                     "nome_para_o_paciente": nome_para_paciente(v), "distancia_m": dist}
             if rota:
@@ -288,8 +331,19 @@ class FerramentasB:
                     "apresente a duração como estimativa.")
         nota += " A rota informa como chegar; não diz nada sobre a segurança do trajeto."
         origem_dado = None if not com_rota else ("ao_vivo" if origens == {"ao_vivo"} else sorted(origens)[0])
-        return ({"atendimento_id": a.id, "servico": a.servico, "opcoes": opcoes[:3],
-                 "rota_disponivel": com_rota, "nota": nota}, origem_dado)
+        saida: dict[str, Any] = {
+            "atendimento_id": a.id, "servico": a.servico, "opcoes": opcoes[:3], "rota_disponivel": com_rota,
+            "nota": nota, "descartadas": descartadas,
+            "limite_do_paciente": {"perfil": limite.perfil, "max_min": limite.max_min,
+                                   "max_caminhada_m": limite.max_caminhada_m,
+                                   "so_com_rota_de_onibus": limite.exige_rota},
+        }
+        if descartadas:
+            saida["nota_descartadas"] = ("Os motivos das descartadas são para o gerente (resumo e pedir_humano). "
+                                         "O aviso ao paciente não fala do caminho além de como chegar.")
+        if not opcoes:
+            saida["proximo_passo"] = self.sem_destino
+        return (saida, origem_dado)
 
     def _horario(self, h: Horario) -> dict[str, Any]:
         return {"id": h.id, "inicio": self._local(h.inicio)}
@@ -389,10 +443,11 @@ class FerramentasB:
                 destino = self.p.obter_unidade(unidade_destino_id)
                 if destino is None:
                     raise ErroFerramenta(f"Unidade de destino '{unidade_destino_id}' não existe.")
-                motivo = self._aberta(destino, a.servico)
+                motivo = self._motivo_destino(a, destino)
                 if motivo:
                     raise ErroFerramenta(f"{destino.nome} não pode receber este paciente: {motivo}. "
-                                         "Escolha outra com melhor_clinica_e_rota.")
+                                         "Escolha outra com melhor_clinica_e_rota; se nenhuma servir, "
+                                         + self.sem_destino.split(": ", 1)[1])
                 if texto.count(MARCADOR_MAPA) != 1:
                     raise ErroFerramenta(
                         f"Aviso de encaminhamento leva o marcador {MARCADOR_MAPA} uma vez, onde entra o link do "
@@ -452,7 +507,7 @@ class FerramentasB:
             destino_id = av.get("unidade_destino_id")
             if destino_id and aid in agenda:
                 destino = self.p.obter_unidade(destino_id)
-                motivo = self._aberta(destino, agenda[aid].servico) if destino else "não existe"
+                motivo = self._motivo_destino(agenda[aid], destino) if destino else "não existe"
                 if motivo:
                     falhas.append(f"O aviso do atendimento {aid} encaminha para {destino_id}, que {motivo}.")
         for av in avisos:

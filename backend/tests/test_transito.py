@@ -91,3 +91,10 @@ def test_gtfs_real_felippe_cardoso_ate_zilda_arns():
     r = transito.rota((-22.84261, -43.27896), (-22.8636262, -43.2685351), SEXTA_7H)
     assert r is not None and r["origem"] == "historico"
     assert 5 < r["duracao_min"] < 60
+
+
+def test_paradas_da_viagem_entre_embarque_e_desembarque(gtfs):
+    assert [p.id for p in gtfs.paradas_da_viagem("T1", 2, 4)] == ["S1", "S2", "S3"]
+    r = transito.rota((LAT, LONS[0]), (LAT, LONS[3]), SEXTA_7H, gtfs=gtfs)
+    assert r["pontos"] == [[LAT, lon] for lon in LONS[:4]]  # embarque, as duas do meio e desembarque
+    assert r["opcoes"][0]["linha"] == "100" and r["opcoes"][0]["pontos"] == r["pontos"]

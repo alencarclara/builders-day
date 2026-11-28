@@ -30,7 +30,7 @@ from fastapi import APIRouter, HTTPException, Query
 
 from app.contratos import Tiroteio, Unidade
 from app.ferramentas import no_escopo
-from app.regra import guarda
+from app.regra import encaminhamento, guarda
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api")
@@ -180,16 +180,25 @@ def _quando(dia: str, hora: str) -> datetime:
         raise HTTPException(422, f"hora inválida: {hora} (use HH:MM)") from e
 
 
-def _rota_entre(a: dict[str, Any], b: dict[str, Any], quando: datetime) -> dict[str, Any]:
-    """Rota de ônibus entre duas unidades no horário; sem linha direta, linha reta (e diz isso)."""
-    base = {"origem_unidade": {k: a[k] for k in ("id", "nome", "lat", "lon")},
-            "destino_unidade": {k: b[k] for k in ("id", "nome", "lat", "lon")}}
+def _rota_gtfs(a: dict[str, Any], b: dict[str, Any], quando: datetime) -> dict[str, Any] | None:
     try:
         from app.clients import transito
-        r = transito.rota((a["lat"], a["lon"]), (b["lat"], b["lon"]), quando=quando)
+        return transito.rota((a["lat"], a["lon"]), (b["lat"], b["lon"]), quando=quando)
     except Exception as e:
         log.warning("rota indisponível: %s", e)
-        r = None
+        return None
+
+
+def _rota_entre(a: dict[str, Any], b: dict[str, Any], quando: datetime,
+                r: dict[str, Any] | None | bool = False) -> dict[str, Any]:
+    """Rota de ônibus entre duas unidades no horário; sem linha direta, linha reta (e diz isso).
+    `r` é a opção já escolhida pela regra de encaminhamento (None: linha reta); sem ela, busca a melhor."""
+    base = {"origem_unidade": {k: a[k] for k in ("id", "nome", "lat", "lon")},
+            "destino_unidade": {k: b[k] for k in ("id", "nome", "lat", "lon")}}
+    if r is False:
+        r = _rota_gtfs(a, b, quando)
+    if r:
+        r = {k: v for k, v in r.items() if k != "opcoes"}
     if not r:
         # reserva: linha reta, e a tela diz que não há linha direta
         return {**base, "origem": "simulado", "linha": None, "resumo": "Sem linha direta no GTFS: linha reta.",
@@ -246,26 +255,34 @@ def encaminhar(origem: str, dia: str = DIA_VALIDACAO, hora: str = "07:00", servi
          and (not servico or servico in u["servicos"])
          and guarda.distancia_m(a["lat"], a["lon"], u["lat"], u["lon"]) <= RAIO_ENCAMINHAR_M),
         key=lambda u: guarda.distancia_m(a["lat"], a["lon"], u["lat"], u["lon"]))
-    abertas: list[dict[str, Any]] = []
+    # regra de encaminhamento (regra/encaminhamento.py): tiroteio no caminho sempre; limites de
+    # gestante com servico=pre-natal. Não há paciente: a saída dele não entra na checagem.
+    limite = encaminhamento.limite_para(servico or None, None)
+    opcoes: list[dict[str, Any]] = []
     descartadas: list[dict[str, Any]] = []
+    abertas = 0
     for u in perto:
         nivel = guarda.avaliar(_como_unidade(u), tiros, [], quando).nivel
         if nivel in ("alto", "critico"):
             descartadas.append({"id": u["id"], "nome": u["nome"], "motivo": f"regra-guarda em {nivel} às {hora}"})
             continue
-        abertas.append({**u, "nivel": nivel})
-        if len(abertas) >= MAX_CANDIDATAS:
+        abertas += 1
+        escolha = encaminhamento.escolher(_rota_gtfs(a, u, quando), tiros, quando, limite, None, (u["lat"], u["lon"]))
+        descartadas += [{"id": u["id"], "nome": u["nome"], "motivo": m} for m in escolha.descartadas]
+        if escolha.permitida:
+            opcoes.append({"rota": _rota_entre(a, u, quando, escolha.opcao), "nivel": nivel,
+                           "distancia_m": round(guarda.distancia_m(a["lat"], a["lon"], u["lat"], u["lon"]))})
+        elif not escolha.descartadas:
+            descartadas.append({"id": u["id"], "nome": u["nome"], "motivo": escolha.motivo})
+        if len(opcoes) >= MAX_CANDIDATAS or abertas >= MAX_CANDIDATAS * 3:
             break
-    if not abertas:
+    if not opcoes:
         return {"origem_unidade": base_origem, "destino_unidade": None,
                 "candidatas": [], "descartadas": descartadas, "origem": origem_tiros,
-                "motivo": "nenhuma unidade da atenção primária aberta a até 15 km"}
+                "motivo": ("nenhuma unidade da atenção primária aberta a até 15 km" if not abertas else
+                           "nenhuma rota até as unidades abertas cabe na regra de encaminhamento; "
+                           "remarcar na própria unidade")}
 
-    opcoes = []
-    for u in abertas:
-        r = _rota_entre(a, u, quando)
-        opcoes.append({"rota": r, "nivel": u["nivel"],
-                       "distancia_m": round(guarda.distancia_m(a["lat"], a["lon"], u["lat"], u["lon"]))})
     opcoes.sort(key=lambda o: (o["rota"]["duracao_min"] is None, o["rota"]["duracao_min"] or 0, o["distancia_m"]))
     melhor = opcoes[0]
     return {**melhor["rota"], "nivel_destino": melhor["nivel"], "distancia_m": melhor["distancia_m"],
@@ -274,7 +291,8 @@ def encaminhar(origem: str, dia: str = DIA_VALIDACAO, hora: str = "07:00", servi
                             "nivel": o["nivel"], "distancia_m": o["distancia_m"], "duracao_min": o["rota"]["duracao_min"],
                             "linha": o["rota"].get("linha")} for o in opcoes],
             "descartadas": descartadas,
-            "criterio": "atenção primária, oferece o serviço, fora de alto e crítico; a mais rápida de ônibus"}
+            "criterio": ("atenção primária, oferece o serviço, fora de alto e crítico; a mais rápida de ônibus "
+                         "entre as rotas que não passam perto de tiroteio recente e cabem no limite de tempo")}
 
 
 @router.get("/risco")

@@ -1468,3 +1468,11 @@ body:has(.sl) {
 .sl-lista .sl-trilha + .sl-cartao {
   border-left: 3px solid var(--mc-acento);
 }
+
+/* celular: o botão de encolher o mapa desce para baixo dos cartões de números, sem cobrir nenhum */
+@media (max-width: 480px) {
+  .sl-encolher {
+    top: 100px;
+    right: 12px;
+  }
+}

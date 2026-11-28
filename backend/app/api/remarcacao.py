@@ -56,10 +56,17 @@ def _quando(inicio) -> str:
     return f"{_DIAS[local.weekday()]}, {local:%d/%m} às {local:%H:%M}"
 
 
+def _plataforma_do(token: str) -> Any:
+    """O link pode ser de uma simulação de 24/01/2025: nesse caso a resposta fica dentro dela."""
+    from app import simulacoes
+    s = simulacoes.do_token(token)
+    return s.p if s else servicos.plataforma()
+
+
 def _aberta(token: str) -> dict[str, Any] | None:
     if not 8 <= len(token) <= 64:
         return None
-    oferta = servicos.plataforma().oferta_por_token(token)
+    oferta = _plataforma_do(token).oferta_por_token(token)
     return oferta if oferta and oferta["status"] == "aberta" else None
 
 
@@ -72,7 +79,7 @@ def ver_oferta(token: str) -> HTMLResponse:
     oferta = _aberta(token)
     if oferta is None:
         return _indisponivel()
-    p = servicos.plataforma()
+    p = _plataforma_do(token)
     a = p.obter_atendimento(oferta["atendimento_id"])
     u = p.obter_unidade(oferta["unidade_id"])
     botoes = "".join(
@@ -107,10 +114,15 @@ async def responder_oferta(token: str, request: Request) -> HTMLResponse:
     except HTTPException as e:
         return _pagina("Tente de novo", f"<h1>Tente de novo em alguns minutos</h1><p>{html.escape(str(e.detail))}</p>",
                        e.status_code)
-    oferta_id = servicos.plataforma().responder_oferta(token, escolha)
+    from app import simulacoes
+    sim = simulacoes.do_token(token)
+    oferta_id = (sim.p if sim else servicos.plataforma()).responder_oferta(token, escolha)
     if oferta_id is None:  # outra requisição respondeu primeiro
         return _indisponivel()
-    servicos.iniciar_resposta(oferta_id)
+    if sim:
+        simulacoes.resposta_do_paciente(sim, oferta_id)
+    else:
+        servicos.iniciar_resposta(oferta_id)
     return _pagina("Resposta recebida",
                    "<h1>Recebemos a sua resposta</h1>"
                    "<p>A unidade vai confirmar por mensagem. Você não precisa fazer mais nada agora.</p>")

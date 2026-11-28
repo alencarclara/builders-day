@@ -182,6 +182,36 @@ def atual() -> PlataformaSQLite | None:
     return _plataforma
 
 
+# ---------------------------------------------------------------- recuperação no boot
+MOTIVO_REINICIO = "o serviço reiniciou durante a execução"
+
+
+def recuperar_execucoes_orfas() -> list[str]:
+    """Roda uma vez no boot, antes do agendador. Execução 'rodando' nessa hora não tem thread
+    nenhuma cuidando dela (o processo anterior morreu): vai para revisão manual pelo mesmo caminho
+    das outras falhas. Na fase A, a unidade do gatilho fica com o nível da regra se ainda não tinha
+    decisão desta execução. 'aguardando_humano' não é órfã e fica como está. A ligação também fica:
+    ela guarda a conversa e segue 'rodando' entre as falas, sem thread no executor.
+    Devolve os ids recuperados."""
+    p = plataforma()
+    recuperadas = []
+    for e in p.execucoes_rodando():
+        tipo = e["gatilho"].get("tipo")
+        if tipo == "ligacao":
+            continue
+        try:
+            conversa = p.carregar_conversa(e["id"]) or {}
+            fase = loop.FASE_B if tipo == "fase_b" else loop.FASE_R if tipo == "resposta_paciente" else loop.FASE_A
+            ja_decididas = [d["unidade_id"] for d in p.decisoes_da_execucao(e["id"])]
+            loop._revisao_manual(e["id"], e["unidade_id"], fase, loop._PlataformaCarimbada(p, fase),
+                                 MOTIVO_REINICIO, conversa.get("metricas") or e.get("metricas"), ja_decididas)
+            recuperadas.append(e["id"])
+        except Exception:  # uma falha não impede as outras nem a subida do serviço
+            log.exception("recuperação: falha na execução %s", e["id"])
+    log.info("recuperação no boot: %d execuções órfãs foram para revisão manual", len(recuperadas))
+    return recuperadas
+
+
 # ---------------------------------------------------------------- agendador da reavaliação
 def rodar_reavaliacoes_vencidas() -> list[str]:
     """Dispara a fase A para cada unidade com reavaliação vencida. Devolve os ids das execuções.

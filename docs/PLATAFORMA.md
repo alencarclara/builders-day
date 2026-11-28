@@ -190,6 +190,8 @@ Feito na branch `plataforma/gatilhos-do-agendador`, em `backend/app/servicos.py`
   - `GATILHO_TIROTEIO=0` desliga. No relógio simulado (Validação) os dois ficam parados.
 - **Custo:** cada tiroteio novo perto de uma clínica é uma fase A, que hoje roda no Claude Opus pela API da Anthropic. Em dia de operação, com vários registros seguidos, isso soma.
 
+**Recuperação no boot** (`servicos.recuperar_execucoes_orfas()`, chamada em `ciclo_de_vida` antes do agendador; testes em `backend/tests/test_recuperacao.py`): o agente roda em threads do processo, e todo deploy reinicia o processo. Execução que estava `rodando` nessa hora não tem mais quem a termine, então vai para revisão manual pelo mesmo caminho das outras falhas (`loop._revisao_manual`), com o motivo "o serviço reiniciou durante a execução" e as métricas salvas na conversa. Na fase A, a unidade do gatilho fica com o nível da regra, salvo se já tinha decisão daquela execução, que é mantida. `aguardando_humano` não é tocada e continua retomável, e a ligação também não (ela fica `rodando` entre as falas). Falha numa execução vira log e não impede as outras nem a subida; uma linha de log diz quantas foram recuperadas. A conversa não é retomada do ponto em que parou.
+
 ## Envio real de avisos por e-mail (Milena, 15h25)
 
 Branch `plataforma/envio-por-email`. SMS ficou fora por decisão do time.

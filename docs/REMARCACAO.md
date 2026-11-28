@@ -75,3 +75,19 @@ A plataforma em memória dos testes (`backend/tests/fakes.py`) implementa as cin
 - No deploy: fechar uma unidade, aprovar, ver as ofertas na caixa de saída, abrir um link, escolher um horário e ver a agenda atualizada e o passo do agente no registro.
 - As três saídas funcionam, e um token usado duas vezes é recusado.
 - README: uma linha sobre a página do paciente e o que fica como próximo passo (agenda real, lembretes).
+
+## 7. Como ficou (etapa 1 implementada)
+
+Onde o código difere do plano acima, vale o código:
+
+- **Agenda de horários livres:** não há script nem arquivo. `app/agenda_ficticia.py` gera os horários de cada unidade na primeira consulta, de forma determinística (5 dias úteis, cerca de um terço já ocupado), com `origem: sintetico`.
+- **Token:** `secrets.token_urlsafe(12)` (96 bits, 16 caracteres) em vez de 32 bytes, para o link caber no SMS. Uso único, validade de 48 horas.
+- **Texto do SMS:** limite de 92 caracteres sem o link (160 menos 68 reservados para o link), conferido antes de a oferta ser criada.
+- **Oferta:** de 1 a 4 horários (o plano dizia 2 a 4), porque a unidade pode ter um só horário livre.
+- **Sexta função no contrato:** `ofertas_do_atendimento`, usada pelo freio de uma oferta aberta por atendimento e pela conferência.
+- **`remarcar_visitas` saiu** das ferramentas do agente. `Plataforma.remarcar` continua existindo e é chamada por `reservar_horario`.
+- **Fase de resposta:** `app/ferramentas/resposta.py` e `prompts/resposta.md`. A execução só encerra com a oferta resolvida: `remarcado` (com aviso de confirmação), `encaminhado`, `nova_oferta` (o horário escolhido foi ocupado) ou `equipe` (pendência aberta).
+- **Painel:** o repo não tem tela do gerente. Os dados estão nas rotas: `GET /decisoes/{id}` devolve `ofertas` (link, estado, escolha, resultado) e `GET /avisos` devolve o aviso com o campo `link`.
+- **Limite por IP:** vale para o `POST /r/{token}`, que dispara o agente. O `GET` não conta.
+
+Fora desta etapa: envio real por SMS e e-mail (etapa 2), reenvio de link e lembretes.

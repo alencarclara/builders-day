@@ -19,3 +19,7 @@ Bibliotecas e serviços de terceiros usados (o restante do código foi escrito n
 - Agenda do dia em `data/agenda.csv`: **fictícia**, gerada por `scripts/gerar_agenda.py` com semente fixa (8 atendimentos por Clínica da Família, pacientes identificados só como "Paciente 12").
 - [GTFS planejado da SMTR](https://github.com/jucmaluco/builders-day-rio): `data/gtfs_schedule.zip`, do repositório do evento. Base de `app/clients/transito.py`, a rota de ônibus sem chave (linha direta, horário programado, `origem: historico`).
 - [OpenStreetMap / Nominatim](https://nominatim.openstreetmap.org): localiza o lugar citado num relato, perto da unidade (`app/clients/geocodificacao.py`). Dados © colaboradores do OpenStreetMap, licença ODbL. Sem chave; uma consulta por segundo, com cache.
+
+## Remarcação pelo paciente
+
+Quando uma unidade fecha, o agente oferece remarcação a quem ficou sem atendimento: grava na caixa de saída um aviso com um link de uso único (`/r/<código>`). Na página, o paciente escolhe um dos próximos horários livres, pede outra clínica próxima ou diz que não consegue. A escolha volta ao agente, que grava a nova data, encaminha o paciente ou aciona a equipe. Pacientes e agenda são fictícios. Próximos passos: agenda real da unidade, envio por SMS e e-mail, lembretes. Detalhes em `docs/REMARCACAO.md`.

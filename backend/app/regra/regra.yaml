@@ -1,0 +1,18 @@
+# Regra-guarda v0. PROPOSTA DO TIME, para a SMS calibrar.
+# Oficiais da Secretaria são apenas os quatro níveis; distâncias e janelas abaixo são nossas.
+versao: "v0-2026-11-28"
+
+critico:
+  raio_policial_m: 300   # tiroteio com ação policial a menos de...
+  janela_policial_h: 2   # ...nas últimas N horas
+  raio_vitima_m: 500     # ou tiroteio com vítima a menos de...
+  janela_vitima_h: 3     # (o PDF não fixa a janela da vítima; adotamos 3h)
+
+alto:
+  raio_m: 500
+  janela_h: 3            # antes da abertura; depois dela, últimas 3h
+
+medio:
+  raio_m: 1000
+  janela_h: 6
+  relato_janela_h: 6     # relato da equipe sem confirmação

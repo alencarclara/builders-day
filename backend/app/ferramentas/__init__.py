@@ -1,0 +1,275 @@
+"""Ferramentas da fase A do agente. Os freios vivem aqui, no código (REGRAS, seção 3)."""
+from __future__ import annotations
+
+import json
+from datetime import timedelta
+from typing import Any
+
+from app.contratos import ORDEM_NIVEL, Plataforma, Unidade
+from app.regra import guarda
+
+NIVEIS = ["baixo", "medio", "alto", "critico"]
+
+
+class ErroFerramenta(Exception):
+    """Vira tool_result com is_error: a mensagem diz ao agente o que corrigir."""
+
+
+def _ferramenta(nome: str, descricao: str, propriedades: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "name": nome,
+        "description": descricao,
+        "strict": True,
+        "input_schema": {
+            "type": "object",
+            "properties": propriedades,
+            "required": list(propriedades),
+            "additionalProperties": False,
+        },
+    }
+
+
+_UNIDADE = {"type": "string", "description": "id da unidade de saúde"}
+
+DEFINICOES: list[dict[str, Any]] = [
+    _ferramenta(
+        "buscar_tiroteios",
+        "Tiroteios registrados perto de uma unidade. Você escolhe o raio e a janela: amplie se o "
+        "primeiro resultado for insuficiente para decidir. Cada registro traz id, distância, "
+        "horário, se houve ação policial e número de vítimas. Os registros podem chegar com atraso.",
+        {"unidade_id": _UNIDADE,
+         "raio_m": {"type": "integer", "description": "raio em metros, de 100 a 5000"},
+         "horas_atras": {"type": "integer", "description": "janela em horas até agora, de 1 a 48"}},
+    ),
+    _ferramenta(
+        "buscar_unidades",
+        "Outras unidades de saúde perto de uma unidade, com distância e o nível vigente de cada uma. "
+        "Use para saber quem mais pode estar afetado.",
+        {"unidade_id": _UNIDADE,
+         "raio_m": {"type": "integer", "description": "raio em metros, de 100 a 5000"}},
+    ),
+    _ferramenta(
+        "ler_relatos",
+        "Relatos livres escritos pela equipe de uma unidade (texto, autor, horário).",
+        {"unidade_id": _UNIDADE,
+         "horas_atras": {"type": "integer", "description": "janela em horas até agora, de 1 a 48"}},
+    ),
+    _ferramenta(
+        "checar_regra",
+        "Segunda opinião: compara o nível que você propõe com a regra-guarda (proposta do time, "
+        "limites fixos de distância e tempo). Forme sua avaliação antes de chamar. Obrigatória "
+        "antes de registrar_decisao para a mesma unidade.",
+        {"unidade_id": _UNIDADE,
+         "nivel_proposto": {"type": "string", "enum": NIVEIS}},
+    ),
+    _ferramenta(
+        "registrar_decisao",
+        "Registra o nível de uma unidade. Baixo e médio passam a valer na hora. Alto, crítico e a "
+        "reabertura de unidade que estava em alto ou crítico ficam pendentes até o gerente aprovar.",
+        {"unidade_id": _UNIDADE,
+         "nivel": {"type": "string", "enum": NIVEIS},
+         "acoes": {"type": "array", "items": {"type": "string"},
+                   "description": "medidas concretas dentro do nível, da mais urgente para a menos"},
+         "justificativa": {"type": "string",
+                           "description": "por quê, em frases curtas para o gerente, citando as evidências"},
+         "ids_tiroteios": {"type": "array", "items": {"type": "string"},
+                           "description": "ids de tiroteios que sustentam a decisão (vistos nesta execução)"},
+         "ids_relatos": {"type": "array", "items": {"type": "string"},
+                         "description": "ids de relatos que sustentam a decisão (vistos nesta execução)"},
+         "divergencia_da_regra": {"type": "string",
+                                  "description": "se o nível difere do da regra-guarda, explique por quê; senão, string vazia"},
+         "reavaliar_em_min": {"type": "integer",
+                              "description": "em quantos minutos reavaliar esta unidade, de 15 a 720"}},
+    ),
+    _ferramenta(
+        "pedir_humano",
+        "Faz uma pergunta ao gerente e pausa a execução até a resposta. Use quando as fontes se "
+        "contradizem, o relato não deixa claro o local ou a unidade, o dado está velho, ou a "
+        "decisão depende de algo que só quem está no território sabe.",
+        {"unidade_id": _UNIDADE,
+         "motivo": {"type": "string", "description": "por que você não consegue decidir sozinho"},
+         "pergunta": {"type": "string", "description": "pergunta objetiva, respondível em uma frase"}},
+    ),
+]
+
+
+def _limitar(valor: int, minimo: int, maximo: int, nome: str) -> int:
+    if not isinstance(valor, int) or not (minimo <= valor <= maximo):
+        raise ErroFerramenta(f"{nome} deve ser um inteiro entre {minimo} e {maximo}; recebi {valor!r}.")
+    return valor
+
+
+class Ferramentas:
+    """Executa as ferramentas de uma execução e guarda o que o agente já viu."""
+
+    def __init__(self, plataforma: Plataforma, execucao_id: str, estado: dict[str, Any] | None = None):
+        self.p = plataforma
+        self.execucao_id = execucao_id
+        e = estado or {}
+        self.tiroteios_vistos: set[str] = set(e.get("tiroteios_vistos", []))
+        self.relatos_vistos: set[str] = set(e.get("relatos_vistos", []))
+        self.regra_checada: dict[str, dict[str, Any]] = dict(e.get("regra_checada", {}))
+        self.unidades_decididas: list[str] = list(e.get("unidades_decididas", []))
+        self.pendencias_abertas: int = int(e.get("pendencias_abertas", 0))
+
+    def exportar_estado(self) -> dict[str, Any]:
+        return {
+            "tiroteios_vistos": sorted(self.tiroteios_vistos),
+            "relatos_vistos": sorted(self.relatos_vistos),
+            "regra_checada": self.regra_checada,
+            "unidades_decididas": self.unidades_decididas,
+            "pendencias_abertas": self.pendencias_abertas,
+        }
+
+    # ------------------------------------------------------------------ apoio
+    def _unidade(self, unidade_id: str) -> Unidade:
+        u = self.p.obter_unidade(unidade_id)
+        if u is None:
+            raise ErroFerramenta(
+                f"Unidade '{unidade_id}' não existe. Use um id devolvido por buscar_unidades ou o do gatilho.")
+        return u
+
+    def _local(self, quando) -> str:
+        return quando.astimezone(guarda.FUSO).isoformat(timespec="minutes")
+
+    def _regra(self, u: Unidade) -> tuple[guarda.ResultadoRegra, str]:
+        agora = self.p.agora()
+        desde = agora - timedelta(hours=guarda.janela_maxima_h())
+        tiroteios, origem = self.p.buscar_tiroteios(u.lat, u.lon, guarda.raio_maximo_m(), desde, agora)
+        relatos = self.p.ler_relatos(u.id, desde)
+        res = guarda.avaliar(u, tiroteios, relatos, agora)
+        # o que a regra usou também conta como visto: o agente pode citar
+        for e in res.evidencias:
+            (self.tiroteios_vistos if e["tipo"] == "tiroteio" else self.relatos_vistos).add(e["id"])
+        return res, origem
+
+    # ------------------------------------------------------------- ferramentas
+    def executar(self, nome: str, entrada: dict[str, Any]) -> tuple[str, str | None]:
+        """Devolve (texto para o agente, origem do dado). Levanta ErroFerramenta."""
+        metodo = getattr(self, f"_t_{nome}", None)
+        if metodo is None:
+            raise ErroFerramenta(f"Ferramenta '{nome}' não existe.")
+        saida, origem = metodo(**entrada)
+        return json.dumps(saida, ensure_ascii=False), origem
+
+    def _t_buscar_tiroteios(self, unidade_id: str, raio_m: int, horas_atras: int):
+        u = self._unidade(unidade_id)
+        _limitar(raio_m, 100, 5000, "raio_m")
+        _limitar(horas_atras, 1, 48, "horas_atras")
+        agora = self.p.agora()
+        brutos, origem = self.p.buscar_tiroteios(u.lat, u.lon, raio_m, agora - timedelta(hours=horas_atras), agora)
+        itens, descartados, ids = [], 0, set()
+        for t in brutos:
+            if t.id in ids or t.lat is None or t.lon is None or t.quando > agora:
+                descartados += 1  # dado ruidoso: duplicado, sem coordenada ou no futuro
+                continue
+            ids.add(t.id)
+            d = guarda.distancia_m(u.lat, u.lon, t.lat, t.lon)
+            if d > raio_m:
+                continue
+            itens.append({"id": t.id, "distancia_m": round(d), "quando": self._local(t.quando),
+                          "acao_policial": t.acao_policial, "vitimas": t.vitimas})
+        self.tiroteios_vistos |= {i["id"] for i in itens}
+        itens.sort(key=lambda i: i["quando"], reverse=True)
+        return ({"agora": self._local(agora), "origem": origem, "total": len(itens),
+                 "registros_descartados": descartados, "tiroteios": itens}, origem)
+
+    def _t_buscar_unidades(self, unidade_id: str, raio_m: int):
+        u = self._unidade(unidade_id)
+        _limitar(raio_m, 100, 5000, "raio_m")
+        itens = []
+        for v in self.p.buscar_unidades(u.lat, u.lon, raio_m):
+            if v.id == u.id:
+                continue
+            vig = self.p.decisao_vigente(v.id)
+            itens.append({"id": v.id, "nome": v.nome,
+                          "distancia_m": round(guarda.distancia_m(u.lat, u.lon, v.lat, v.lon)),
+                          "servicos": v.servicos, "hora_abertura": v.hora_abertura,
+                          "nivel_vigente": vig.nivel if vig else "baixo",
+                          "status": vig.status if vig else "sem decisão hoje"})
+        itens.sort(key=lambda i: i["distancia_m"])
+        return ({"unidades": itens}, None)
+
+    def _t_ler_relatos(self, unidade_id: str, horas_atras: int):
+        u = self._unidade(unidade_id)
+        _limitar(horas_atras, 1, 48, "horas_atras")
+        agora = self.p.agora()
+        relatos = [r for r in self.p.ler_relatos(u.id, agora - timedelta(hours=horas_atras)) if r.quando <= agora]
+        self.relatos_vistos |= {r.id for r in relatos}
+        return ({"agora": self._local(agora),
+                 "relatos": [{"id": r.id, "quando": self._local(r.quando), "autor": r.autor, "texto": r.texto}
+                             for r in relatos]}, None)
+
+    def _t_checar_regra(self, unidade_id: str, nivel_proposto: str):
+        u = self._unidade(unidade_id)
+        res, origem = self._regra(u)
+        self.regra_checada[u.id] = {"nivel": res.nivel, "regra_id": res.regra_id, "versao": res.versao}
+        return ({"nivel_proposto": nivel_proposto, "nivel_regra": res.nivel, "regra_id": res.regra_id,
+                 "regra": res.descricao, "concorda": res.nivel == nivel_proposto,
+                 "evidencias_da_regra": res.evidencias, "origem": origem,
+                 "nota": "A regra é uma proposta com limites fixos. Divergir é permitido, com justificativa."},
+                origem)
+
+    def _t_registrar_decisao(self, unidade_id: str, nivel: str, acoes: list[str], justificativa: str,
+                             ids_tiroteios: list[str], ids_relatos: list[str],
+                             divergencia_da_regra: str, reavaliar_em_min: int):
+        u = self._unidade(unidade_id)
+        if nivel not in ORDEM_NIVEL:
+            raise ErroFerramenta(f"nivel deve ser um de {NIVEIS}.")
+        if u.id not in self.regra_checada:
+            raise ErroFerramenta(
+                f"Chame checar_regra para a unidade '{u.id}' antes de registrar a decisão dela.")
+        _limitar(reavaliar_em_min, 15, 720, "reavaliar_em_min")
+        if not justificativa.strip():
+            raise ErroFerramenta("justificativa vazia: explique ao gerente por que este nível.")
+
+        # Freio: evidência citada precisa ter sido vista nesta execução.
+        inventados = [i for i in ids_tiroteios if i not in self.tiroteios_vistos] + \
+                     [i for i in ids_relatos if i not in self.relatos_vistos]
+        if inventados:
+            raise ErroFerramenta(
+                f"Estes ids não apareceram em nenhuma consulta desta execução: {inventados}. "
+                "Cite apenas ids devolvidos por buscar_tiroteios, ler_relatos ou checar_regra.")
+        if nivel != "baixo" and not (ids_tiroteios or ids_relatos):
+            raise ErroFerramenta("Nível acima de baixo precisa de ao menos uma evidência (tiroteio ou relato).")
+        if nivel != "baixo" and not acoes:
+            raise ErroFerramenta("Informe ao menos uma ação concreta para este nível.")
+
+        # Freio: a regra é recalculada aqui; divergência exige justificativa.
+        res, origem = self._regra(u)
+        diverge = res.nivel != nivel
+        if diverge and not divergencia_da_regra.strip():
+            raise ErroFerramenta(
+                f"Seu nível ({nivel}) difere do da regra-guarda ({res.nivel}, {res.regra_id}). "
+                "Preencha divergencia_da_regra explicando por quê, ou ajuste o nível.")
+
+        # Freio: fechar e reabrir são do gerente.
+        anterior = self.p.decisao_vigente(u.id)
+        reabre = bool(anterior and anterior.nivel in ("alto", "critico")
+                      and ORDEM_NIVEL[nivel] < ORDEM_NIVEL[anterior.nivel])
+        pendente = nivel in ("alto", "critico") or reabre
+        status = "pendente_aprovacao" if pendente else "vigente"
+
+        agora = self.p.agora()
+        decisao_id = self.p.salvar_decisao({
+            "execucao_id": self.execucao_id, "unidade_id": u.id,
+            "nivel_agente": nivel, "nivel_regra": res.nivel, "regra_id": res.regra_id,
+            "regra_versao": res.versao, "diverge_da_regra": diverge,
+            "divergencia_da_regra": divergencia_da_regra.strip() if diverge else "",
+            "acoes": acoes, "justificativa": justificativa.strip(),
+            "ids_tiroteios": ids_tiroteios, "ids_relatos": ids_relatos,
+            "status": status, "reabertura": reabre,
+            "nivel_anterior": anterior.nivel if anterior else None,
+            "reavaliar_em": agora + timedelta(minutes=reavaliar_em_min),
+            "origem_dados": origem, "criada_em": agora,
+        })
+        if u.id not in self.unidades_decididas:
+            self.unidades_decididas.append(u.id)
+        return ({"decisao_id": decisao_id, "status": status,
+                 "mensagem": ("Pendente: o gerente precisa aprovar antes de valer."
+                              if pendente else "Vigente a partir de agora."),
+                 "reavaliar_em": self._local(agora + timedelta(minutes=reavaliar_em_min))}, origem)
+
+    def _t_pedir_humano(self, unidade_id: str, motivo: str, pergunta: str):
+        # A primeira pergunta de cada rodada é tratada pelo loop (pausa). Esta é a segunda.
+        raise ErroFerramenta("Faça uma pergunta ao gerente por vez; espere a resposta da anterior.")

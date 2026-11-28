@@ -1,0 +1,4 @@
+anthropic>=0.80
+pyyaml>=6
+tzdata
+pytest>=8

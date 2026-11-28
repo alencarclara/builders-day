@@ -238,6 +238,30 @@ export interface Placar {
   erros: { unidade_id: string; nome: string; quem: 'regra' | 'agente'; esperado: Nivel; obtido: Nivel | null; comentario?: string }[]
 }
 
+/** GET /unidades/{id}/agenda: agenda do dia da clínica, com a remarcação de cada paciente. */
+export interface AgendaUnidade {
+  unidade_id: string
+  nome: string
+  atendimentos: {
+    id: string
+    paciente: string
+    tipo: string
+    servico: string
+    hora: string
+    prioridade: string
+    microarea?: string | null
+    situacao: string
+    remarcacao: {
+      oferta_id: string
+      estado: string
+      escolha: string | null
+      resultado: string | null
+      novo_horario: string | null
+      link: string | null
+    } | null
+  }[]
+}
+
 /** Uma linha do placar de 24/01/2025 (regra ou agente). */
 export interface LinhaReplay {
   unidade_id: string
@@ -448,6 +472,14 @@ export const api = {
 
   relato: (unidade_id: string, texto: string, autor?: string) =>
     comMock<{ execucao_id: string }>('/relatos', 'POST', '/relatos', { unidade_id, texto, autor }, () => mock.relato(unidade_id, texto, autor)),
+
+  /** Pedido da gerente: o agente avalia a unidade agora (gatilho "manual"). */
+  avaliar: (unidade_id: string, gerente: string, observacao = '') =>
+    comMock<{ execucao_id: string }>('/avaliacao/rodar', 'POST', '/avaliacao/rodar', { unidade_id, gerente, observacao }, () =>
+      mock.avaliar([unidade_id]),
+    ),
+
+  agendaUnidade: (unidade_id: string) => chamar<AgendaUnidade>('GET', `/unidades/${encodeURIComponent(unidade_id)}/agenda`),
 
   pendencias: async () =>
     lista<Pendencia>(await comMock<unknown>('/pendencias', 'GET', '/pendencias', undefined, () => mock.pendencias()), 'pendencias'),

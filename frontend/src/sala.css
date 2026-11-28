@@ -1092,3 +1092,32 @@ body:has(.dc),
 body:has(.sl) {
   background: var(--mc-fundo);
 }
+
+/* agenda do dia da clínica */
+.sl-agenda {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--mc-linha);
+}
+.sl-agenda li {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--mc-linha);
+  font-size: 13px;
+}
+.sl-agenda .hora {
+  font-family: var(--mono);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.sl-agenda p {
+  margin: 4px 0 0;
+  color: var(--mc-tinta-2);
+}
+.sl-agenda .prioridade {
+  color: var(--mc-acento);
+  font-size: 12px;
+}

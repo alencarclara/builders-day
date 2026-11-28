@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   acompanhar,
   api,
+  type AgendaUnidade,
   NIVEIS,
   type Aviso,
   type Decisao,
@@ -21,7 +22,7 @@ import { useTema } from './comando/tema'
 import './sala.css'
 import { distanciaM, gravarGerente, hora, ir, lerGerente, NIVEL_EFEITO, NIVEL_ROTULO, nomeCurto, ROTULO_ORIGEM, temCoordenada } from './util'
 
-type Aba = 'decisoes' | 'pendencias' | 'relato' | 'avisos'
+type Aba = 'decisoes' | 'pendencias' | 'agenda' | 'relato' | 'avisos'
 
 interface ExecucaoAoVivo {
   id: string
@@ -240,8 +241,15 @@ export function Sala() {
             <option value="Jurado (no papel de gerente)" />
           </datalist>
         </label>
-        <button className="sl-btn primario" disabled={exec?.status === 'rodando'} onClick={() => setAba('relato')}>
-          {exec?.status === 'rodando' ? 'Agente investigando' : 'Novo relato'}
+        <button
+          className="sl-btn primario"
+          disabled={exec?.status === 'rodando' || (!!selecionada && semGerente)}
+          title={selecionada && semGerente ? 'Escreva seu nome para pedir a avaliação' : ''}
+          onClick={() =>
+            selecionada ? void acao(() => api.avaliar(selecionada, gerente.trim())) : setAba('relato')
+          }
+        >
+          {exec?.status === 'rodando' ? 'Agente investigando' : selecionada ? 'Avaliar esta unidade' : 'Novo relato'}
         </button>
         <a className="sl-link" href={api.decisoesCsv()} target="_blank" rel="noreferrer">
           decisoes.csv
@@ -309,6 +317,7 @@ export function Sala() {
         <div className="sl-abas" role="tablist">
           <BotaoAba aba="decisoes" atual={aba} setAba={setAba} rotulo="Decisões" n={pendentesAprov.length} />
           <BotaoAba aba="pendencias" atual={aba} setAba={setAba} rotulo="Perguntas" n={pendencias.length} alerta />
+          <BotaoAba aba="agenda" atual={aba} setAba={setAba} rotulo="Agenda" />
           <BotaoAba aba="relato" atual={aba} setAba={setAba} rotulo="Relato" />
           <BotaoAba aba="avisos" atual={aba} setAba={setAba} rotulo="Caixa de saída" n={avisos.length} />
         </div>
@@ -391,6 +400,8 @@ export function Sala() {
               }}
             />
           )}
+
+          {aba === 'agenda' && <Agenda unidadeId={selecionada} nome={unidadeSel?.nome} recarga={avisos.length + decisoes.length} />}
 
           {aba === 'avisos' && <CaixaSaida avisos={avisos} porId={porId} onAbrir={setCelular} />}
         </div>
@@ -673,6 +684,81 @@ function CartaoDecisao(props: {
         </ol>
       )}
     </article>
+  )
+}
+
+/* -------------------------------------------------------------- agenda da clínica */
+
+const SITUACAO: Record<string, string> = {
+  marcado: 'marcado',
+  remarcado: 'remarcado',
+  encaminhado: 'encaminhado',
+  cancelado: 'cancelado',
+  suspenso: 'suspenso',
+}
+
+/** GET /unidades/{id}/agenda: quem estava marcado hoje e o que aconteceu com cada um. */
+function Agenda({ unidadeId, nome, recarga }: { unidadeId?: string; nome?: string; recarga: number }) {
+  const [agenda, setAgenda] = useState<AgendaUnidade | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  useEffect(() => {
+    if (!unidadeId) return
+    let vivo = true
+    api
+      .agendaUnidade(unidadeId)
+      .then((a) => vivo && (setAgenda(a), setErro(null)))
+      .catch((e: Error) => vivo && setErro(e.message))
+    return () => {
+      vivo = false
+    }
+  }, [unidadeId, recarga])
+  if (!unidadeId)
+    return (
+      <Vazio
+        titulo="Escolha uma unidade no mapa"
+        texto="A agenda do dia mostra quem estava marcado, a situação de cada atendimento e a remarcação que o agente ofereceu ao paciente"
+      />
+    )
+  if (erro) return <p className="sl-erro">{erro}</p>
+  if (!agenda || agenda.unidade_id !== unidadeId) return <p className="sl-vazio">Lendo a agenda</p>
+  if (agenda.atendimentos.length === 0)
+    return <Vazio titulo="Sem atendimentos hoje" texto={`${nomeCurto(nome ?? agenda.nome)} não tem atendimento marcado na agenda de hoje`} />
+  return (
+    <>
+      <p className="sl-ajuda">
+        {nomeCurto(agenda.nome)} · {agenda.atendimentos.length} atendimentos hoje · pacientes fictícios
+      </p>
+      <ol className="sl-agenda">
+        {agenda.atendimentos.map((a) => (
+          <li key={a.id}>
+            <b className="hora">{a.hora}</b>
+            <div>
+              <div>
+                {a.paciente} · {a.servico}
+                {a.tipo === 'visita' ? ' · visita' : ''}
+                {a.prioridade === 'alta' ? <span className="prioridade"> prioridade</span> : null}
+              </div>
+              {a.remarcacao ? (
+                <p>
+                  {ESTADO_OFERTA[a.remarcacao.estado] ?? a.remarcacao.estado}
+                  {a.remarcacao.novo_horario ? ` · novo horário ${hora(a.remarcacao.novo_horario)}` : ''}
+                  {a.remarcacao.link && a.remarcacao.estado === 'aberta' && (
+                    <>
+                      {' · '}
+                      <a className="sl-link" href={a.remarcacao.link} target="_blank" rel="noreferrer">
+                        página do paciente
+                      </a>
+                    </>
+                  )}
+                </p>
+              ) : (
+                <p>{SITUACAO[a.situacao] ?? a.situacao}</p>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </>
   )
 }
 

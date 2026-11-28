@@ -84,6 +84,9 @@ TAREFAS: dict[str, dict[str, Any]] = {
     # tratar a resposta do paciente à oferta de remarcação: curta, com freios em código
     "resposta": {"provedor": "openrouter", "openrouter": GLM, "anthropic": "claude-sonnet-5-5",
                  "reservas": [DEEPSEEK_FLASH, QWEN_FLASH], "esforco": "medium"},
+    # conversar por voz com o paciente: cada fala precisa sair em poucos segundos
+    "ligacao": {"provedor": "openrouter", "openrouter": GLM, "anthropic": "claude-haiku-5-5",
+                "reservas": [DEEPSEEK_FLASH, QWEN_FLASH], "esforco": "low"},
 }
 
 

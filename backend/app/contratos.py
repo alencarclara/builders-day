@@ -94,7 +94,7 @@ PREFIXO_HORARIO = "horario:"  # "horario:<id do horário oferecido>"
 
 @dataclass
 class Gatilho:
-    tipo: Literal["relato", "tiroteio", "reavaliacao", "manual", "fase_b", "resposta_paciente"]
+    tipo: Literal["relato", "tiroteio", "reavaliacao", "manual", "fase_b", "resposta_paciente", "ligacao"]
     unidade_id: str
     relato_id: str | None = None
     tiroteio_id: str | None = None

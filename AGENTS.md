@@ -18,6 +18,7 @@ Abra o documento quando a tarefa tocar o assunto dele.
 | [docs/MODELOS.md](docs/MODELOS.md) | Escolher ou trocar modelo, provedor ou reserva; estimar custo; investigar erro do modelo no deploy. Traz o que foi medido em cada modelo |
 | [docs/PLATAFORMA.md](docs/PLATAFORMA.md) | Mexer em rotas, banco, clientes externos ou deploy; saber o que o agente espera da plataforma (rota, localizar, envio de avisos, prazo de pendência, custo no deploy) |
 | [docs/REMARCACAO.md](docs/REMARCACAO.md) | Mexer na remarcação pelo paciente: ofertas de horário, link, página do paciente, fase de resposta |
+| [docs/LIGACAO.md](docs/LIGACAO.md) | Mexer na ligação ao paciente: conversa por voz, ferramentas e freios da ligação, rotas de voz, Twilio |
 | [docs/fluxo-agentico.html](docs/fluxo-agentico.html) | Explicar o fluxo do agente a alguém. Fluxograma interativo; as duas imagens `.png` ao lado são exportações dele |
 
 Código que vale a pena conhecer antes de mexer no agente: `backend/app/contratos.py` (a costura entre agente e plataforma), `backend/app/agente/loop.py` (o loop e as entradas), `backend/app/ferramentas/` (ferramentas e freios), `backend/tests/casos_reais.py` (casos com o modelo real; gastam crédito).

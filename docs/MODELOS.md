@@ -120,3 +120,7 @@ Relato real para a CF Zilda Arns, citando uma rua de verdade, com as duas chaves
 - A tarefa `comentario` nos modelos chineses.
 - Tudo isso no deploy do Railway: as medições foram feitas na máquina local.
 - Mais de uma rodada por caso nos modelos chineses.
+
+## Ligação ao paciente
+
+Tarefa `ligacao`: OpenRouter `z-ai/glm-5.3` com esforço baixo (reserva na Anthropic: `claude-haiku-5-5`). Medido em 28/11: cerca de 3 s por fala, US$ 0,0024 por ligação de 5 falas. Detalhes em [LIGACAO.md](LIGACAO.md).

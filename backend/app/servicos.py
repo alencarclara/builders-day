@@ -95,6 +95,11 @@ def configurar(p: PlataformaSQLite, *, tipos_cnes: dict[str, str] | None = None,
         _plataforma, _tipos, _chamar, _fundo = p, tipos_cnes or {}, chamar, fundo
 
 
+def chamador_do_teste() -> Chamador | None:
+    """O modelo falso injetado pelos testes; None em produção (cada tarefa usa o modelo dela)."""
+    return _chamar
+
+
 def _em_fundo(tarefa: Callable[[], None]) -> None:
     if _fundo is not None:
         _fundo(tarefa)

@@ -9,7 +9,7 @@ function lerTema(): Tema {
   } catch {
     /* navegação privada: segue o padrão */
   }
-  return 'escuro'
+  return 'claro'
 }
 
 /** Tema escuro ou claro, guardado no navegador e aplicado no <html> para valer em todas as telas. */

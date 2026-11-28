@@ -35,23 +35,25 @@ export const EFEITO: Record<Nivel, string> = {
 
 const reduzMovimento = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
-// Mapa-base vetorial próprio sobre os tiles do OpenFreeMap (sem chave): cidade em 3D, sem nenhum rótulo,
-// para nunca exibir nome de bairro. As cores mudam com o tema sem recriar as camadas de dados.
+// Mapa-base limpo sobre os tiles vetoriais do OpenFreeMap (sem chave): terra, água e só as vias principais
+// em traço fino. Sem prédios, sem relevo e sem nenhum rótulo, para nunca exibir nome de bairro.
 const CORES = {
-  escuro: {
-    fundo: '#05070a', agua: '#0b1724', verde: '#0b130f', via: '#1f262f', viaMaior: '#353f4b',
-    viaTronco: '#4b5563', predio: '#202833', ceu: '#05070a', horizonte: '#24180f',
-  },
   claro: {
-    fundo: '#ece7dc', agua: '#c4d3d9', verde: '#dfe3d2', via: '#fbf9f4', viaMaior: '#ffffff',
-    viaTronco: '#f1d3a6', predio: '#ddd6c8', ceu: '#ece7dc', horizonte: '#f6efe2',
+    fundo: '#fbfaf7', agua: '#cfe1ea', verde: '#dde9d3', via: '#ffffff', rotulo: '#1a1d21', halo: '#ffffff', ponto: '#1a1d21',
+    limite: '#c9bfae', tons: ['#f6efe2', '#f2ead9', '#efe6d3', '#f8f2e8', '#f1e8d8', '#f4ecdf'],
+  },
+  escuro: {
+    fundo: '#07090c', agua: '#112230', verde: '#10201a', via: '#2a3038', rotulo: '#f4efe6', halo: '#000000', ponto: '#f4efe6',
+    limite: '#2e3640', tons: ['#141920', '#12171d', '#161c23', '#11161b', '#151a21', '#13181e'],
   },
 }
 
+// Mosaico de bairros: tons alternados só para dar textura de papel. Não codifica risco e não tem nome.
+const tonsBairro = (tons: string[]) =>
+  ['match', ['get', 'tom'], 0, tons[0], 1, tons[1], 2, tons[2], 3, tons[3], 4, tons[4], tons[5]] as unknown as string
+
 function estilo(tema: 'escuro' | 'claro'): StyleSpecification {
   const c = CORES[tema]
-  const largura = (a: number, b: number) =>
-    ['interpolate', ['exponential', 1.6], ['zoom'], 11, a, 17, b] as unknown as number
   return {
     version: 8,
     glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
@@ -59,42 +61,34 @@ function estilo(tema: 'escuro' | 'claro'): StyleSpecification {
       omt: {
         type: 'vector',
         url: 'https://tiles.openfreemap.org/planet',
-        attribution: '© OpenFreeMap · © OpenMapTiles · © OpenStreetMap',
+        attribution: '© OpenFreeMap · © OpenStreetMap',
       },
+      bairros: { type: 'geojson', data: '/bairros.geojson', attribution: 'Limites: IPP / Prefeitura do Rio' },
     },
     layers: [
       { id: 'base-fundo', type: 'background', paint: { 'background-color': c.fundo } },
+      { id: 'base-bairro', type: 'fill', source: 'bairros', paint: { 'fill-color': tonsBairro(c.tons) } },
       {
         id: 'base-verde', type: 'fill', source: 'omt', 'source-layer': 'landcover',
-        filter: ['in', ['get', 'class'], ['literal', ['wood', 'grass', 'forest', 'farmland']]],
+        filter: ['in', ['get', 'class'], ['literal', ['wood', 'forest', 'grass']]],
         paint: { 'fill-color': c.verde },
       },
       { id: 'base-agua', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': c.agua } },
       {
-        id: 'base-via', type: 'line', source: 'omt', 'source-layer': 'transportation',
-        filter: ['in', ['get', 'class'], ['literal', ['minor', 'service', 'tertiary', 'track']]],
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': c.via, 'line-width': largura(0.3, 4) },
-      },
-      {
-        id: 'base-via-maior', type: 'line', source: 'omt', 'source-layer': 'transportation',
-        filter: ['in', ['get', 'class'], ['literal', ['primary', 'secondary', 'trunk']]],
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': c.viaMaior, 'line-width': largura(0.7, 9) },
-      },
-      {
-        id: 'base-via-tronco', type: 'line', source: 'omt', 'source-layer': 'transportation',
-        filter: ['==', ['get', 'class'], 'motorway'],
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': c.viaTronco, 'line-width': largura(1, 11) },
-      },
-      {
-        id: 'base-predio', type: 'fill-extrusion', source: 'omt', 'source-layer': 'building', minzoom: 13,
+        id: 'base-limite', type: 'line', source: 'bairros',
+        layout: { 'line-join': 'round' },
         paint: {
-          'fill-extrusion-color': c.predio,
-          'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 6],
-          'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
-          'fill-extrusion-opacity': 0.92,
+          'line-color': c.limite,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.5, 14, 1.4] as unknown as number,
+        },
+      },
+      {
+        id: 'base-via', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: 10,
+        filter: ['in', ['get', 'class'], ['literal', ['primary', 'trunk', 'motorway']]],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': c.via,
+          'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 10, 0.6, 16, 4] as unknown as number,
         },
       },
     ],
@@ -108,16 +102,14 @@ function aplicarCores(m: maplibregl.Map, tema: 'escuro' | 'claro') {
     ['base-verde', 'fill-color', c.verde],
     ['base-agua', 'fill-color', c.agua],
     ['base-via', 'line-color', c.via],
-    ['base-via-maior', 'line-color', c.viaMaior],
-    ['base-via-tronco', 'line-color', c.viaTronco],
-    ['base-predio', 'fill-extrusion-color', c.predio],
+    ['base-limite', 'line-color', c.limite],
+    ['unidades-nome', 'text-color', c.rotulo],
+    ['unidades-nome', 'text-halo-color', c.halo],
   ]
   for (const [id, prop, cor] of pintar) if (m.getLayer(id)) m.setPaintProperty(id, prop, cor)
-  try {
-    m.setSky({ 'sky-color': c.ceu, 'horizon-color': c.horizonte, 'fog-color': c.fundo, 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.4 })
-  } catch {
-    /* versão sem céu: segue sem neblina */
-  }
+  if (m.getLayer('base-bairro')) m.setPaintProperty('base-bairro', 'fill-color', tonsBairro(c.tons))
+  if (m.getLayer('unidades-pt'))
+    m.setPaintProperty('unidades-pt', 'circle-color', ['case', ['==', ['get', 'nivel'], 'baixo'], c.ponto, ['get', 'corNivel']])
 }
 
 /* ---------------------------------------------------------------- contagem animada */
@@ -281,6 +273,10 @@ export function Comando() {
         selecionado={sel?.id}
         onSelecionar={setSel}
       />
+
+      <div className={`dc-cidade mc-cidade${!tocando && min === INICIO && !sel ? ' on' : ''}`} aria-hidden>
+        Rio de Janeiro
+      </div>
 
       <header className="mc-topo">
         <div className="mc-marca">
@@ -478,10 +474,10 @@ function Detalhe(p: {
 
 /* ---------------------------------------------------------------- mapa */
 const COR_CATEGORIA: Record<string, string> = {
-  clinica: '#e9e4d8',
-  upa: '#7cc6ff',
-  hospital: '#c9a4ff',
-  outro: '#9aa6a0',
+  clinica: '#1f7a86',
+  upa: '#2f6fd6',
+  hospital: '#7b4fd0',
+  outro: '#8a948f',
 }
 const COR_NIVEL: Record<Nivel, string> = {
   baixo: 'rgba(0,0,0,0)',
@@ -490,7 +486,13 @@ const COR_NIVEL: Record<Nivel, string> = {
   critico: '#ff2d55',
 }
 
-export type Camera = { center: [number, number]; zoom: number; pitch?: number; bearing?: number }
+export type Camera = {
+  center: [number, number]
+  zoom: number
+  pitch?: number
+  bearing?: number
+  padding?: { left: number; top: number; right: number; bottom: number }
+}
 
 export function MapaComando(p: {
   tema: 'escuro' | 'claro'
@@ -527,27 +529,6 @@ export function MapaComando(p: {
     m.on('load', () => {
       const vazio = { type: 'FeatureCollection' as const, features: [] }
       for (const id of ['unidades', 'tiros', 'agenda', 'rota', 'veiculo']) m.addSource(id, { type: 'geojson', data: vazio })
-      // Calor da rede: onde a saúde pública está (421 unidades). Nunca calor de tiroteio por bairro.
-      m.addLayer({
-        id: 'rede-calor',
-        type: 'heatmap',
-        source: 'unidades',
-        paint: {
-          'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 9, 14, 12, 34, 15, 70],
-          'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 9, 0.6, 14, 1.4],
-          'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0.75, 15.5, 0.25],
-          'heatmap-color': [
-            'interpolate',
-            ['linear'],
-            ['heatmap-density'],
-            0, 'rgba(0,0,0,0)',
-            0.15, 'rgba(32,96,120,0.35)',
-            0.4, 'rgba(46,160,170,0.55)',
-            0.7, 'rgba(150,220,200,0.7)',
-            1, 'rgba(240,250,235,0.85)',
-          ],
-        },
-      })
       // Calor de quem perde o atendimento: pacientes (fictícios) das unidades em médio, alto ou crítico.
       m.addLayer({
         id: 'afetados-calor',
@@ -600,23 +581,32 @@ export function MapaComando(p: {
         type: 'line',
         source: 'rota',
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#ffcf4a', 'line-width': 4, 'line-dasharray': [0, 2, 3] },
+        paint: { 'line-color': '#ff5a1f', 'line-width': 4, 'line-dasharray': [0, 2, 3] },
       })
       m.addLayer({
         id: 'veiculo',
         type: 'circle',
         source: 'veiculo',
-        paint: { 'circle-radius': 6, 'circle-color': '#ffcf4a', 'circle-stroke-color': '#111', 'circle-stroke-width': 2 },
+        paint: { 'circle-radius': 6, 'circle-color': '#ff5a1f', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2.5 },
       })
       m.addLayer({
         id: 'unidades-pt',
         type: 'circle',
         source: 'unidades',
         paint: {
-          'circle-radius': ['case', ['==', ['get', 'nivel'], 'baixo'], ['interpolate', ['linear'], ['zoom'], 10, 1.6, 14, 4], 6],
+          'circle-radius': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            10,
+            ['case', ['==', ['get', 'nivel'], 'baixo'], 2.2, 5],
+            14,
+            ['case', ['==', ['get', 'nivel'], 'baixo'], 3.6, 7],
+          ],
           'circle-color': ['case', ['==', ['get', 'nivel'], 'baixo'], ['get', 'corCategoria'], ['get', 'corNivel']],
-          'circle-stroke-color': ['case', ['get', 'sel'], '#ffffff', 'rgba(0,0,0,0.6)'],
-          'circle-stroke-width': ['case', ['get', 'sel'], 3, 1],
+          'circle-opacity': ['case', ['==', ['get', 'nivel'], 'baixo'], 0.75, 1],
+          'circle-stroke-color': ['case', ['get', 'sel'], '#111111', 'rgba(255,255,255,0.9)'],
+          'circle-stroke-width': ['case', ['get', 'sel'], 3, ['==', ['get', 'nivel'], 'baixo'], 0, 1.2],
         },
       })
       m.addLayer({
@@ -692,7 +682,7 @@ export function MapaComando(p: {
     const m = mapa.current
     if (!m || !p.tocando || voou.current) return
     voou.current = true
-    const alvo = { center: FOCO, zoom: 14.2, pitch: 60, bearing: -24 }
+    const alvo = { center: FOCO, zoom: 14.2, pitch: 0, bearing: 0 }
     if (reduzMovimento()) m.jumpTo(alvo)
     else m.flyTo({ ...alvo, duration: 4200, essential: true })
   }, [p.tocando])
@@ -704,7 +694,8 @@ export function MapaComando(p: {
     if (!m || !p.camera) return
     const alvo = { pitch: 0, bearing: 0, ...p.camera }
     const ir = () => (reduzMovimento() ? m.jumpTo(alvo) : m.flyTo({ ...alvo, duration: 2600, essential: true }))
-    if (m.loaded()) ir()
+    // não usar m.loaded(): ele fica falso enquanto os tiles do relevo carregam e o voo nunca dispararia
+    if (pronto.current) ir()
     else m.once('load', ir)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cam])

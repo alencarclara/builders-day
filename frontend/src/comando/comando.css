@@ -15,12 +15,12 @@
   --mc-baixo: #7fb69c;
 }
 [data-tema='claro'] {
-  --mc-fundo: #f3efe6;
+  --mc-fundo: #ffffff;
   --mc-tinta: #111214;
   --mc-tinta-2: #44464a;
   --mc-mudo: #7b7a76;
   --mc-linha: rgba(17, 18, 20, 0.14);
-  --mc-vidro: rgba(250, 247, 240, 0.9);
+  --mc-vidro: rgba(255, 255, 255, 0.86);
   --mc-acento: #e2470f;
   --mc-amarelo: #b8860b;
   --mc-baixo: #2f6b55;
@@ -927,5 +927,41 @@
   .dc-cartao {
     transition: none;
     transform: none;
+  }
+}
+
+/* nome da cidade na abertura do mapa: some quando a câmera aproxima */
+.dc-cidade {
+  position: absolute;
+  left: 52%;
+  top: 18%;
+  z-index: 2;
+  pointer-events: none;
+  font-family: 'Instrument Serif', serif;
+  font-style: italic;
+  font-size: clamp(44px, 6.5vw, 104px);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--mc-tinta);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.9s ease, transform 0.9s ease;
+}
+.dc-cidade.on {
+  opacity: 0.92;
+  transform: none;
+}
+.mc-cidade {
+  left: 50%;
+  top: 40%;
+  translate: -50% 0;
+}
+@media (max-width: 720px) {
+  .dc-cidade {
+    left: 16px;
+    top: 90px;
+  }
+  .mc-cidade {
+    translate: none;
   }
 }

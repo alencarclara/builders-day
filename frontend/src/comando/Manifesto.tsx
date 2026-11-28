@@ -29,35 +29,35 @@ const PASSOS: Passo[] = [
     min: minutos('06:30'),
     rotulo: '02 · o sinal',
     frase: 'Começa a operação policial.',
-    camera: { center: FOCO, zoom: 13.2, pitch: 45, bearing: -12 },
+    camera: { center: FOCO, zoom: 13.2, pitch: 0, bearing: 0 },
   },
   {
     id: 'agente',
     min: minutos('06:50'),
     rotulo: '03 · o agente investiga',
     frase: 'Junta os tiroteios e consulta a regra.',
-    camera: { center: NA_UNIDADE, zoom: 14.6, pitch: 60, bearing: -24 },
+    camera: { center: NA_UNIDADE, zoom: 14.6, pitch: 0, bearing: 0 },
   },
   {
     id: 'gerente',
     min: minutos('06:58'),
     rotulo: '04 · a gerente decide',
     frase: 'Alto e crítico só com aprovação humana.',
-    camera: { center: NA_UNIDADE, zoom: 15.2, pitch: 64, bearing: 18 },
+    camera: { center: NA_UNIDADE, zoom: 15.2, pitch: 0, bearing: 0 },
   },
   {
     id: 'paciente',
     min: minutos('07:20'),
     rotulo: '05 · o paciente',
     frase: 'Ninguém fica sem atendimento.',
-    camera: { center: [-43.293, -22.838], zoom: 13.9, pitch: 52, bearing: -8 },
+    camera: { center: [-43.293, -22.838], zoom: 13.9, pitch: 0, bearing: 0 },
   },
   {
     id: 'fim',
     min: minutos('07:20'),
     rotulo: '06 · validação',
     frase: 'Isso aconteceu. O replay prova.',
-    camera: { center: [-43.293, -22.838], zoom: 13.4, pitch: 40, bearing: 0 },
+    camera: { center: [-43.293, -22.838], zoom: 13.4, pitch: 0, bearing: 0 },
   },
 ]
 
@@ -123,6 +123,21 @@ export function Manifesto() {
       .catch(() => setRota(null))
   }, [destinoId])
 
+  // O texto ocupa a esquerda: o mapa enquadra a cena no espaço livre à direita.
+  // Do passo do paciente em diante, a câmera centra a rota entre a origem e o destino.
+  const camera = useMemo<Camera>(() => {
+    const largo = globalThis.innerWidth > 720
+    const padding = largo
+      ? { left: Math.min(560, globalThis.innerWidth * 0.4), top: 60, right: 60, bottom: 60 }
+      : { left: 0, top: 80, right: 0, bottom: globalThis.innerHeight * 0.45 }
+    if (ativo >= 5 && rota) {
+      const o = rota.origem_unidade
+      const d = rota.destino_unidade
+      return { center: [(o.lon + d.lon) / 2, (o.lat + d.lat) / 2], zoom: 13.9, padding }
+    }
+    return { ...passo.camera, padding: ativo === 0 ? { left: 0, top: 0, right: 0, bottom: 0 } : padding }
+  }, [ativo, rota, passo])
+
   const visiveis = useMemo(() => tiros.filter((t) => minutoRio(t.quando) <= min), [tiros, min])
   const origem = unidades.find((u) => u.id === ORIGEM_ROTA)
   const rOrigem = riscoBase[ORIGEM_ROTA]
@@ -154,8 +169,11 @@ export function Manifesto() {
           tocando={false}
           selecionado={ativo >= 3 && ativo <= 4 ? ORIGEM_ROTA : undefined}
           onSelecionar={() => {}}
-          camera={passo.camera}
+          camera={camera}
         />
+        <div className={`dc-cidade${ativo <= 1 ? ' on' : ''}`} aria-hidden>
+          Rio de Janeiro
+        </div>
         <div className="dc-hora" aria-hidden>
           {ativo > 0 && hhmm(min)}
         </div>

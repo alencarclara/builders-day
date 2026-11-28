@@ -198,3 +198,18 @@ def test_pendencia_sem_resposta_no_prazo_vai_para_revisao_manual_com_o_nivel_da_
     assert d["status"] == "revisao_manual" and d["unidade_id"] == "cf-a" and d["nivel_regra"] == "alto"
     with pytest.raises(ValueError):
         loop.retomar("pend-1", "tarde demais", p, c)
+
+
+def test_decisao_registra_o_modelo_que_respondeu_de_fato():
+    p = cenario()
+    del p.unidades["cf-b"]
+
+    def reserva(r):
+        r.modelo = "anthropic/claude-sonnet-5.5"  # o principal estava fora e a reserva respondeu
+        return r
+
+    c = ClienteFalso([reserva(usa(LER, CHECAR)), reserva(usa(("registrar_decisao", DEC))), reserva(fim())])
+    eid = loop.executar(GATILHO, p, c)
+    d = p.decisoes[0]
+    assert d["modelo"] == "anthropic/claude-sonnet-5.5" and d["modelo_configurado"]
+    assert p.execucoes[eid]["metricas"]["modelo"] == "anthropic/claude-sonnet-5.5"

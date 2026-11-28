@@ -36,11 +36,13 @@ class Fase:
     prompt_versao: str
     definicoes: list[dict[str, Any]]
     max_iteracoes: int
+    tarefa: str = "fase_a"  # escolhe modelo, reservas e esforço em modelo.TAREFAS
 
 
 FASE_A = Fase("A", (_PROMPTS / "fase_a.md").read_text(encoding="utf-8"), "fase_a-v6", DEFINICOES, 15)
-FASE_B = Fase("B", (_PROMPTS / "fase_b.md").read_text(encoding="utf-8"), "fase_b-v3", DEFINICOES_B, 30)
-FASE_R = Fase("R", (_PROMPTS / "resposta.md").read_text(encoding="utf-8"), "resposta-v1", DEFINICOES_R, 10)
+FASE_B = Fase("B", (_PROMPTS / "fase_b.md").read_text(encoding="utf-8"), "fase_b-v3", DEFINICOES_B, 30, "fase_b")
+FASE_R = Fase("R", (_PROMPTS / "resposta.md").read_text(encoding="utf-8"), "resposta-v1", DEFINICOES_R, 10,
+              "resposta")
 _FASES = {"A": FASE_A, "B": FASE_B, "R": FASE_R}
 PROMPT_VERSAO = FASE_A.prompt_versao
 
@@ -51,13 +53,17 @@ class _PlataformaCarimbada:
     def __init__(self, p: Plataforma, fase: Fase):
         self._p = p
         self._fase = fase
+        self.modelo_que_respondeu = ""  # o loop atualiza a cada chamada (pode ser uma reserva)
 
     def __getattr__(self, nome: str) -> Any:
         return getattr(self._p, nome)
 
     def salvar_decisao(self, decisao: dict[str, Any]) -> str:
-        return self._p.salvar_decisao({**decisao, "modelo": modelo.modelo_configurado(),
-                                       "provedor": modelo.provedor(),
+        return self._p.salvar_decisao({**decisao,
+                                       "modelo": self.modelo_que_respondeu
+                                       or modelo.modelo_configurado(self._fase.tarefa),
+                                       "modelo_configurado": modelo.modelo_configurado(self._fase.tarefa),
+                                       "provedor": modelo.provedor(self._fase.tarefa),
                                        "prompt_versao": self._fase.prompt_versao})
 
 
@@ -149,9 +155,13 @@ def _rodar(execucao_id: str, unidade_id: str, fase: Fase, mensagens: list[dict[s
             _revisao_manual(execucao_id, unidade_id, fase, p, str(e), metricas())
             return execucao_id
         m["chamadas_modelo"] += 1
+        if getattr(resp, "modelo", "") and hasattr(p, "modelo_que_respondeu"):
+            p.modelo_que_respondeu = resp.modelo
+            m["modelo"] = resp.modelo
         uso = getattr(resp, "uso", None) or {}
         m["tokens_entrada"] += uso.get("tokens_entrada", 0)
         m["tokens_saida"] += uso.get("tokens_saida", 0)
+        m["tokens_cache"] = m.get("tokens_cache", 0) + (uso.get("tokens_cache") or 0)
         m["custo_usd"] = round(m["custo_usd"] + (uso.get("custo_usd") or 0.0), 6)
 
         conteudo = resp.content
@@ -240,7 +250,7 @@ def executar(gatilho: Gatilho, plataforma: Plataforma, chamar: Chamador | None =
     mensagens = [{"role": "user", "content": _mensagem_fase_a(gatilho, p)}]
     return _rodar(execucao_id, gatilho.unidade_id, FASE_A, mensagens,
                   Ferramentas(p, execucao_id, unidade_gatilho=gatilho.unidade_id),
-                  p, chamar or modelo.chamador_padrao(), ordem=0, cobrancas=0)
+                  p, chamar or modelo.chamador_padrao(FASE_A.tarefa), ordem=0, cobrancas=0)
 
 
 def executar_fase_b(decisao_id: str, plataforma: Plataforma, chamar: Chamador | None = None,
@@ -257,7 +267,7 @@ def executar_fase_b(decisao_id: str, plataforma: Plataforma, chamar: Chamador | 
         Gatilho("fase_b", decisao["unidade_id"], decisao_id=decisao_id))
     mensagens = [{"role": "user", "content": _mensagem_fase_b(decisao, p)}]
     return _rodar(execucao_id, decisao["unidade_id"], FASE_B, mensagens,
-                  FerramentasB(p, execucao_id, decisao), p, chamar or modelo.chamador_padrao(),
+                  FerramentasB(p, execucao_id, decisao), p, chamar or modelo.chamador_padrao(FASE_B.tarefa),
                   ordem=0, cobrancas=0, extra={"decisao_id": decisao_id})
 
 
@@ -303,7 +313,7 @@ def executar_resposta(oferta_id: str, plataforma: Plataforma, chamar: Chamador |
         Gatilho("resposta_paciente", oferta["unidade_id"], oferta_id=oferta_id))
     mensagens = [{"role": "user", "content": _mensagem_resposta(oferta, p)}]
     return _rodar(execucao_id, oferta["unidade_id"], FASE_R, mensagens,
-                  FerramentasR(p, execucao_id, oferta), p, chamar or modelo.chamador_padrao(),
+                  FerramentasR(p, execucao_id, oferta), p, chamar or modelo.chamador_padrao(FASE_R.tarefa),
                   ordem=0, cobrancas=0, extra={"oferta_id": oferta_id})
 
 
@@ -359,5 +369,5 @@ def retomar(pendencia_id: str, resposta: str, plataforma: Plataforma,
     p.finalizar_execucao(execucao_id, "rodando", "retomada depois da resposta do gerente",
                          conversa.get("metricas"))
     return _rodar(execucao_id, conversa["unidade_id"], fase, mensagens, ferr, p,
-                  chamar or modelo.chamador_padrao(), ordem=conversa["ordem"],
+                  chamar or modelo.chamador_padrao(fase.tarefa), ordem=conversa["ordem"],
                   cobrancas=conversa["cobrancas"], extra=extra)

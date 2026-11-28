@@ -237,7 +237,7 @@ def main() -> None:
             m = p.execucoes[eid].get("metricas") or {}
             print(f"[{nome} {i + 1}/{n}] {'OK' if not falhas else 'FALHOU: ' + '; '.join(falhas)}")
             print(f"    status={p.execucoes[eid]['status']} | {m.get('duracao_s')}s | "
-                  f"{m.get('tokens_entrada')}+{m.get('tokens_saida')} tokens")
+                  f"{m.get('tokens_entrada')}+{m.get('tokens_saida')} tokens (cache {m.get('tokens_cache')}) | US$ {m.get('custo_usd')} | {m.get('modelo')}")
             print(f"    trilha: {trilha}")
             print(f"    decisões: {decisoes or '-'}" + (f"\n    pergunta: {perguntas}" if perguntas else ""))
             for d in p.decisoes:

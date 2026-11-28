@@ -360,7 +360,7 @@
   border-color: color-mix(in srgb, var(--mc-tinta) 22%, transparent);
 }
 .sl-cartao.aberta {
-  box-shadow: inset 3px 0 0 var(--mc-acento);
+  border-color: color-mix(in srgb, var(--mc-tinta) 18%, transparent);
 }
 .sl-cartao.ativo {
   border-color: var(--mc-tinta-2);
@@ -719,4 +719,127 @@
 }
 .sl-link {
   white-space: nowrap;
+}
+
+/* cartão de decisão: uma frase grande, o porquê, os fatos, uma ação */
+.sl-cartao {
+  padding: 20px;
+  gap: 14px;
+}
+.sl-cartao > header {
+  align-items: baseline;
+}
+.sl-cartao h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--mc-tinta-2);
+}
+.sl-estado {
+  font-size: 12px;
+  color: var(--mc-mudo);
+  white-space: nowrap;
+}
+.sl-estado.vez {
+  color: var(--mc-acento);
+  font-weight: 500;
+}
+.sl-proposta {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.sl-proposta b {
+  font-weight: 600;
+}
+.sl-proposta b.baixo {
+  color: var(--mc-baixo);
+}
+.sl-proposta b.medio {
+  color: var(--mc-medio);
+}
+.sl-proposta b.alto {
+  color: var(--mc-alto);
+}
+.sl-proposta b.critico {
+  color: var(--mc-critico);
+}
+.sl-proposta span {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--mc-tinta-2);
+}
+.sl-fatos {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  border-top: 1px solid var(--mc-linha);
+}
+.sl-fatos dt,
+.sl-fatos dd {
+  margin: 0;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--mc-linha);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.sl-fatos dt {
+  color: var(--mc-mudo);
+}
+.sl-fatos dd {
+  color: var(--mc-tinta);
+}
+.sl-cartao .sl-botoes .sl-btn.primario {
+  min-width: 140px;
+}
+.sl-btn.primario:disabled {
+  opacity: 1;
+  background: var(--mc-linha);
+  border-color: transparent;
+  color: var(--mc-mudo) !important;
+}
+.sl-dica {
+  margin-top: 8px !important;
+}
+.sl-cartao > footer {
+  font-size: 12px;
+  color: var(--mc-mudo);
+  gap: 12px;
+}
+.sl-cartao > footer span {
+  margin-right: auto;
+}
+.sl-cartao > footer .sl-link {
+  font-size: 12px;
+  color: var(--mc-tinta-2);
+  text-decoration: none;
+}
+.sl-cartao > footer .sl-link:hover {
+  color: var(--mc-tinta);
+  text-decoration: underline;
+}
+.sl-escolha button.on.baixo {
+  border-color: var(--mc-baixo);
+  color: var(--mc-baixo);
+}
+.sl-escolha button.on.medio {
+  border-color: var(--mc-medio);
+  color: var(--mc-medio);
+}
+.sl-escolha button.on.alto {
+  border-color: var(--mc-alto);
+  color: var(--mc-alto);
+}
+.sl-escolha button.on.critico {
+  border-color: var(--mc-critico);
+  color: var(--mc-critico);
+}
+.sl .sl-dica {
+  font-family: var(--display);
+  font-size: 12px;
 }

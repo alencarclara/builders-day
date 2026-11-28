@@ -15,7 +15,7 @@ import {
   type StatusExecucao,
 } from './api'
 import { MapaComando } from './comando/Comando'
-import type { RiscoUnidade, RotaMapa, TiroteioMapa, UnidadeMapa } from './comando/dados'
+import { dados, type RiscoUnidade, type RotaMapa, type TiroteioMapa, type UnidadeMapa } from './comando/dados'
 import { useTema } from './comando/tema'
 import './sala.css'
 import { distanciaM, gravarGerente, hora, ir, lerGerente, NIVEL_EFEITO, NIVEL_ROTULO, nomeCurto, ROTULO_ORIGEM, temCoordenada } from './util'
@@ -106,8 +106,29 @@ export function Sala() {
   )
   useEffect(() => () => fechar.current(), [])
 
-  const unidades = useMemo(() => painel?.unidades ?? [], [painel])
-  const porId = useMemo(() => new Map(unidades.map((u) => [u.id, u])), [unidades])
+  const [base, setBase] = useState<UnidadeMapa[]>([])
+  useEffect(() => {
+    dados
+      .unidades()
+      .then((r) => setBase(r.unidades))
+      .catch(() => {})
+  }, [])
+  const coordPorId = useMemo(() => new Map(base.map((u) => [u.id, u])), [base])
+  // O /painel pode vir sem coordenadas: completa com a base do mapa.
+  const unidades = useMemo<PainelUnidade[]>(
+    () =>
+      (painel?.unidades ?? []).map((u) => {
+        const c = coordPorId.get(u.id)
+        return temCoordenada(u) || !c ? u : { ...u, lat: c.lat, lon: c.lon }
+      }),
+    [painel, coordPorId],
+  )
+  const porId = useMemo(() => {
+    const m = new Map<string, PainelUnidade>()
+    for (const b of base) m.set(b.id, { id: b.id, nome: b.nome, lat: b.lat, lon: b.lon, hora_abertura: b.hora_abertura, servicos: b.servicos, nivel: null, status: null, decisao_id: null, pendente: false })
+    for (const u of unidades) m.set(u.id, { ...m.get(u.id), ...u, lat: u.lat ?? m.get(u.id)?.lat, lon: u.lon ?? m.get(u.id)?.lon })
+    return m
+  }, [base, unidades])
   const decisoes = useMemo(() => painel?.decisoes ?? [], [painel])
   const pendentesAprov = decisoes.filter((d) => d.status === 'pendente_aprovacao' || d.status === 'revisao_manual')
 
@@ -145,27 +166,16 @@ export function Sala() {
   // ---- o mesmo mapa do comando, alimentado pelo painel
   const centro: [number, number] = useMemo(() => {
     const cs = unidades.filter(temCoordenada)
-    return cs.length ? [cs.reduce((s, u) => s + u.lon, 0) / cs.length, cs.reduce((s, u) => s + u.lat, 0) / cs.length] : [-43.33, -22.88]
+    return cs.length ? [cs.reduce((s, u) => s + u.lon, 0) / cs.length, cs.reduce((s, u) => s + u.lat, 0) / cs.length] : [-43.36, -22.9]
   }, [unidades])
-  const unidadesMapa = useMemo<UnidadeMapa[]>(
-    () =>
-      unidades.filter(temCoordenada).map((u) => ({
-        id: u.id,
-        nome: u.nome,
-        tipo: 'Clínica da Família',
-        lat: u.lat,
-        lon: u.lon,
-        hora_abertura: u.hora_abertura ?? '07:00',
-        servicos: u.servicos ?? [],
-        gabarito: null,
-      })),
-    [unidades],
-  )
+  const unidadesMapa = base
   const riscoMapa = useMemo<Record<string, RiscoUnidade>>(() => {
     const r: Record<string, RiscoUnidade> = {}
-    for (const u of unidades) if (u.nivel) r[u.id] = { unidade_id: u.id, nivel: u.nivel, regra_id: '', descricao: '', evidencias: [] }
+    const pinta = (id: string, nivel: Nivel) => (r[id] = { unidade_id: id, nivel, regra_id: '', descricao: '', evidencias: [] })
+    for (const u of unidades) if (u.nivel) pinta(u.id, u.nivel)
+    for (const d of decisoes) if (d.status === 'vigente' || d.status === 'pendente_aprovacao' || d.status === 'revisao_manual') pinta(d.unidade_id, d.nivel)
     return r
-  }, [unidades])
+  }, [unidades, decisoes])
   const tirosMapa = useMemo<TiroteioMapa[]>(
     () => evidencias.map((t) => ({ id: t.id, quando: t.quando, lat: t.lat, lon: t.lon, acao_policial: t.acao_policial, vitimas: t.vitimas })),
     [evidencias],
@@ -191,8 +201,8 @@ export function Sala() {
   const camera = useMemo(() => {
     const u = selecionada ? porId.get(selecionada) : undefined
     const alvo: [number, number] = u && temCoordenada(u) ? [u.lon, u.lat] : centro
-    return { center: alvo, zoom: u ? 14.6 : 13.2, padding: { left: 0, top: 0, right: 0, bottom: 0 } }
-  }, [selecionada, porId, centro])
+    return { center: alvo, zoom: u ? 14.6 : unidades.some(temCoordenada) ? 13.2 : 10.4, padding: { left: 0, top: 0, right: 0, bottom: 0 } }
+  }, [selecionada, porId, centro, unidades])
 
   return (
     <div className="sl" data-tema={tema}>
@@ -312,7 +322,6 @@ export function Sala() {
               {erro}
             </button>
           )}
-          {semGerente && aba !== 'avisos' && <p className="sl-nota">Escreva seu nome no topo. Ele vai para o registro de cada decisão</p>}
 
           {aba === 'decisoes' && (
             <>
@@ -386,16 +395,6 @@ function BotaoAba(p: { aba: Aba; atual: Aba; setAba: (a: Aba) => void; rotulo: s
       {p.rotulo}
       {p.n ? <span className={`n${p.alerta ? ' urgente' : ''}`}>{p.n}</span> : null}
     </button>
-  )
-}
-
-function NivelTag({ n }: { n: Nivel | null | undefined }) {
-  if (!n) return <span className="sl-nivel">sem proposta</span>
-  return (
-    <span className={`sl-nivel ${n}`}>
-      <i className={`sl-dot ${n}`} />
-      {NIVEL_ROTULO[n]}
-    </span>
   )
 }
 
@@ -494,67 +493,68 @@ function CartaoDecisao(props: {
   const aberta = d.status === 'pendente_aprovacao' || d.status === 'revisao_manual'
   const nome = d.unidade_nome ?? unidade?.nome ?? d.unidade_id
   const evid = props.tiroteios.filter((t) => d.ids_tiroteios?.includes(t.id))
+  const distancias = unidade && temCoordenada(unidade) ? evid.map((t) => `${Math.round(distanciaM(unidade, t) / 10) * 10} m`) : []
+  const rodape =
+    !aberta && d.gerente
+      ? `${d.status === 'descartada' ? 'Descartada' : 'Decidido'} por ${d.gerente}${d.decidida_em ? ` às ${hora(d.decidida_em)}` : ''}`
+      : !aberta && d.status === 'vigente'
+        ? 'O agente executou sozinho, como manda a regra'
+        : `Registrada às ${hora(d.criada_em)}`
 
   return (
     <article className={`sl-cartao${props.ativo ? ' ativo' : ''}${aberta ? ' aberta' : ''}`} onClick={props.onFocar}>
       <header>
-        <div>
-          <h3>{nomeCurto(nome)}</h3>
-          <p className="meta">
-            {ROTULO_DECISAO[d.status] ?? d.status} · {hora(d.criada_em)}
-            {d.motivo_pendencia ? ` · ${d.motivo_pendencia}` : ''}
-          </p>
-        </div>
-        <NivelTag n={d.nivel} />
+        <h3>{nomeCurto(nome)}</h3>
+        <span className={aberta ? 'sl-estado vez' : 'sl-estado'}>{aberta ? 'esperando você' : (ROTULO_DECISAO[d.status] ?? d.status).toLowerCase()}</span>
       </header>
 
-      <div className="sl-cadeia">
-        <span>regra</span>
-        <NivelTag n={d.nivel_regra} />
-        <span className="seta">→</span>
-        <span>agente</span>
-        <NivelTag n={d.nivel_agente} />
-        {d.nivel_agente && d.nivel !== d.nivel_agente && (
-          <>
-            <span className="seta">→</span>
-            <span>gerente</span>
-            <NivelTag n={d.nivel} />
-          </>
-        )}
-        {d.diverge_da_regra && <span className="diverge">diverge da regra</span>}
-      </div>
+      <p className="sl-proposta">
+        {aberta ? 'O agente propõe ' : 'Vale '}
+        <b className={d.nivel}>{NIVEL_ROTULO[d.nivel].toLowerCase()}</b>
+        <span>{NIVEL_EFEITO[d.nivel].toLowerCase()}</span>
+      </p>
 
       <p className="sl-texto">{d.justificativa}</p>
-      {d.divergencia_da_regra && <p className="sl-texto mudo">Por que diverge: {d.divergencia_da_regra}</p>}
-      {d.acoes.length > 0 && (
-        <ul className="sl-acoes">
-          {d.acoes.map((a, i) => (
-            <li key={i}>{a}</li>
-          ))}
-        </ul>
+      {d.diverge_da_regra && d.divergencia_da_regra && (
+        <p className="sl-texto mudo">
+          A regra dizia {NIVEL_ROTULO[d.nivel_regra].toLowerCase()}. {d.divergencia_da_regra}
+        </p>
       )}
-      {evid.length > 0 && (
-        <ul className="sl-evid">
-          {evid.map((t) => (
-            <li key={t.id}>
-              <b>{hora(t.quando)}</b>
-              {unidade && temCoordenada(unidade) ? ` · ${Math.round(distanciaM(unidade, t) / 10) * 10} m` : ''}
-              {t.acao_policial ? ' · ação policial' : ''}
-              {t.vitimas ? ` · ${t.vitimas} vítima${t.vitimas > 1 ? 's' : ''}` : ''}
-            </li>
-          ))}
-        </ul>
+
+      {(d.acoes.length > 0 || evid.length > 0 || d.reavaliar_em) && (
+        <dl className="sl-fatos">
+          {d.acoes.length > 0 && (
+            <>
+              <dt>{aberta ? 'Se aprovar' : 'Feito'}</dt>
+              <dd>{d.acoes.join(' · ')}</dd>
+            </>
+          )}
+          {evid.length > 0 && (
+            <>
+              <dt>Evidência</dt>
+              <dd>
+                {evid.length} tiroteio{evid.length > 1 ? 's' : ''} às {evid.map((t) => hora(t.quando)).join(' e ')}
+                {distancias.length ? `, a ${distancias.join(' e ')}` : ''}
+              </dd>
+            </>
+          )}
+          {d.reavaliar_em && (
+            <>
+              <dt>Reavalia</dt>
+              <dd>às {hora(d.reavaliar_em)}</dd>
+            </>
+          )}
+        </dl>
       )}
-      {d.reavaliar_em && <p className="meta">Próxima avaliação às {hora(d.reavaliar_em)}</p>}
 
       {aberta && (
         <div onClick={(e) => e.stopPropagation()}>
           {modo === 'nada' && (
             <div className="sl-botoes">
-              <button className="sl-btn primario" disabled={props.semGerente} title={props.semGerente ? 'Escreva seu nome no topo' : ''} onClick={props.onAprovar}>
+              <button className="sl-btn primario" disabled={props.semGerente} onClick={props.onAprovar}>
                 Aprovar {NIVEL_ROTULO[d.nivel].toLowerCase()}
               </button>
-              <button className="sl-btn" disabled={props.semGerente} onClick={() => setModo('mudar')}>
+              <button className="sl-btn quieto" disabled={props.semGerente} onClick={() => setModo('mudar')}>
                 Mudar nível
               </button>
               <button className="sl-btn quieto" disabled={props.semGerente} onClick={() => setModo('descartar')}>
@@ -562,6 +562,7 @@ function CartaoDecisao(props: {
               </button>
             </div>
           )}
+          {modo === 'nada' && props.semGerente && <p className="meta sl-dica">Escreva seu nome no topo para decidir</p>}
           {modo !== 'nada' && (
             <form
               className="sl-form"
@@ -576,8 +577,7 @@ function CartaoDecisao(props: {
               {modo === 'mudar' && (
                 <div className="sl-escolha" role="radiogroup" aria-label="Novo nível">
                   {NIVEIS.map((n) => (
-                    <button type="button" key={n} role="radio" aria-checked={nivel === n} className={nivel === n ? 'on' : ''} onClick={() => setNivel(n)}>
-                      <i className={`sl-dot ${n}`} />
+                    <button type="button" key={n} role="radio" aria-checked={nivel === n} className={nivel === n ? `on ${n}` : n} onClick={() => setNivel(n)}>
                       {NIVEL_ROTULO[n]}
                     </button>
                   ))}
@@ -588,7 +588,7 @@ function CartaoDecisao(props: {
                 rows={2}
                 required
                 value={motivo}
-                placeholder={modo === 'mudar' ? 'Motivo da mudança, vai para o registro' : 'Por que descartar, vai para o registro'}
+                placeholder={modo === 'mudar' ? 'Motivo da mudança' : 'Por que descartar'}
                 onChange={(e) => setMotivo(e.target.value)}
               />
               <div className="sl-botoes">
@@ -603,17 +603,11 @@ function CartaoDecisao(props: {
           )}
         </div>
       )}
-      {!aberta && d.gerente && (
-        <p className="sl-decidido">
-          {d.status === 'descartada' ? 'Descartada' : `Vale ${NIVEL_ROTULO[d.nivel].toLowerCase()}`} por {d.gerente}
-          {d.decidida_em ? ` às ${hora(d.decidida_em)}` : ''}
-        </p>
-      )}
-      {!aberta && !d.gerente && d.status === 'vigente' && <p className="sl-decidido">Médio: o agente executou sozinho, como manda a regra</p>}
 
       <footer onClick={(e) => e.stopPropagation()}>
+        <span>{rodape}</span>
         <button className="sl-link" onClick={props.onVerTrilha}>
-          Ver a trilha
+          trilha
         </button>
         <button
           className="sl-link"
@@ -626,9 +620,8 @@ function CartaoDecisao(props: {
                   .catch(() => {})
           }
         >
-          {detalhe ? 'Fechar o registro' : 'Registro completo'}
+          {detalhe ? 'fechar registro' : 'registro'}
         </button>
-        {d.modelo && <span className="meta direita">{d.modelo}</span>}
       </footer>
       {detalhe && (
         <ol className="sl-registro">
@@ -640,8 +633,9 @@ function CartaoDecisao(props: {
               {e.motivo ? ` · ${e.motivo}` : ''}
             </li>
           ))}
-          <li className="meta">
+          <li>
             {(detalhe.passos ?? []).length} passos do agente · {(detalhe.avisos ?? []).length} avisos
+            {d.modelo ? ` · ${d.modelo}` : ''}
           </li>
         </ol>
       )}

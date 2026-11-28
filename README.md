@@ -12,3 +12,12 @@ Bibliotecas e serviços de terceiros usados (o restante do código foi escrito n
 - [PyYAML](https://pypi.org/project/PyYAML/): leitura dos limites da regra-guarda (`regra.yaml`).
 - [tzdata](https://pypi.org/project/tzdata/): fuso horário de Brasília.
 - [pytest](https://pypi.org/project/pytest/): testes.
+- [React](https://react.dev) e [React DOM](https://www.npmjs.com/package/react-dom): interface da tela do gerente (`frontend/`).
+- [Vite](https://vite.dev) com [@vitejs/plugin-react](https://www.npmjs.com/package/@vitejs/plugin-react): build do front para `frontend/dist`, servido pelo FastAPI.
+- [TypeScript](https://www.typescriptlang.org): tipos do front e do acordo de campos com a API (`frontend/src/api.ts`).
+- [MapLibre GL JS](https://maplibre.org): mapa das unidades coloridas pelo nível vigente.
+- [OpenFreeMap](https://openfreemap.org) (estilo positron, dados do OpenStreetMap): mapa-base, sem chave.
+- [IBM Plex](https://fonts.google.com/?query=IBM+Plex) pelo Google Fonts: tipografia do front.
+- [Vitest](https://vitest.dev): testes do front (`npm test`).
+- [oxlint](https://oxc.rs): lint do front (`npm run lint`).
+- [CNES](https://cnes.datasus.gov.br): nome e coordenadas das unidades usadas no modo de exemplo do front (`frontend/src/mock.ts`).

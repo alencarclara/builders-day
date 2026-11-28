@@ -290,9 +290,6 @@ export function Manifesto() {
         <div className={`dc-cidade${ativo === 0 ? ' on' : ''}`} aria-hidden>
           Rio de Janeiro
         </div>
-        <div className="dc-hora" aria-hidden>
-          {ativo > 0 && hhmm(min)}
-        </div>
         <ol className="dc-progresso" aria-hidden>
           {PASSOS.slice(1).map((p, i) => (
             <li key={p.id} className={i + 1 <= ativo ? 'on' : ''} />
@@ -306,6 +303,12 @@ export function Manifesto() {
             <section key={p.id} data-passo={i} className={`dc-passo ${p.id}${ativo === i ? ' ativo' : ''}`}>
               <div className="dc-cartao">
                 <span className="mc-selo">{p.rotulo}</span>
+                {i > 0 && p.id !== 'fim' && (
+                  <div className="dc-hora-passo">
+                    <b>{hhmm(p.min)}</b>
+                    <span>24/01/2025</span>
+                  </div>
+                )}
                 <h2>{p.frase}</h2>
 
                 {p.id === 'rede' && (

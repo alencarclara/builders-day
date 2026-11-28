@@ -49,7 +49,7 @@ Onde não houve resposta explícita na entrevista, vale a recomendação. Quem d
 | Pacientes e agenda | Fictícios, gerados por script hoje, sem nomes de pessoas |
 | Persistência | SQLite em volume do Railway, instância única; dados fixos dentro do repo |
 | Serviços | Um só no Railway: o backend serve o front. Pastas `backend/` e `frontend/` |
-| Git | Commits pequenos direto na `main`, cada pessoa na sua pasta |
+| Git | Branch primeiro, merge na `main` depois (passo a passo no `AGENTS.md`). Commits pequenos, cada pessoa na sua pasta |
 | Chaves | `.env` local, fora do git e da imagem; as mesmas variáveis no Railway. A chave do **OpenRouter** já está no Railway para testar; Fogo Cruzado está no `.env` |
 
 ### 0.3 Pendências do time (só vocês resolvem)

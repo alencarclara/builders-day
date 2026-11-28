@@ -65,9 +65,9 @@ def test_erro_de_ferramenta_volta_como_is_error_e_o_agente_corrige():
 
 def test_encerrar_sem_decidir_e_cobrado_e_depois_vai_para_revisao_manual():
     p = cenario()
-    c = ClienteFalso([fim("acho que está tudo bem"), fim("mesmo"), fim("mesmo")])
+    c = ClienteFalso([fim("acho que está tudo bem")] + [fim("mesmo")] * loop.MAX_COBRANCAS)
     eid = loop.executar(GATILHO, p, c)
-    assert len(c.chamadas) == 3
+    assert len(c.chamadas) == loop.MAX_COBRANCAS + 1
     assert p.execucoes[eid]["status"] == "revisao_manual"
     assert p.decisoes[0]["status"] == "revisao_manual" and p.decisoes[0]["nivel_regra"] == "alto"
 
@@ -91,9 +91,9 @@ def test_pedir_humano_pausa_e_retoma_a_mesma_execucao():
 
 def test_teto_de_rodadas_leva_a_revisao_manual():
     p = cenario()
-    c = ClienteFalso([usa(LER)] * (loop.MAX_ITERACOES + 1))
+    c = ClienteFalso([usa(LER)] * (loop.FASE_A.max_iteracoes + 1))
     eid = loop.executar(GATILHO, p, c)
-    assert p.execucoes[eid]["status"] == "revisao_manual" and len(c.chamadas) == loop.MAX_ITERACOES
+    assert p.execucoes[eid]["status"] == "revisao_manual" and len(c.chamadas) == loop.FASE_A.max_iteracoes
 
 
 def test_falha_do_modelo_leva_a_revisao_manual_com_o_nivel_da_regra():

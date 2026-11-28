@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from app.contratos import DecisaoVigente, Tiroteio
+from app.contratos import DecisaoVigente, Relato, Tiroteio
 from app.ferramentas import DEFINICOES, ErroFerramenta, Ferramentas
 from tests.fakes import AGORA, cenario
 
@@ -46,7 +46,7 @@ def test_alto_fica_pendente():
     r = chamar(f, "registrar_decisao", unidade_id="cf-a", nivel="alto", **BASE)
     assert r["status"] == "pendente_aprovacao"
     d = p.decisoes[0]
-    assert d["nivel_regra"] == "alto" and d["regra_id"] == "R2" and d["origem_dados"] == "sintetico"
+    assert d["nivel_regra"] == "alto" and d["regra_id"] == "G2" and d["origem_dados"] == "sintetico"
 
 
 def test_divergencia_sem_justificativa_e_recusada():
@@ -56,12 +56,27 @@ def test_divergencia_sem_justificativa_e_recusada():
         f.executar("registrar_decisao", dict(unidade_id="cf-a", nivel="medio", **BASE))
 
 
-def test_divergencia_justificada_e_medio_vale_na_hora():
-    p, f = nova()
+def test_d3_divergir_para_baixo_espera_o_gerente_mesmo_em_medio():
+    p, f = nova()  # a regra indica alto para cf-a
     chamar(f, "checar_regra", unidade_id="cf-a", nivel_proposto="medio")
     r = chamar(f, "registrar_decisao", unidade_id="cf-a", nivel="medio",
                **{**BASE, "divergencia_da_regra": "há um morro entre o local e a unidade"})
-    assert r["status"] == "vigente" and p.decisoes[0]["diverge_da_regra"]
+    d = p.decisoes[0]
+    assert r["status"] == "pendente_aprovacao" and "abaixo" in r["mensagem"]
+    assert d["diverge_da_regra"] and d["abaixo_da_regra"] and d["nivel_regra"] == "alto"
+    assert "cf-a" not in p.vigentes  # nada passou a valer
+
+
+def test_divergir_para_cima_dentro_de_medio_vale_na_hora():
+    p, f = nova()  # a regra indica baixo para cf-c; a equipe relata tiros
+    p.relatos.append(Relato("r9", "cf-b", "tiros ouvidos do lado da cf-c", AGORA, "enfermeira"))
+    chamar(f, "ler_relatos", unidade_id="cf-b", horas_atras=3)
+    chamar(f, "checar_regra", unidade_id="cf-c", nivel_proposto="medio")
+    r = chamar(f, "registrar_decisao", unidade_id="cf-c", nivel="medio",
+               **{**BASE, "ids_tiroteios": [], "ids_relatos": ["r9"], "acoes": ["suspender visitas"],
+                  "divergencia_da_regra": "relato de unidade vizinha cita tiros junto à cf-c"})
+    d = p.decisoes[0]
+    assert r["status"] == "vigente" and d["diverge_da_regra"] and not d["abaixo_da_regra"]
 
 
 def test_evidencia_inventada_e_recusada():

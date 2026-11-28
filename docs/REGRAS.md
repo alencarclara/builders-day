@@ -53,9 +53,9 @@ backend/app/
   agente/       loop, prompts, fases A e B
   ferramentas/  uma função por ferramenta do agente
   regra/        regra-guarda pura + regra.yaml
-  clientes/     um módulo por serviço externo (fogo_cruzado, maps, resend, twilio, openrouter)
+  clients/      um módulo por serviço externo (fogo_cruzado, maps, resend, twilio, openrouter)
   db/           esquema e acesso ao SQLite
-  relogio.py    a única fonte de "agora"
+  clock.py      a única fonte de "agora"
 backend/tests/
 scripts/        preparação de dados
 data/           arquivos fixos gerados pelos scripts
@@ -65,9 +65,9 @@ docs/
 
 **Práticas**
 
-- **Hora:** leia sempre de `relogio.agora()`. Grave em UTC; converta para `America/Sao_Paulo` na saída.
+- **Hora:** leia sempre de `clock.agora()`. Grave em UTC; converta para `America/Sao_Paulo` na saída.
 - **Regra-guarda:** função pura, com limites em `regra.yaml`. Toda mudança de limite vem com teste.
-- **Serviços externos:** só pelos módulos de `clientes/`. Cada chamada tem tempo limite, nova tentativa, cache e uma resposta de reserva marcada com `origem: cache`.
+- **Serviços externos:** só pelos módulos de `clients/`. Cada chamada tem tempo limite, nova tentativa, cache e uma resposta de reserva marcada com `origem: cache`.
 - **Dado ruidoso:** registro duplicado, sem coordenada ou com hora inválida é descartado com uma linha de log e a execução segue. Relato ambíguo vira `pedir_humano`.
 - **Contrato da API:** a seção 2.5 do PLANO é a referência. Mudou uma rota ou um campo, atualize o PLANO no mesmo commit e avise quem faz o front.
 - **Idempotência:** o mesmo gatilho gera uma única execução e uma única decisão por unidade.
@@ -80,7 +80,7 @@ docs/
 
 - Desenvolva em Docker: `docker compose up --build` sobe, `docker compose run --rm api pytest` testa.
 - Siga a ordem do PLANO: protótipo, P0, P1, P2. Algo fora do bloco atual só entra depois de combinar com o time.
-- Commits pequenos direto na `main`, mensagem em português dizendo o que mudou. Antes do push: testes passando e `git pull --rebase`.
+- Todo trabalho sobe numa branch (`<frente>/<assunto>`) e depois é integrado à `main` com merge; o passo a passo está no `AGENTS.md`. Commits pequenos, mensagem em português dizendo o que mudou. Antes de integrar: `main` trazida para a branch, conflitos resolvidos ali e testes passando.
 - Cada pessoa trabalha na sua pasta (`backend/`, `frontend/`, `scripts/`, `docs/`).
 - Ao concluir um item, marque-o nos checklists do PLANO.
 

@@ -189,3 +189,14 @@ Feito na branch `plataforma/gatilhos-do-agendador`, em `backend/app/servicos.py`
   - Conta no limite de custo, na mesma cota das reavaliações. Se o limite estourar, o tiroteio fica para a volta seguinte.
   - `GATILHO_TIROTEIO=0` desliga. No relógio simulado (Validação) os dois ficam parados.
 - **Custo:** cada tiroteio novo perto de uma clínica é uma fase A, que hoje roda no Claude Opus pela API da Anthropic. Em dia de operação, com vários registros seguidos, isso soma.
+
+## Envio real de avisos por e-mail (Milena, 15h25)
+
+Branch `plataforma/envio-por-email`. SMS ficou fora por decisão do time.
+
+- **`backend/app/clients/email_resend.py`**: `enviar(para, assunto, texto)` pelo Resend. Variáveis `RESEND_API_KEY` e `EMAIL_FROM`. Nunca levanta: devolve `{"enviado": bool, "id" | "motivo"}`.
+- **`backend/app/envio.py`**: `enviar_avisos(p, execucao_id, para)`, com as travas em código: só execução `concluida`; por público e por atendimento vale o aviso mais recente; no máximo 12 avisos por pedido; cada aviso sai uma vez por destinatário. O texto leva um rodapé dizendo que é demonstração com dados fictícios.
+- **Rota `POST /execucoes/{id}/enviar-avisos`** com `{"email": "..."}`: é o campo "receber os avisos deste teste" do PLANO 2.7. Os pacientes fictícios nunca são destinatários. Limite próprio: `LIMITE_ENVIOS_HORA` (30) e `LIMITE_ENVIOS_IP_HORA` (5).
+- **Banco:** `marcar_envio(aviso_id, estado)`; a coluna `envio` do aviso passa a valer `caixa_de_saida`, `nao_enviado` ou `enviado:<endereço>`.
+- **Domínio:** `avisos.lepv.online` já foi adicionado na conta do Resend e espera três registros de DNS na Hostinger (um TXT de DKIM e dois CNAME). Enquanto não forem criados, `EMAIL_FROM=onboarding@resend.dev` só entrega no e-mail de quem criou a conta do Resend.
+- **Falta no front:** um campo de e-mail que chame a rota depois de a execução concluir, e mostrar o estado de envio de cada aviso. `GET /avisos` ainda devolve `origem: simulado` para tudo.

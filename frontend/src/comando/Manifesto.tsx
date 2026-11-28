@@ -23,40 +23,40 @@ const VISTA_RIO: Camera = { center: [-43.36, -22.9], zoom: 10.2 }
 const NA_UNIDADE: [number, number] = [-43.2885, -22.8445]
 const PASSOS: Passo[] = [
   { id: 'capa', min: minutos('04:00'), rotulo: '24/01/2025 · zona norte do Rio', frase: '', camera: VISTA_RIO },
-  { id: 'rede', min: minutos('04:00'), rotulo: '01 · a rede', frase: 'Cada ponto é uma unidade de saúde.', camera: VISTA_RIO },
+  { id: 'rede', min: minutos('04:00'), rotulo: '01 · a rede', frase: 'Cada ponto é uma unidade de saúde', camera: VISTA_RIO },
   {
     id: 'sinal',
     min: minutos('06:30'),
     rotulo: '02 · o sinal',
-    frase: 'Começa a operação policial.',
+    frase: 'Começa a operação policial',
     camera: { center: FOCO, zoom: 13.2, pitch: 0, bearing: 0 },
   },
   {
     id: 'agente',
     min: minutos('06:50'),
     rotulo: '03 · o agente investiga',
-    frase: 'Junta os tiroteios e consulta a regra.',
+    frase: 'O agente junta os tiroteios e consulta a regra',
     camera: { center: NA_UNIDADE, zoom: 14.6, pitch: 0, bearing: 0 },
   },
   {
     id: 'gerente',
     min: minutos('06:58'),
     rotulo: '04 · a gerente decide',
-    frase: 'Alto e crítico só com aprovação humana.',
+    frase: 'Alto e crítico só com aprovação da gerente',
     camera: { center: NA_UNIDADE, zoom: 15.2, pitch: 0, bearing: 0 },
   },
   {
     id: 'paciente',
     min: minutos('07:20'),
     rotulo: '05 · o paciente',
-    frase: 'Ninguém fica sem atendimento.',
+    frase: 'Ninguém fica sem atendimento',
     camera: { center: [-43.293, -22.838], zoom: 13.9, pitch: 0, bearing: 0 },
   },
   {
     id: 'fim',
     min: minutos('07:20'),
     rotulo: '06 · validação',
-    frase: 'Isso aconteceu. O replay prova.',
+    frase: 'Isso aconteceu em 24/01/2025',
     camera: { center: [-43.293, -22.838], zoom: 13.4, pitch: 0, bearing: 0 },
   },
 ]
@@ -135,8 +135,10 @@ export function Manifesto() {
       const d = rota.destino_unidade
       return { center: [(o.lon + d.lon) / 2, (o.lat + d.lat) / 2], zoom: 13.9, padding }
     }
+    const o = unidades.find((u) => u.id === ORIGEM_ROTA)
+    if ((ativo === 3 || ativo === 4) && o) return { center: [o.lon, o.lat], zoom: ativo === 3 ? 14.2 : 14.8, padding }
     return { ...passo.camera, padding: ativo === 0 ? { left: 0, top: 0, right: 0, bottom: 0 } : padding }
-  }, [ativo, rota, passo])
+  }, [ativo, rota, passo, unidades])
 
   const visiveis = useMemo(() => tiros.filter((t) => minutoRio(t.quando) <= min), [tiros, min])
   const origem = unidades.find((u) => u.id === ORIGEM_ROTA)
@@ -146,7 +148,7 @@ export function Manifesto() {
     <div className="dc" data-tema={tema} ref={raiz}>
       <header className="dc-topo">
         <span className="mf-marca">
-          LEPV <i>Rio</i>
+          LEPV Rio
           <b className="ponto" />
         </span>
         <nav>
@@ -201,7 +203,7 @@ export function Manifesto() {
                   <>
                     <span className="mf-hora">06:12</span>
                     <h1>
-                      A gerente tem <em>48 minutos</em> para decidir se a clínica abre.
+                      A gerente tem <em>48 minutos</em> para decidir se a clínica abre
                     </h1>
                     <span className="dc-role">role ↓</span>
                   </>
@@ -256,7 +258,7 @@ export function Manifesto() {
                     <div className="dc-botoes">
                       <button tabIndex={-1}>aprovar médio</button>
                       <button tabIndex={-1} className="escolhido">
-                        subir para alto ✓
+                        subir para alto
                       </button>
                     </div>
                     <span className="dc-mini">a unidade adiou a abertura, como registrou a CNN</span>

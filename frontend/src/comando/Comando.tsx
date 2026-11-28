@@ -280,7 +280,7 @@ export function Comando() {
 
       <header className="mc-topo">
         <div className="mc-marca">
-          LEPV <em>Rio</em>
+          LEPV Rio
           <i className="ponto" />
         </div>
         <nav className="mc-nav">
@@ -765,7 +765,7 @@ function desenhar(m: maplibregl.Map, p: Parameters<typeof MapaComando>[0]) {
           corNivel: COR_NIVEL[nivel],
           corCategoria: COR_CATEGORIA[categoria(u.tipo)],
           curto: nomeCurto(u.nome),
-          rotuloNivel: nivel === 'baixo' ? '' : ROTULO[nivel].toUpperCase(),
+          rotuloNivel: nivel === 'baixo' ? '' : ROTULO[nivel],
           sel: u.id === p.selecionado,
         },
       }

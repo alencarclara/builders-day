@@ -18,8 +18,12 @@
   --mc-fundo: #ffffff;
   --mc-tinta: #111214;
   --mc-tinta-2: #44464a;
-  --mc-mudo: #7b7a76;
-  --mc-linha: rgba(17, 18, 20, 0.14);
+  --mc-mudo: #66655f;
+  --mc-linha: rgba(17, 18, 20, 0.1);
+  /* níveis escurecidos para ler como texto sobre branco (4.5:1) */
+  --mc-medio: #946000;
+  --mc-alto: #c2410c;
+  --mc-critico: #c8102e;
   --mc-vidro: rgba(255, 255, 255, 0.86);
   --mc-acento: #e2470f;
   --mc-amarelo: #b8860b;
@@ -67,7 +71,7 @@
   pointer-events: auto;
 }
 .mc-marca {
-  font-weight: 800;
+  font-weight: 600;
   font-size: 15px;
   letter-spacing: -0.01em;
   display: flex;
@@ -76,7 +80,7 @@
 }
 .mc-marca em {
   font-family: var(--serif);
-  font-style: italic;
+  font-style: normal;
   font-weight: 400;
   font-size: 19px;
 }
@@ -132,10 +136,10 @@
 }
 .mc-hora {
   font-family: var(--display);
-  font-weight: 900;
+  font-weight: 600;
   font-size: clamp(72px, 10vw, 148px);
   line-height: 0.86;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
   margin: 6px 0 14px;
   text-shadow: 0 2px 30px var(--mc-fundo);
@@ -188,7 +192,7 @@
 }
 .kpi b {
   display: block;
-  font-weight: 900;
+  font-weight: 600;
   font-size: 52px;
   line-height: 0.95;
   letter-spacing: -0.04em;
@@ -255,7 +259,7 @@
   padding: 8px 14px;
   border-radius: 10px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--mc-mudo);
   white-space: nowrap;
   transition: background 0.4s, color 0.4s;
@@ -290,7 +294,7 @@
   color: #fff;
   border-radius: 8px;
   padding: 8px 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* aviso ao paciente */
@@ -359,7 +363,7 @@
 }
 .mc-nivel b {
   font-family: var(--display);
-  font-weight: 900;
+  font-weight: 600;
   font-size: 28px;
   color: var(--mc-baixo);
 }
@@ -494,7 +498,7 @@
   background: linear-gradient(to bottom, var(--mc-fundo) 40%, transparent);
 }
 .mf-marca {
-  font-weight: 800;
+  font-weight: 600;
   font-size: 15px;
   display: flex;
   align-items: center;
@@ -534,10 +538,10 @@
   position: relative;
 }
 .mf-hora {
-  font-weight: 900;
+  font-weight: 600;
   font-size: clamp(110px, 24vw, 360px);
   line-height: 0.8;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.04em;
   color: var(--mc-acento);
   font-variant-numeric: tabular-nums;
 }
@@ -550,7 +554,7 @@
   max-width: 18ch;
 }
 .mf-capa h1 em {
-  font-style: italic;
+  font-style: normal;
   color: var(--mc-acento);
 }
 .mf-mono {
@@ -604,7 +608,7 @@
   margin-right: 8px;
 }
 .mf-bloco p {
-  font-weight: 700;
+  font-weight: 600;
   font-size: clamp(30px, 4.4vw, 64px);
   line-height: 1.04;
   letter-spacing: -0.03em;
@@ -638,7 +642,7 @@
   border-radius: 999px;
   padding: 16px 28px;
   font-size: 20px !important;
-  font-weight: 800;
+  font-weight: 600;
 }
 @media (prefers-reduced-motion: reduce) {
   .mf-p {
@@ -717,9 +721,9 @@
   right: 28px;
   bottom: 18px;
   z-index: 2;
-  font-weight: 900;
+  font-weight: 600;
   font-size: clamp(56px, 9vw, 132px);
-  letter-spacing: -0.05em;
+  letter-spacing: -0.04em;
   line-height: 0.8;
   color: var(--mc-tinta);
   opacity: 0.9;
@@ -791,17 +795,17 @@
 }
 .dc-cartao h2 {
   margin: 0;
-  font-weight: 800;
+  font-weight: 600;
   font-size: clamp(30px, 3.6vw, 50px);
   line-height: 1.02;
   letter-spacing: -0.03em;
   text-shadow: 0 2px 24px var(--mc-fundo);
 }
 .dc .mf-hora {
-  font-weight: 900;
+  font-weight: 600;
   font-size: clamp(110px, 20vw, 300px);
   line-height: 0.8;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.04em;
   color: var(--mc-acento);
 }
 .dc-role {
@@ -822,7 +826,7 @@
   font-size: 18px;
 }
 .dc-kpi b {
-  font-weight: 900;
+  font-weight: 600;
   font-size: 72px;
   line-height: 0.9;
   letter-spacing: -0.04em;
@@ -869,7 +873,7 @@
   background: var(--mc-alto);
   border-color: var(--mc-alto);
   color: #111;
-  font-weight: 700;
+  font-weight: 600;
 }
 .dc-decisao .dc-botoes button {
   cursor: default;
@@ -939,7 +943,7 @@
   z-index: 2;
   pointer-events: none;
   font-family: 'Instrument Serif', serif;
-  font-style: italic;
+  font-style: normal;
   font-size: clamp(44px, 6.5vw, 104px);
   line-height: 1;
   letter-spacing: -0.01em;
@@ -965,4 +969,75 @@
   .mc-cidade {
     translate: none;
   }
+}
+
+/* ------------------------------------------------------------- passada unslop */
+/* Cromo quieto: o mapa e as fotos carregam a cor. */
+.dc-topo {
+  background: var(--mc-vidro);
+  border-bottom: 1px solid var(--mc-linha);
+  backdrop-filter: blur(8px);
+  padding: 12px 28px;
+}
+.dc-topo nav button,
+.dc-botoes button {
+  min-height: 40px;
+  padding: 0 16px;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.dc-topo nav button:hover,
+.dc-botoes button:hover {
+  border-color: var(--mc-tinta-2);
+  color: var(--mc-tinta);
+}
+.dc button:focus-visible,
+.mc button:focus-visible {
+  outline: 2px solid var(--mc-acento);
+  outline-offset: 2px;
+}
+/* a capa é composta sozinha, sem o mapa por trás */
+.dc-passo.capa {
+  background: var(--mc-fundo);
+  position: relative;
+  z-index: 1;
+}
+.dc .mf-hora {
+  font-size: clamp(96px, 17vw, 240px);
+  letter-spacing: -0.04em;
+}
+.dc-cartao h1 em {
+  font-style: normal;
+}
+.dc-cartao h2 {
+  letter-spacing: -0.02em;
+  font-size: clamp(28px, 3.2vw, 44px);
+}
+.dc-cartao {
+  gap: 16px;
+}
+.dc-comp {
+  padding: 20px;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(17, 18, 20, 0.04), 0 8px 24px rgba(17, 18, 20, 0.06);
+}
+.dc-foto {
+  border-radius: 12px;
+}
+.dc-hora {
+  font-weight: 600;
+  font-size: clamp(40px, 5vw, 72px);
+  bottom: 40px;
+  opacity: 1;
+  text-shadow: none;
+}
+.dc-kpi b {
+  font-size: 64px;
+}
+.dc-botoes button.escolhido {
+  color: #fff;
+  font-weight: 500;
+}
+.dc-cartao h1,
+.dc-cartao h2 {
+  color: var(--mc-tinta);
 }

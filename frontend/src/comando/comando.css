@@ -32,7 +32,7 @@
 
 .mc {
   --display: 'Inter Tight', 'IBM Plex Sans', sans-serif;
-  --serif: 'Instrument Serif', 'IBM Plex Serif', serif;
+  --serif: 'Newsreader', 'IBM Plex Serif', serif;
   --mono: 'JetBrains Mono', 'IBM Plex Mono', monospace;
   position: fixed;
   inset: 0;
@@ -335,7 +335,7 @@
   backdrop-filter: blur(10px);
   overflow: auto;
   z-index: 4;
-  animation: mc-mola 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.2);
+  animation: mc-mola 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .mc-detalhe h2 {
   font-family: var(--serif);
@@ -476,7 +476,7 @@
    As seções são marcadas pelas cores dos quatro níveis do Programa Acesso. */
 .mf {
   --display: 'Inter Tight', sans-serif;
-  --serif: 'Instrument Serif', serif;
+  --serif: 'Newsreader', serif;
   --mono: 'JetBrains Mono', monospace;
   min-height: 100vh;
   background: var(--mc-fundo);
@@ -580,7 +580,6 @@
   min-height: 80vh;
   padding: 10vh 32px;
   max-width: 1200px;
-  border-left: 6px solid var(--nivel, var(--mc-baixo));
   margin-left: 32px;
 }
 .mf-bloco.baixo {
@@ -659,7 +658,7 @@
 /* O mapa fica preso ao fundo; os passos rolam por cima e conduzem a câmera. */
 .dc {
   --display: 'Inter Tight', sans-serif;
-  --serif: 'Instrument Serif', serif;
+  --serif: 'Newsreader', serif;
   --mono: 'JetBrains Mono', monospace;
   background: var(--mc-fundo);
   color: var(--mc-tinta);
@@ -942,7 +941,7 @@
   top: 18%;
   z-index: 2;
   pointer-events: none;
-  font-family: 'Instrument Serif', serif;
+  font-family: 'Newsreader', serif;
   font-style: normal;
   font-size: clamp(44px, 6.5vw, 104px);
   line-height: 1;
@@ -1087,7 +1086,7 @@
 }
 .dc-abre h1 {
   margin: 0;
-  font-family: 'Instrument Serif', serif;
+  font-family: 'Newsreader', serif;
   font-weight: 400;
   font-size: clamp(36px, 4.8vw, 68px);
   line-height: 1.04;
@@ -1184,19 +1183,19 @@
   gap: 16px;
   padding: 20px 24px;
   border-radius: 12px;
-  border-left: 6px solid var(--mc-baixo);
+  border: 1px solid color-mix(in srgb, var(--mc-baixo) 30%, transparent);
   background: color-mix(in srgb, var(--mc-baixo) 7%, var(--mc-fundo));
 }
 .dc-escala li.medio {
-  border-left-color: var(--mc-medio);
+  border-color: color-mix(in srgb, var(--mc-medio) 30%, transparent);
   background: color-mix(in srgb, var(--mc-medio) 8%, var(--mc-fundo));
 }
 .dc-escala li.alto {
-  border-left-color: var(--mc-alto);
+  border-color: color-mix(in srgb, var(--mc-alto) 30%, transparent);
   background: color-mix(in srgb, var(--mc-alto) 8%, var(--mc-fundo));
 }
 .dc-escala li.critico {
-  border-left-color: var(--mc-critico);
+  border-color: color-mix(in srgb, var(--mc-critico) 30%, transparent);
   background: color-mix(in srgb, var(--mc-critico) 8%, var(--mc-fundo));
 }
 .dc-escala b {

@@ -848,7 +848,7 @@ button {
   padding: 8px 10px;
 }
 .alerta.aberta {
-  border-left: 4px solid var(--ink);
+  border-color: var(--ink);
 }
 .tag.pergunta {
   background: var(--shot);
@@ -939,7 +939,7 @@ button {
 }
 .aviso.paciente {
   cursor: pointer;
-  border-left: 4px solid #075e54;
+  border-color: #075e54;
 }
 .aviso .topo {
   display: flex;

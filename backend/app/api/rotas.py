@@ -316,3 +316,132 @@ def exportar_decisoes() -> StreamingResponse:
                     **{k: ";".join(map(str, d.get(k) or [])) for k in ("acoes", "ids_tiroteios", "ids_relatos")}})
     return StreamingResponse(iter([buf.getvalue()]), media_type="text/csv; charset=utf-8",
                              headers={"Content-Disposition": "attachment; filename=decisoes.csv"})
+
+
+# ------------------------------------------------------------------ remarcação pelo paciente (link do aviso)
+DIAS_DE_OPCAO = 5
+HORARIOS = [f"{h:02d}:{m:02d}" for h in range(7, 17) for m in (0, 30)]  # 07:00 a 16:30
+
+
+def _fechada(p, unidade_id: str) -> bool:
+    v = p.decisao_vigente(unidade_id)
+    return bool(v and v.nivel in ("alto", "critico")) or p.tem_pendencia_grave(unidade_id)
+
+
+def _vagas(p, unidade_id: str, servico: str, origem: bool) -> list[dict[str, Any]]:
+    """Horários livres nos próximos dias úteis. Hoje só a partir de daqui a 1 hora, e nunca numa unidade fechada."""
+    u = p.obter_unidade(unidade_id)
+    if u is None or (u.servicos and servico not in u.servicos and servico != "consulta"):
+        return []
+    agora = clock.local(p.agora())
+    dias, d = [], agora.date()
+    while len(dias) < DIAS_DE_OPCAO:
+        if d.weekday() < 6:  # segunda a sábado
+            dias.append(d)
+        d += timedelta(days=1)
+    saida = []
+    for dia in dias:
+        hoje = dia == agora.date()
+        if hoje and _fechada(p, unidade_id):
+            continue
+        ocupadas = p.vagas_ocupadas(unidade_id, dia.isoformat())
+        if hoje:
+            ocupadas |= {a.hora for a in p.ler_agenda(unidade_id) if a.status == "agendado"}
+        minimo = (agora + timedelta(hours=1)).strftime("%H:%M") if hoje else "00:00"
+        livres = [h for h in HORARIOS if h >= minimo and h not in ocupadas]
+        if livres:
+            saida.append({"data": dia.isoformat(), "horarios": livres})
+    return saida
+
+
+def _link_ou_404(token: str) -> tuple[dict[str, Any], Any]:
+    p = servicos.plataforma()
+    link = p.obter_link(token)
+    a = p.obter_atendimento(link["atendimento_id"]) if link else None
+    if link is None or a is None:
+        raise HTTPException(404, "link de remarcação inválido ou expirado")
+    return link, a
+
+
+@router.get("/remarcacoes/{token}")
+def ver_remarcacao(token: str) -> dict[str, Any]:
+    """O que o paciente vê ao abrir o link do aviso: a clínica sugerida, a rota e os horários livres."""
+    p = servicos.plataforma()
+    link, a = _link_ou_404(token)
+    origem = p.obter_unidade(link["unidade_origem_id"])
+    opcoes = []
+    sugerida_id = link["unidade_sugerida_id"]
+    if sugerida_id and not _fechada(p, sugerida_id):
+        s = p.obter_unidade(sugerida_id)
+        rota = p.rota((a.lat, a.lon) if a.lat is not None else (origem.lat, origem.lon), (s.lat, s.lon)) if s else None
+        opcoes.append({"unidade_id": sugerida_id, "nome": s.nome if s else sugerida_id, "sugerida": True,
+                       "como_chegar": rota["resumo"] if rota else None,
+                       "fonte_rota": rota.get("fonte") if rota else None,
+                       "vagas": _vagas(p, sugerida_id, a.servico, origem=False)})
+    opcoes.append({"unidade_id": origem.id, "nome": origem.nome, "sugerida": False, "como_chegar": None,
+                   "fonte_rota": None, "fechada_hoje": _fechada(p, origem.id),
+                   "vagas": _vagas(p, origem.id, a.servico, origem=True)})
+    escolha = p.reagendamento_atual(a.id)
+    return _local({"paciente": a.paciente, "servico": a.servico, "tipo": a.tipo, "hora_original": a.hora,
+                   "unidade_original": origem.nome, "opcoes": opcoes, "escolha_atual": escolha,
+                   "origem": "sintetico",
+                   "aviso_rota": "A rota mostra como chegar; não garante que o caminho esteja livre de risco."})
+
+
+class Escolha(BaseModel):
+    unidade_id: str
+    data: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    hora: str = Field(pattern=r"^\d{2}:\d{2}$")
+
+
+@router.post("/remarcacoes/{token}")
+def remarcar(token: str, e: Escolha) -> dict[str, Any]:
+    """O paciente escolhe a clínica e o horário. Só aceita uma vaga que está livre agora."""
+    with _acoes:
+        p = servicos.plataforma()
+        link, a = _link_ou_404(token)
+        permitidas = {link["unidade_origem_id"]} | ({link["unidade_sugerida_id"]} if link["unidade_sugerida_id"] else set())
+        if e.unidade_id not in permitidas:
+            raise HTTPException(422, "escolha a clínica sugerida ou a sua clínica de origem")
+        vagas = {(v["data"], h) for v in _vagas(p, e.unidade_id, a.servico, e.unidade_id == link["unidade_origem_id"])
+                 for h in v["horarios"]}
+        if (e.data, e.hora) not in vagas:
+            raise HTTPException(409, "esse horário não está mais livre; escolha outro")
+        p.reagendar(token, a.id, e.unidade_id, e.data, e.hora, link["unidade_origem_id"])
+    u = p.obter_unidade(e.unidade_id)
+    return {"status": "confirmado", "unidade": u.nome if u else e.unidade_id, "data": e.data, "hora": e.hora,
+            "paciente": a.paciente}
+
+
+@router.get("/unidades/{unidade_id}/agenda")
+def agenda_da_unidade(unidade_id: str) -> dict[str, Any]:
+    """Agenda do dia da clínica para o gerente: o que foi remarcado, encaminhado e o que o paciente escolheu."""
+    p = servicos.plataforma()
+    u = p.obter_unidade(unidade_id)
+    if u is None:
+        raise HTTPException(404, f"unidade '{unidade_id}' não existe")
+    itens = []
+    for a in p.ler_agenda(unidade_id):
+        itens.append({"id": a.id, "paciente": a.paciente, "tipo": a.tipo, "servico": a.servico, "hora": a.hora,
+                      "prioridade": a.prioridade, "microarea": a.microarea, "status": a.status,
+                      "escolha_do_paciente": p.reagendamento_atual(a.id)})
+    return _local({"unidade_id": unidade_id, "nome": u.nome, "origem": "sintetico", "atendimentos": itens})
+
+
+# ------------------------------------------------------------------ pedido do gerente
+class PedidoAvaliacao(BaseModel):
+    unidade_id: str
+    gerente: str = Field(default="", max_length=120)
+    observacao: str = Field(default="", max_length=500)
+
+
+@router.post("/avaliacao/rodar", status_code=202)
+def pedir_avaliacao(x: PedidoAvaliacao, request: Request) -> dict[str, Any]:
+    """O gerente pede uma avaliação da unidade agora (gatilho 'manual' do fluxo)."""
+    p = servicos.plataforma()
+    if p.obter_unidade(x.unidade_id) is None:
+        raise HTTPException(404, f"unidade '{x.unidade_id}' não existe")
+    contar_execucao(request)
+    obs = f"Pedido do gerente {x.gerente}".strip() + (f": {x.observacao}" if x.observacao else ".")
+    eid = servicos.iniciar_fase_a(Gatilho("manual", x.unidade_id, observacao=obs))
+    return {"execucao_id": eid, "status": "rodando"}

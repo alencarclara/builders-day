@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remarcar atendimento</title>
+<style>
+  :root { --bg: #f6f7f5; --card: #fff; --fg: #17211c; --muted: #56635b; --line: #d4dbd5; --acc: #0e6a52; --acc-bg: #dff2ea; --warn: #9a5a00; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #121815; --card: #1a221e; --fg: #e8eee9; --muted: #a3b0a8; --line: #33403a; --acc: #6fd3b3; --acc-bg: #10302a; --warn: #f0bd62; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 1.3rem; margin: 0 0 4px; }
+  .muted { color: var(--muted); font-size: .92rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-top: 14px; }
+  .card h2 { font-size: 1.05rem; margin: 0 0 4px; }
+  .tag { display: inline-block; font-size: .75rem; font-weight: 600; color: var(--acc); background: var(--acc-bg); border-radius: 999px; padding: 2px 9px; margin-bottom: 6px; }
+  .dia { margin-top: 10px; font-weight: 600; font-size: .92rem; }
+  .horas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  button { font: inherit; font-size: .9rem; border: 1px solid var(--line); background: var(--card); color: var(--fg); border-radius: 8px; padding: 6px 10px; cursor: pointer; min-height: 40px; }
+  button:hover, button:focus-visible { border-color: var(--acc); outline: none; }
+  .ok { border-color: var(--acc); background: var(--acc-bg); }
+  .aviso { color: var(--warn); font-size: .85rem; margin-top: 8px; }
+  .rodape { margin-top: 22px; font-size: .8rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Remarcar atendimento</h1>
+  <p class="muted" id="sub">Carregando…</p>
+  <div id="conteudo"></div>
+  <p class="rodape">Copiloto do Programa Acesso · protótipo do Builders Day. Pacientes e agenda são fictícios.</p>
+</main>
+<script>
+(function () {
+  var token = new URLSearchParams(location.search).get('t');
+  var sub = document.getElementById('sub'), conteudo = document.getElementById('conteudo');
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function dataBR(iso) { var p = iso.split('-'); var d = new Date(+p[0], p[1] - 1, +p[2]); return d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' }); }
+
+  function escolher(op, data, hora) {
+    if (!confirm('Confirmar ' + op.nome + ', ' + dataBR(data) + ' às ' + hora + '?')) return;
+    fetch('/remarcacoes/' + encodeURIComponent(token), { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ unidade_id: op.unidade_id, data: data, hora: hora }) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        if (!x.ok) { alert(x.j.detail || 'Não foi possível remarcar.'); return carregar(); }
+        sub.textContent = 'Pronto, ' + x.j.paciente + '. Atendimento confirmado.';
+        conteudo.innerHTML = '';
+        var c = el('div', 'card ok'); c.appendChild(el('h2', null, x.j.unidade));
+        c.appendChild(el('p', null, dataBR(x.j.data) + ' às ' + x.j.hora)); conteudo.appendChild(c);
+      });
+  }
+
+  function carregar() {
+    if (!token) { sub.textContent = 'Link incompleto. Abra o link exatamente como chegou no aviso.'; return; }
+    fetch('/remarcacoes/' + encodeURIComponent(token)).then(function (r) {
+      if (!r.ok) throw new Error('Link inválido ou expirado.'); return r.json();
+    }).then(function (d) {
+      sub.textContent = d.paciente + ' · ' + d.servico + ' · marcado para ' + d.hora_original + ' em ' + d.unidade_original;
+      conteudo.innerHTML = '';
+      if (d.escolha_atual) {
+        var e = el('div', 'card ok'); e.appendChild(el('h2', null, 'Sua escolha atual'));
+        e.appendChild(el('p', null, dataBR(d.escolha_atual.data) + ' às ' + d.escolha_atual.hora + '. Você pode trocar abaixo.'));
+        conteudo.appendChild(e);
+      }
+      d.opcoes.forEach(function (op) {
+        var c = el('div', 'card');
+        if (op.sugerida) c.appendChild(el('span', 'tag', 'Sugerida, está atendendo'));
+        c.appendChild(el('h2', null, op.nome));
+        if (op.como_chegar) { c.appendChild(el('p', 'muted', 'Como chegar: ' + op.como_chegar)); c.appendChild(el('p', 'aviso', d.aviso_rota)); }
+        if (op.fechada_hoje) c.appendChild(el('p', 'aviso', 'Hoje esta unidade não está atendendo. Escolha outro dia.'));
+        if (!op.vagas.length) c.appendChild(el('p', 'muted', 'Sem horários livres nos próximos dias.'));
+        op.vagas.forEach(function (v) {
+          c.appendChild(el('div', 'dia', dataBR(v.data)));
+          var hs = el('div', 'horas');
+          v.horarios.forEach(function (h) { var b = el('button', null, h); b.onclick = function () { escolher(op, v.data, h); }; hs.appendChild(b); });
+          c.appendChild(hs);
+        });
+        conteudo.appendChild(c);
+      });
+    }).catch(function (e) { sub.textContent = e.message; });
+  }
+  carregar();
+})();
+</script>
+</body>
+</html>

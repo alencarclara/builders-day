@@ -153,3 +153,26 @@ CREATE TABLE IF NOT EXISTS backtests (
     executado_em TEXT NOT NULL,
     resultado    TEXT NOT NULL                  -- JSON devolvido por agente.backtest.rodar_agente
 );
+
+-- Link que vai no aviso ao paciente: abre a agenda para ele remarcar ou aceitar a clínica sugerida.
+CREATE TABLE IF NOT EXISTS links_remarcacao (
+    token               TEXT PRIMARY KEY,           -- aleatório, impossível de adivinhar
+    atendimento_id      TEXT NOT NULL,
+    aviso_id            TEXT NOT NULL,
+    decisao_id          TEXT,
+    unidade_origem_id   TEXT NOT NULL,
+    unidade_sugerida_id TEXT,
+    criado_em           TEXT NOT NULL
+);
+
+-- O que o paciente escolheu pelo link. Só acréscimo: a escolha mais recente é a que vale.
+CREATE TABLE IF NOT EXISTS reagendamentos (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    token          TEXT NOT NULL,
+    atendimento_id TEXT NOT NULL,
+    unidade_id     TEXT NOT NULL,
+    data           TEXT NOT NULL,                   -- AAAA-MM-DD, horário de Brasília
+    hora           TEXT NOT NULL,                   -- HH:MM
+    criado_em      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS reagendamentos_vaga ON reagendamentos (unidade_id, data, hora);

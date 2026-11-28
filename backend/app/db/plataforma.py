@@ -8,6 +8,8 @@ from __future__ import annotations
 import json
 import logging
 import math
+import os
+import secrets
 import sqlite3
 import threading
 import uuid
@@ -352,15 +354,71 @@ class PlataformaSQLite:
                     (atendimento_id, execucao_id, motivo, self._agora_iso()))
 
     def rota(self, origem: tuple[float, float], destino: tuple[float, float]) -> dict[str, Any] | None:
-        return None  # chega com clients/maps.py; None faz o agente usar a linha reta
+        """Rota de ônibus pelo GTFS planejado da SMTR (Google Maps entra aqui quando houver chave).
+
+        None se não houver linha direta: o agente usa a distância em linha reta.
+        """
+        from app.clients import transito
+        try:
+            return transito.rota(origem, destino, self._agora())
+        except Exception:
+            log.exception("GTFS falhou; o agente usa a linha reta")
+            return None
 
     def salvar_aviso(self, aviso: dict[str, Any]) -> str:
+        """Grava na caixa de saída. Aviso a paciente ganha um link para remarcar pela plataforma."""
         aid = _novo_id("av")
-        self._x("INSERT INTO avisos (id, execucao_id, decisao_id, unidade_id, publico, texto, dados, criado_em) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (aid, aviso["execucao_id"], aviso.get("decisao_id"), aviso.get("unidade_id"), aviso.get("publico"),
-                 aviso.get("texto", ""), _dump(aviso), self._agora_iso()))
+        dados = dict(aviso)
+        with self._trava:
+            if aviso.get("publico") == "paciente" and aviso.get("atendimento_id"):
+                token = secrets.token_urlsafe(16)
+                self._x("INSERT INTO links_remarcacao VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        (token, aviso["atendimento_id"], aid, aviso.get("decisao_id"), aviso.get("unidade_id") or "",
+                         aviso.get("unidade_destino_id"), self._agora_iso()))
+                dados["link_remarcar"] = self._url_remarcar(token)
+            self._x("INSERT INTO avisos (id, execucao_id, decisao_id, unidade_id, publico, texto, dados, criado_em) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    (aid, aviso["execucao_id"], aviso.get("decisao_id"), aviso.get("unidade_id"), aviso.get("publico"),
+                     aviso.get("texto", ""), _dump(dados), self._agora_iso()))
         return aid
+
+    @staticmethod
+    def _url_remarcar(token: str) -> str:
+        """Endereço público da página de remarcação (o Railway define RAILWAY_PUBLIC_DOMAIN)."""
+        base = os.environ.get("URL_PUBLICA") or (
+            f"https://{os.environ['RAILWAY_PUBLIC_DOMAIN']}" if os.environ.get("RAILWAY_PUBLIC_DOMAIN") else "")
+        return f"{base.rstrip('/')}/remarcar.html?t={token}"
+
+    # ---------------------------------------------------------------- remarcação pelo paciente
+    def obter_link(self, token: str) -> dict[str, Any] | None:
+        r = self._q("SELECT * FROM links_remarcacao WHERE token = ?", (token,))
+        return dict(r[0]) if r else None
+
+    def obter_atendimento(self, atendimento_id: str) -> Atendimento | None:
+        r = self._q("SELECT unidade_id FROM agenda WHERE id = ?", (atendimento_id,))
+        if not r:
+            return None
+        return next((a for a in self.ler_agenda(r[0]["unidade_id"]) if a.id == atendimento_id), None)
+
+    def vagas_ocupadas(self, unidade_id: str, data: str) -> set[str]:
+        """Horários já tomados por reagendamentos (a escolha mais recente de cada atendimento)."""
+        r = self._q("SELECT hora FROM reagendamentos g WHERE unidade_id = ? AND data = ? AND id = "
+                    "(SELECT max(id) FROM reagendamentos WHERE atendimento_id = g.atendimento_id)",
+                    (unidade_id, data))
+        return {x["hora"] for x in r}
+
+    def reagendar(self, token: str, atendimento_id: str, unidade_id: str, data: str, hora: str,
+                  unidade_origem_id: str) -> None:
+        with self._trava:
+            self._x("INSERT INTO reagendamentos (token, atendimento_id, unidade_id, data, hora, criado_em) "
+                    "VALUES (?, ?, ?, ?, ?, ?)", (token, atendimento_id, unidade_id, data, hora, self._agora_iso()))
+            status = "remarcado" if unidade_id == unidade_origem_id else "encaminhado"
+            self._x("UPDATE agenda SET status = ? WHERE id = ?", (status, atendimento_id))
+
+    def reagendamento_atual(self, atendimento_id: str) -> dict[str, Any] | None:
+        r = self._q("SELECT unidade_id, data, hora, criado_em FROM reagendamentos WHERE atendimento_id = ? "
+                    "ORDER BY id DESC LIMIT 1", (atendimento_id,))
+        return dict(r[0]) if r else None
 
     def avisos_da_decisao(self, decisao_id: str) -> list[dict[str, Any]]:
         return [{**json.loads(r["dados"]), "id": r["id"], "envio": r["envio"], "criado_em": r["criado_em"]}

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import clock, servicos
+from app.clients import transito
 from app.api import health, rotas
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -20,6 +22,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 @asynccontextmanager
 async def ciclo_de_vida(_: FastAPI):
     servicos.plataforma()  # banco e dados de data/ prontos antes da primeira requisição
+    threading.Thread(target=transito.carregar, name="gtfs", daemon=True).start()  # 2 s, fora do caminho
     parar = servicos.iniciar_agendador() if os.environ.get("AGENDADOR", "1") != "0" else None
     yield
     if parar:

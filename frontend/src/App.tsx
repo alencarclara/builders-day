@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { aoMudarMock, api, rotasMock, type Painel } from './api'
 import { Mapa } from './Mapa'
 import { Sala } from './Sala'
+import { SalaPrototipo, varianteDaUrl } from './prototipo/SalaPrototipo'
 import { distanciaM, hora, ir, lerRota, ROTULO_ORIGEM, temCoordenada, type Rota } from './util'
 import { Validacao } from './Validacao'
 import { Comando } from './comando/Comando'
@@ -22,7 +23,7 @@ export default function App() {
       {rota === 'comando' && <Comando />}
       {rota === 'manifesto' && <Manifesto />}
       {rota === 'capa' && <Capa />}
-      {rota === 'sala' && <Sala />}
+      {rota === 'sala' && (import.meta.env.DEV && varianteDaUrl() ? <SalaPrototipo /> : <Sala />)}
       {rota === 'validacao' && <Validacao />}
     </>
   )

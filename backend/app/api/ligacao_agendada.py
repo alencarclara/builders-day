@@ -180,6 +180,8 @@ h1{font-size:20px;margin:8px 0 4px}.sub{color:#56635b;margin:0 0 16px;font-size:
 .atender{background:#1f9d55;border-color:#1f9d55}.recusar{background:#d64545;border-color:#d64545}
 .rotulo{display:block;margin-top:8px;font-size:14px}
 #final h1{margin-top:32px}
+#agendar{display:grid;gap:6px;margin-top:16px}#agendar[hidden]{display:none}
+.campo{width:100%;padding:12px;font-size:16px;border:1px solid #c9d2cc;border-radius:10px;background:#fff;color:#17211c}
 """
 
 _HTML = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
@@ -191,6 +193,14 @@ _HTML = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
   <h1 id="u-espera">Carregando…</h1><p class="sub" id="s-espera"></p>
   <div class="nota">A ligação toca em</div><div class="conta" id="conta">--:--</div>
   <div class="nota" id="hora-txt"></div>
+  <form id="agendar" hidden>
+    <label class="nota" for="ag-atend">Paciente</label>
+    <select id="ag-atend" class="campo"></select>
+    <label class="nota" for="ag-hora">Horário da ligação (Brasília)</label>
+    <input id="ag-hora" class="campo" type="time" required>
+    <button class="grande" id="ag-enviar">Agendar ligação</button>
+    <p class="nota" id="ag-msg"></p>
+  </form>
   <button class="grande" id="ativar">Ativar para receber a ligação</button>
   <p class="nota" id="aviso">Toque no botão acima: sem isso o celular não deixa a página tocar nem vibrar.
   Depois, deixe esta página aberta e a tela ligada até a hora marcada.</p>
@@ -248,7 +258,31 @@ function nomes(e){ for (const k of ['u-espera','u-chamando','u-conversa']) $(k).
 function semLigacao(){ CODIGO = null; horaMs = null; mostrar('espera'); pararToque();
   for (const k of ['u-espera','u-chamando','u-conversa']) $(k).textContent = 'Nenhuma ligação agendada';
   $('s-espera').textContent = 'Agende na sala da gerente, aba Agenda. Esta página toca sozinha na hora marcada.';
-  $('conta').textContent = '--:--'; $('hora-txt').textContent = ''; }
+  $('conta').textContent = '--:--'; $('hora-txt').textContent = ''; carregarOpcoes(); }
+// agendar daqui mesmo: só na página única (/ligacao), quando não há ligação esperando
+let opcoesEm = 0;
+async function carregarOpcoes(){
+  if (!UNICA || Date.now() - opcoesEm < 15000) return; opcoesEm = Date.now();
+  let j; try { j = await (await fetch('/ligacao-agendada/opcoes', {cache: 'no-store'})).json(); } catch (x) { return; }
+  const sel = $('ag-atend'), antes = sel.value; sel.textContent = '';
+  for (const a of j.atendimentos || []){ const o = document.createElement('option'); o.value = a.id;
+    o.textContent = a.paciente + ' · ' + a.servico + ' ' + a.hora + ' · ' + a.unidade; sel.appendChild(o); }
+  if (antes) sel.value = antes;
+  if (!$('ag-hora').value) $('ag-hora').value = j.sugestao || '';
+  const tem = sel.options.length > 0; $('agendar').hidden = false; $('ag-enviar').disabled = !tem; sel.disabled = !tem;
+  $('ag-msg').textContent = tem ? '' : 'Nenhuma unidade em alto ou crítico agora: sem paciente para ligar.';
+  $('s-espera').textContent = tem ? 'Escolha o paciente e a hora: esta página toca nesse horário.'
+    : 'Agende na sala da gerente, aba Agenda. Esta página toca sozinha na hora marcada.'; }
+$('agendar').addEventListener('submit', async (ev) => { ev.preventDefault();
+  const id_ = $('ag-atend').value, hora = $('ag-hora').value; if (!id_ || !hora) return;
+  $('ag-enviar').disabled = true; $('ag-msg').textContent = 'Agendando…';
+  try { const r = await fetch('/atendimentos/' + encodeURIComponent(id_) + '/ligacao-agendada',
+      {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({hora})});
+    const j = await r.json();
+    if (!r.ok){ $('ag-msg').textContent = j.detail || 'Não deu para agendar.'; $('ag-enviar').disabled = false; return; }
+    $('agendar').hidden = true; $('ag-msg').textContent = ''; $('ag-hora').value = ''; opcoesEm = 0;
+    CODIGO = j.codigo; consultar();
+  } catch (x) { $('ag-msg').textContent = 'Falha de conexão. Tente de novo.'; $('ag-enviar').disabled = false; } });
 async function consultar(){
   if (fim || id || atendendo) return;
   if (UNICA && !CODIGO){
@@ -258,7 +292,7 @@ async function consultar(){
   if (r.status === 404) return UNICA ? semLigacao() : terminar('Ligação não encontrada', 'Confira o código na sala do gerente.');
   // na página única, ligação cancelada ou perdida antes de atender: volta a esperar a próxima
   if (UNICA && ['perdida','cancelada','atendida'].includes(e.status)){ semLigacao(); return consultar(); }
-  desvio = Date.parse(e.agora) - Date.now(); horaMs = Date.parse(e.hora); nomes(e);
+  desvio = Date.parse(e.agora) - Date.now(); horaMs = Date.parse(e.hora); nomes(e); $('agendar').hidden = true;
   $('hora-txt').textContent = 'Marcada para ' + e.hora.slice(11, 16) + ' (horário de Brasília).';
   if (e.status === 'agendada') mostrar('espera');
   else if (e.status === 'tocando'){ mostrar('chamando'); $('dica').hidden = ativo; if (ativo) tocarCampainha(); }
@@ -301,6 +335,27 @@ def proxima() -> dict[str, Any]:
     p = servicos.plataforma()
     reg = p.proxima_ligacao_agendada(p.agora() - TOCA_POR)
     return {"codigo": reg["codigo"] if reg else None}
+
+
+@router.get("/ligacao-agendada/opcoes")
+def opcoes() -> dict[str, Any]:
+    """Para agendar pela própria página do celular: os atendimentos de unidade em alto ou crítico (decisão
+    valendo) que ainda não têm ligação agendada ou tocando, e uma hora sugerida (daqui a 2 minutos)."""
+    p = servicos.plataforma()
+    agora = p.agora()
+    itens = []
+    for u in p.listar_unidades():
+        vigente = p.decisao_vigente(u.id)
+        if vigente is None or vigente.nivel not in ("alto", "critico"):
+            continue
+        for a in p.ler_agenda(u.id):
+            regs = p.ligacoes_agendadas_do_atendimento(a.id)
+            if regs and status_de(regs[-1], agora) in ("agendada", "tocando"):
+                continue
+            itens.append({"id": a.id, "paciente": a.paciente, "servico": a.servico, "hora": a.hora,
+                          "unidade": u.nome, "nivel": vigente.nivel})
+    sugestao = clock.local(agora + timedelta(minutes=2)).strftime("%H:%M")
+    return {"origem": "sintetico", "sugestao": sugestao, "atendimentos": itens}
 
 
 @router.get("/ligacao", response_class=HTMLResponse, include_in_schema=False)

@@ -458,6 +458,8 @@ export function MapaComando(p: {
   camera?: Camera
   /** Muda quando a caixa do mapa muda de tamanho por fora: o mapa mede de novo. */
   tamanho?: unknown
+  /** cor da rota do paciente no mapa (padrão: laranja da marca) */
+  corRota?: string
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const mapa = useRef<maplibregl.Map | null>(null)
@@ -533,13 +535,13 @@ export function MapaComando(p: {
         type: 'line',
         source: 'rota',
         layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: { 'line-color': '#ff5a1f', 'line-width': 4, 'line-dasharray': [0, 2, 3] },
+        paint: { 'line-color': p.corRota ?? '#ff5a1f', 'line-width': 4, 'line-dasharray': [0, 2, 3] },
       })
       m.addLayer({
         id: 'veiculo',
         type: 'circle',
         source: 'veiculo',
-        paint: { 'circle-radius': 6, 'circle-color': '#ff5a1f', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2.5 },
+        paint: { 'circle-radius': 6, 'circle-color': p.corRota ?? '#ff5a1f', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2.5 },
       })
       m.addLayer({
         id: 'unidades-pt',

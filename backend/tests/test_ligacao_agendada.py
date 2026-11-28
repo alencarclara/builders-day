@@ -246,3 +246,25 @@ def test_proxima_ligacao_e_a_mais_cedo_ainda_ativa(mundo):
     assert cliente.get("/ligacao-agendada/proxima").json()["codigo"] == tarde
     relogio["t"] = HORA + timedelta(minutes=46)  # 07:46: a das 07:30 ficou perdida
     assert cliente.get("/ligacao-agendada/proxima").json() == {"codigo": None}
+
+
+def test_opcoes_lista_so_atendimentos_de_unidade_em_alto_ou_critico_sem_ligacao_ativa(mundo):
+    p, _, _ = mundo
+    assert cliente.get("/ligacao-agendada/opcoes").json()["atendimentos"] == []  # nada fechado
+    decisao_vigente(p, "cf-a", "medio")
+    assert cliente.get("/ligacao-agendada/opcoes").json()["atendimentos"] == []
+    decisao_vigente(p, "cf-a", "alto")
+    j = cliente.get("/ligacao-agendada/opcoes").json()
+    ids = [a["id"] for a in j["atendimentos"]]
+    assert "a1" in ids and j["origem"] == "sintetico"
+    a1 = next(a for a in j["atendimentos"] if a["id"] == "a1")
+    assert {"id", "paciente", "servico", "hora", "unidade"} <= set(a1)
+    assert re.fullmatch(r"\d{2}:\d{2}", j["sugestao"])  # hora sugerida para o campo, em Brasília
+    agendar()
+    assert "a1" not in [a["id"] for a in cliente.get("/ligacao-agendada/opcoes").json()["atendimentos"]]
+
+
+def test_pagina_do_celular_tem_o_formulario_de_agendar():
+    r = cliente.get("/ligacao")
+    assert r.status_code == 200
+    assert 'id="agendar"' in r.text and 'type="time"' in r.text and "/ligacao-agendada/opcoes" in r.text

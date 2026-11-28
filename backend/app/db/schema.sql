@@ -153,3 +153,34 @@ CREATE TABLE IF NOT EXISTS backtests (
     executado_em TEXT NOT NULL,
     resultado    TEXT NOT NULL                  -- JSON devolvido por agente.backtest.rodar_agente
 );
+
+-- Horários livres para remarcação. Dados FICTÍCIOS, gerados sob demanda (app/agenda_ficticia.py).
+CREATE TABLE IF NOT EXISTS horarios (
+    id             TEXT PRIMARY KEY,
+    unidade_id     TEXT NOT NULL,
+    servico        TEXT NOT NULL DEFAULT '',     -- vazio = qualquer serviço da unidade
+    inicio         TEXT NOT NULL,
+    atendimento_id TEXT,                         -- preenchido quando o horário é reservado
+    reservado_em   TEXT,
+    origem         TEXT NOT NULL DEFAULT 'sintetico'
+);
+CREATE INDEX IF NOT EXISTS horarios_unidade ON horarios (unidade_id, inicio);
+
+-- Oferta de remarcação enviada a um paciente, com o link de uso único (docs/REMARCACAO.md).
+CREATE TABLE IF NOT EXISTS ofertas (
+    id             TEXT PRIMARY KEY,
+    token          TEXT NOT NULL UNIQUE,
+    atendimento_id TEXT NOT NULL,
+    unidade_id     TEXT NOT NULL,
+    execucao_id    TEXT NOT NULL,
+    decisao_id     TEXT,
+    horario_ids    TEXT NOT NULL,                -- JSON
+    status         TEXT NOT NULL DEFAULT 'aberta',  -- aberta | respondida | concluida
+    escolha        TEXT,                         -- horario:<id> | outra_clinica | nao_consigo
+    resultado      TEXT,                         -- JSON com o que o agente fez
+    criada_em      TEXT NOT NULL,
+    expira_em      TEXT NOT NULL,
+    respondida_em  TEXT,
+    concluida_em   TEXT
+);
+CREATE INDEX IF NOT EXISTS ofertas_atendimento ON ofertas (atendimento_id);

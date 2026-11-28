@@ -77,12 +77,29 @@ class Atendimento:
 
 
 @dataclass
+class Horario:
+    """Horário livre na agenda de uma unidade. Dados FICTÍCIOS (origem: sintetico)."""
+    id: str
+    unidade_id: str
+    inicio: datetime
+    servico: str = ""  # vazio = serve para qualquer serviço da unidade
+
+
+# O que o paciente pode responder a uma oferta de remarcação. Lista fechada: a escolha chega ao
+# agente como um destes valores, nunca como texto livre.
+ESCOLHA_OUTRA_CLINICA = "outra_clinica"
+ESCOLHA_NAO_CONSIGO = "nao_consigo"
+PREFIXO_HORARIO = "horario:"  # "horario:<id do horário oferecido>"
+
+
+@dataclass
 class Gatilho:
-    tipo: Literal["relato", "tiroteio", "reavaliacao", "manual", "fase_b"]
+    tipo: Literal["relato", "tiroteio", "reavaliacao", "manual", "fase_b", "resposta_paciente"]
     unidade_id: str
     relato_id: str | None = None
     tiroteio_id: str | None = None
     decisao_id: str | None = None  # fase B: a decisão que passou a valer
+    oferta_id: str | None = None   # resposta_paciente: a oferta de remarcação respondida
     observacao: str = ""
 
 
@@ -103,6 +120,7 @@ class Plataforma(Protocol):
         -> loop.executar(Gatilho("reavaliacao", unidade_id))
       - uma decisão passou a valer (médio na hora; alto, crítico, reabertura ou nível abaixo da
         regra depois de o gerente aprovar ou mudar) -> loop.executar_fase_b(decisao_id)
+      - o paciente respondeu a uma oferta de remarcação pelo link -> loop.executar_resposta(oferta_id)
       - o gerente respondeu a uma pendência -> loop.retomar(pendencia_id, resposta)
       - a pendência passou do prazo sem resposta (a plataforma escolhe o prazo)
         -> loop.expirar_pendencia(pendencia_id): revisão manual com o nível da regra
@@ -151,6 +169,21 @@ class Plataforma(Protocol):
     def salvar_aviso(self, aviso: dict[str, Any]) -> str: ...
     def listar_avisos(self, execucao_id: str) -> list[dict[str, Any]]: ...
     def agendar_reavaliacao(self, unidade_id: str, quando: datetime, execucao_id: str) -> None: ...
+
+    # ---- remarcação pelo paciente (docs/REMARCACAO.md) ----
+    # Próximos horários livres da unidade a partir de `desde`, do mais próximo ao mais distante.
+    def horarios_livres(self, unidade_id: str, servico: str, desde: datetime, quantos: int) -> list[Horario]: ...
+    # Cria a oferta e o link de uso único. Devolve: oferta_id, token, url.
+    def criar_oferta(self, atendimento_id: str, execucao_id: str, horario_ids: list[str],
+                     expira_em: datetime, decisao_id: str | None = None) -> dict[str, Any]: ...
+    # Devolve ao menos: id, atendimento_id, unidade_id, decisao_id, horarios (lista de Horario),
+    # status ('aberta' | 'respondida' | 'concluida' | 'expirada'), escolha, resultado, expira_em.
+    def obter_oferta(self, oferta_id: str) -> dict[str, Any] | None: ...
+    def ofertas_do_atendimento(self, atendimento_id: str) -> list[dict[str, Any]]: ...
+    # Reserva o horário para o atendimento e marca o atendimento como remarcado. False = já ocupado.
+    def reservar_horario(self, horario_id: str, atendimento_id: str, execucao_id: str) -> bool: ...
+    # resultado: {"tipo": "remarcado" | "encaminhado" | "equipe" | "nova_oferta", ...}
+    def concluir_oferta(self, oferta_id: str, resultado: dict[str, Any]) -> None: ...
 
     # pausa e retomada (pedir_humano)
     def criar_pendencia(

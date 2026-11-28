@@ -16,6 +16,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from app import clock, servicos
+from app.api import remarcacao
 from app.limites import contar_execucao
 from app.contratos import Gatilho
 from app.regra import placar
@@ -119,6 +120,7 @@ def ver_decisao(decisao_id: str) -> dict[str, Any]:
     return _local({**d, "unidade_nome": u.nome if u else d["unidade_id"],
                    "passos": p.listar_passos(d["execucao_id"]),
                    "avisos": p.avisos_da_decisao(decisao_id),
+                   "ofertas": remarcacao.resumo_das_ofertas(p, decisao_id),
                    "historico": p.eventos_da_decisao(decisao_id)})
 
 

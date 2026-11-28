@@ -11,7 +11,7 @@ import pytest
 from app.agente import loop
 from app.contratos import Gatilho
 from app.db import PlataformaSQLite
-from tests.fakes import AGORA, PlataformaMemoria, cenario, decisao_vigente
+from tests.fakes import ofertar, AGORA, PlataformaMemoria, cenario, decisao_vigente
 from tests.test_fase_b import COORD, EQUIPE
 from tests.test_loop import CHECAR, DEC, GATILHO, LER, ClienteFalso, fim, usa
 
@@ -179,15 +179,54 @@ def test_agente_fase_b_sobre_sqlite():
     did = decisao_vigente(s, "cf-a", "medio")
     c = ClienteFalso([
         usa(("agenda_do_dia", {}), ("agendar_reavaliacao", dict(em_minutos=60))),
-        usa(("remarcar_visitas", dict(atendimento_ids=["a4", "a5"], motivo="por segurança")),
+        usa(*ofertar("a4", "a5"),
             ("redigir_aviso", dict(publico="equipe", atendimento_id="", unidade_destino_id="", texto=EQUIPE)),
             ("redigir_aviso", dict(publico="coordenacao", atendimento_id="", unidade_destino_id="", texto=COORD))),
         usa(("conferir_resultado", {})),
-        fim("Visitas remarcadas, avisos na caixa de saída."),
+        fim("Ofertas de remarcação enviadas, avisos na caixa de saída."),
     ])
     eid = loop.executar_fase_b(did, s, c)
     assert s.obter_execucao(eid)["status"] == "concluida", s.listar_passos(eid)
     conferencia = [json.loads(x["saida"]) for x in s.listar_passos(eid) if x["ferramenta"] == "conferir_resultado"]
     assert conferencia[-1]["ok"]
-    assert len(s.listar_avisos(eid)) == 2
-    assert {a.id: a.status for a in s.ler_agenda("cf-a")}["a5"] == "remarcado"
+    avisos = s.listar_avisos(eid)
+    assert len(avisos) == 4 and sum(1 for a in avisos if a.get("oferta_id")) == 2
+    ofertas = s.ofertas_do_atendimento("a5")
+    assert len(ofertas) == 1 and ofertas[0]["status"] == "aberta" and len(ofertas[0]["horarios"]) == 2
+    assert {a.id: a.status for a in s.ler_agenda("cf-a")}["a5"] == "agendado"  # só muda quando o paciente escolhe
+
+
+def test_oferta_token_de_uso_unico_e_validade(p):
+    """As duas plataformas: oferta, resposta e reserva. O token e a validade são da SQLite."""
+    h = p.horarios_livres("cf-a", "curativo", AGORA, 3)
+    assert len(h) == 3 and h[0].inicio < h[1].inicio < h[2].inicio and h[0].inicio > AGORA
+    o = p.criar_oferta("a4", "exec-b", [h[0].id, h[1].id], AGORA + timedelta(hours=48), decisao_id="dec-x")
+    assert o["url"].endswith("/r/" + o["token"])
+    oferta = p.obter_oferta(o["oferta_id"])
+    assert oferta["status"] == "aberta" and [x.id for x in oferta["horarios"]] == [h[0].id, h[1].id]
+    assert "token" not in oferta and oferta["unidade_id"] == "cf-a"
+    assert p.reservar_horario(h[0].id, "a4", "exec-r") is True
+    assert p.reservar_horario(h[0].id, "a5", "exec-r") is False  # já ocupado
+    assert h[0].id not in [x.id for x in p.horarios_livres("cf-a", "curativo", AGORA, 6)]
+    assert {a.id: a.status for a in p.ler_agenda("cf-a")}["a4"] == "remarcado"
+    p.concluir_oferta(o["oferta_id"], {"tipo": "remarcado", "horario_id": h[0].id})
+    assert p.obter_oferta(o["oferta_id"])["status"] == "concluida"
+    assert [x["id"] for x in p.ofertas_do_atendimento("a4")] == [o["oferta_id"]]
+
+
+def test_sqlite_responder_oferta_so_uma_vez_e_dentro_da_validade():
+    agora = [AGORA]
+    s = PlataformaSQLite(":memory:", agora=lambda: agora[0])
+    s.inserir_unidades(cenario().unidades.values())
+    s.inserir_agenda(cenario().agenda)
+    h = s.horarios_livres("cf-a", "curativo", AGORA, 2)
+    o = s.criar_oferta("a4", "exec-b", [x.id for x in h], AGORA + timedelta(hours=48))
+    assert len(o["token"]) >= 16 and s.oferta_por_token("nao-existe") is None
+    assert s.responder_oferta(o["token"], "horario:" + h[0].id) == o["oferta_id"]
+    assert s.responder_oferta(o["token"], "nao_consigo") is None  # uso único
+    assert s.obter_oferta(o["oferta_id"])["escolha"] == "horario:" + h[0].id
+
+    o2 = s.criar_oferta("a5", "exec-b", [x.id for x in h], AGORA + timedelta(hours=48))
+    agora[0] = AGORA + timedelta(hours=49)
+    assert s.oferta_por_token(o2["token"])["status"] == "expirada"
+    assert s.responder_oferta(o2["token"], "nao_consigo") is None

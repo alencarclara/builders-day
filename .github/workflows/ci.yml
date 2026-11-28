@@ -1,0 +1,76 @@
+# Portão do deploy: push na main -> CI -> Railway (com "Wait for CI" ligado).
+# Um job por toolchain, para a quebra de um não esconder o resultado do outro.
+# O Python vem de backend/.python-version; o job "versoes" quebra se o Dockerfile divergir.
+name: ci
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: backend/.python-version
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements.txt
+      # Testes do agente usam modelo falso: nenhuma chave de API no CI.
+      - run: python -m pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: hashFiles('frontend/package.json') != ''
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  imagem:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t copiloto:ci .
+      # /saude responde mesmo sem chaves: é o mesmo teste que o Railway faz.
+      - name: Imagem sobe e responde /saude
+        run: |
+          docker run -d --name app -p 8000:8000 copiloto:ci
+          for i in $(seq 1 30); do curl -fs localhost:8000/saude && break; sleep 2; done
+          curl -fsS localhost:8000/saude || (docker logs app; exit 1)
+
+  versoes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dockerfile usa o mesmo Python de backend/.python-version
+        run: |
+          want="$(tr -d '[:space:]' < backend/.python-version)"
+          grep -qE "^FROM python:${want}(-|$)" Dockerfile || { echo "Dockerfile diverge de .python-version ($want)"; exit 1; }

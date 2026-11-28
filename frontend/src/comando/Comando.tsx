@@ -256,7 +256,7 @@ export function Comando() {
         </div>
         <nav className="mc-nav">
           <button className="ativo">Comando</button>
-          <button onClick={() => ir('sala')}>Sala do gerente</button>
+          <button onClick={() => ir('sala')}>Sala da gerente</button>
           <button onClick={() => ir('validacao')}>Validação</button>
           <button onClick={() => ir('manifesto')}>Como funciona</button>
           <button className="tema" onClick={alternar} aria-label="Alternar tema">
@@ -271,7 +271,7 @@ export function Comando() {
 
       <section className="mc-kpis">
         <Numero valor={unidades.length} rotulo="unidades monitoradas" />
-        <Numero valor={visiveis.length} rotulo={`tiroteios até ${hhmm(min)}`} destaque={visiveis.length > 0} />
+        <Numero valor={visiveis.length} rotulo={`${visiveis.length === 1 ? 'tiroteio' : 'tiroteios'} até ${hhmm(min)}`} destaque={visiveis.length > 0} />
         <Numero valor={afetados} rotulo="atendimentos afetados" destaque={afetados > 0} />
         <div className="kpi niveis">
           {NIVEIS.map((n) => (

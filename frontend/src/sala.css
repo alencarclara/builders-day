@@ -1682,3 +1682,10 @@ body:has(.sl) {
   text-decoration: underline;
   cursor: pointer;
 }
+.sl-faixa-sim button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.sl-faixa-sim .erro {
+  color: #ffb4a8;
+}

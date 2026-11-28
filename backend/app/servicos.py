@@ -4,6 +4,7 @@ As rotas pegam tudo daqui. Os testes trocam as peças com `configurar(...)`.
 """
 from __future__ import annotations
 
+import csv
 import logging
 import os
 import threading
@@ -13,7 +14,7 @@ from typing import Callable
 from app.agente import loop
 from app.agente.modelo import Chamador
 from app.clients.fogo_cruzado import FogoCruzado
-from app.contratos import Gatilho
+from app.contratos import Atendimento, Gatilho
 from app.db import PlataformaSQLite
 from app.regra import placar
 
@@ -42,6 +43,15 @@ def carregar_dados(p: PlataformaSQLite) -> dict[str, str]:
         log.info("%d tiroteios históricos carregados", n)
     except FileNotFoundError:
         log.warning("sem tiroteios históricos: a Validação fica sem dados")
+    try:
+        with open(pasta / "agenda.csv", encoding="utf-8") as f:
+            agenda = [Atendimento(r["id"], r["unidade_id"], r["paciente"], r["tipo"], r["servico"], r["hora"],
+                                  r["prioridade"], r["microarea"], float(r["lat"]) if r["lat"] else None,
+                                  float(r["lon"]) if r["lon"] else None) for r in csv.DictReader(f)]
+        p.inserir_agenda(agenda)
+        log.info("%d atendimentos fictícios carregados", len(agenda))
+    except FileNotFoundError:
+        log.warning("sem data/agenda.csv: a fase B não tem pacientes (rode scripts/gerar_agenda.py)")
     return tipos
 
 
@@ -107,9 +117,30 @@ def iniciar_fase_a(gatilho: Gatilho) -> str:
 
     def rodar() -> None:
         loop.executar(gatilho, p, _chamar, execucao_id=eid)
-        for d in p.decisoes_da_execucao(eid):
-            if d["status"] == "vigente" and d["nivel"] == "medio":
-                iniciar_fase_b(d["id"])
+        _fase_b_das_medias(eid)
 
     _em_fundo(_protegido("fase A", eid, rodar))
+    return eid
+
+
+def _fase_b_das_medias(execucao_id: str) -> None:
+    for d in plataforma().decisoes_da_execucao(execucao_id):
+        if d["status"] == "vigente" and d["nivel"] == "medio":
+            iniciar_fase_b(d["id"])
+
+
+def retomar(pendencia_id: str, resposta: str, gerente: str) -> str:
+    """O gerente respondeu a um pedir_humano: grava a resposta e a mesma execução continua em fundo."""
+    p = plataforma()
+    pend = p.obter_pendencia(pendencia_id)
+    eid = pend["execucao_id"]
+    p.responder_pendencia(pendencia_id, resposta, gerente)
+    fase_b = p.obter_execucao(eid)["gatilho"]["tipo"] == "fase_b"
+
+    def rodar() -> None:
+        loop.retomar(pendencia_id, resposta, p, _chamar)
+        if not fase_b:
+            _fase_b_das_medias(eid)
+
+    _em_fundo(_protegido("retomada", eid, rodar))
     return eid

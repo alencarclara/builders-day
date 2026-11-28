@@ -86,13 +86,23 @@ class PlataformaSQLite:
         with self._trava:
             self._con.execute(sql, tuple(args))
 
+    def _muitos(self, sql: str, linhas: list[tuple[Any, ...]]) -> None:
+        """Várias linhas numa transação só (sem isso, cada linha é um commit no disco)."""
+        with self._trava:
+            self._con.execute("BEGIN")
+            try:
+                self._con.executemany(sql, linhas)
+            except Exception:
+                self._con.execute("ROLLBACK")
+                raise
+            self._con.execute("COMMIT")
+
     def _agora_iso(self) -> str:
         return _iso(self._agora())
 
     # ---------------------------------------------------------------- carga (só a plataforma usa)
     def inserir_unidades(self, unidades: Iterable[Unidade]) -> None:
-        with self._trava:
-            self._con.executemany(
+        self._muitos(
                 "INSERT OR REPLACE INTO unidades VALUES (?, ?, ?, ?, ?, ?)",
                 [(u.id, u.nome, u.lat, u.lon, _dump(u.servicos), u.hora_abertura) for u in unidades])
 
@@ -104,17 +114,15 @@ class PlataformaSQLite:
                 log.warning("tiroteio %s descartado: sem coordenada ou sem hora", t.id)
                 continue
             linhas.append((t.id, _iso(t.quando), t.lat, t.lon, int(t.acao_policial), t.vitimas, origem, recebido))
-        with self._trava:
-            self._con.executemany(
+        self._muitos(
                 "INSERT INTO tiroteios VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET "
                 "quando=excluded.quando, lat=excluded.lat, lon=excluded.lon, acao_policial=excluded.acao_policial, "
                 "vitimas=excluded.vitimas, origem=excluded.origem, recebido_em=excluded.recebido_em", linhas)
         return len(linhas)
 
     def inserir_relatos(self, relatos: Iterable[Relato]) -> None:
-        with self._trava:
-            self._con.executemany("INSERT OR REPLACE INTO relatos VALUES (?, ?, ?, ?, ?)",
-                                  [(r.id, r.unidade_id, r.texto, _iso(r.quando), r.autor) for r in relatos])
+        self._muitos("INSERT OR REPLACE INTO relatos VALUES (?, ?, ?, ?, ?)",
+                     [(r.id, r.unidade_id, r.texto, _iso(r.quando), r.autor) for r in relatos])
 
     def salvar_relato(self, unidade_id: str, texto: str, autor: str = "",
                       quando: datetime | None = None) -> str:
@@ -124,9 +132,8 @@ class PlataformaSQLite:
         return rid
 
     def inserir_agenda(self, atendimentos: Iterable[Atendimento]) -> None:
-        with self._trava:
-            self._con.executemany(
-                "INSERT OR REPLACE INTO agenda VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        self._muitos(
+                "INSERT OR IGNORE INTO agenda VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",  # não desfaz remarcação
                 [(a.id, a.unidade_id, a.paciente, a.tipo, a.servico, a.hora, a.prioridade, a.microarea,
                   a.lat, a.lon, a.status) for a in atendimentos])
 
@@ -290,6 +297,13 @@ class PlataformaSQLite:
         self._x("INSERT INTO execucoes (id, gatilho, unidade_id, status, criada_em) VALUES (?, ?, ?, ?, ?)",
                 (eid, _dump(asdict(gatilho)), gatilho.unidade_id, "rodando", self._agora_iso()))
         return eid
+
+    def execucao_de_relato_repetido(self, unidade_id: str, texto: str, desde: datetime) -> str | None:
+        """Idempotência: o mesmo texto para a mesma unidade, desde `desde`, já gerou uma execução?"""
+        r = self._q("SELECT e.id FROM relatos r JOIN execucoes e ON json_extract(e.gatilho, '$.relato_id') = r.id "
+                    "WHERE r.unidade_id = ? AND lower(trim(r.texto)) = lower(trim(?)) AND r.quando >= ? "
+                    "ORDER BY r.quando DESC LIMIT 1", (unidade_id, texto, _iso(desde)))
+        return r[0]["id"] if r else None
 
     def finalizar_execucao(self, execucao_id: str, status: StatusExecucao, resumo: str,
                            metricas: dict[str, Any] | None = None) -> None:

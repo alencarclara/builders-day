@@ -30,6 +30,8 @@ FASE_B = [
 
 @pytest.fixture
 def modelo():
+    from app import limites
+    limites.limitador = limites.Limitador(40, 10)
     falso = ClienteFalso([])
     servicos.configurar(sqlite_do_cenario(), chamar=falso, fundo=lambda tarefa: tarefa())
     yield falso
@@ -155,3 +157,71 @@ def test_medio_valendo_segue_sozinho_para_a_fase_b(modelo):
     d = cliente.get(f"/execucoes/{eid}").json()["decisoes"][0]
     assert d["status"] == "vigente" and d["nivel"] == "medio"
     assert len(cliente.get(f"/decisoes/{d['id']}").json()["avisos"]) == 2
+
+
+# ------------------------------------------------------------------ tempo real, pendências, caixa de saída
+def test_sse_manda_os_passos_e_o_fim(modelo):
+    modelo.roteiro = fase_a()
+    eid = relato().json()["execucao_id"]
+    with cliente.stream("GET", f"/execucoes/{eid}/stream") as r:
+        texto = "".join(r.iter_text())
+    assert texto.count("event: passo") == 4
+    assert 'event: fim\ndata: {"status": "concluida"}' in texto
+    assert '"ferramenta": "registrar_decisao"' in texto
+
+
+def test_pedir_humano_aparece_nas_pendencias_e_a_resposta_retoma(modelo):
+    modelo.roteiro = [usa(LER, ("pedir_humano", dict(unidade_id="cf-a", motivo="relato sem local claro",
+                                                     pergunta="Foi do lado da unidade?")))]
+    eid = relato().json()["execucao_id"]
+    assert cliente.get(f"/execucoes/{eid}").json()["status"] == "aguardando_humano"
+    [pend] = cliente.get("/pendencias").json()
+    assert pend["pergunta"] == "Foi do lado da unidade?" and pend["unidade_nome"].startswith("Clínica")
+    assert cliente.get("/painel").json()["pendencias"] == 1
+
+    modelo.roteiro = [usa(BUSCAR), usa(CHECAR), usa(("registrar_decisao", DEC)), fim()]
+    r = cliente.post(f"/pendencias/{pend['id']}/responder", json={"gerente": "Gerente A", "resposta": "Sim"})
+    assert r.status_code == 202 and r.json()["execucao_id"] == eid
+    assert cliente.get(f"/execucoes/{eid}").json()["status"] == "concluida"
+    assert cliente.get("/pendencias").json() == []
+    assert cliente.post(f"/pendencias/{pend['id']}/responder",
+                        json={"gerente": "Gerente A", "resposta": "de novo"}).status_code == 409
+
+
+def test_caixa_de_saida(modelo):
+    modelo.roteiro = fase_a(MEDIO, "medio")
+    did = cliente.get(f"/execucoes/{relato().json()['execucao_id']}").json()["decisoes"][0]["id"]
+    modelo.roteiro = list(FASE_B)
+    cliente.post(f"/decisoes/{did}/aprovar", json={"gerente": "Gerente A"})
+    caixa = cliente.get("/avisos").json()
+    assert {a["publico"] for a in caixa} == {"equipe", "coordenacao"}
+    assert all(a["origem"] == "simulado" and a["unidade_nome"] for a in caixa)
+
+
+def test_mesmo_relato_nao_gera_duas_execucoes(modelo):
+    modelo.roteiro = fase_a()
+    primeiro = relato("tiros perto da escola").json()
+    segundo = relato("  Tiros perto da escola ").json()
+    assert segundo == {"execucao_id": primeiro["execucao_id"], "relato_id": None, "status": "repetido"}
+    assert modelo.roteiro == []  # o modelo não foi chamado de novo
+
+
+def test_limite_por_ip(modelo):
+    from app import limites
+    limites.limitador = limites.Limitador(40, 2)
+    for i in range(2):
+        modelo.roteiro = fase_a()
+        assert relato(f"tiros {i}").status_code == 202
+    r = relato("tiros 3")
+    assert r.status_code == 429 and "por hora" in r.json()["detail"]
+
+
+def test_limitador_libera_depois_de_uma_hora():
+    from app.limites import Limitador
+    agora = [0.0]
+    lim = Limitador(1, 1, relogio=lambda: agora[0])
+    lim.registrar("1.1.1.1")
+    with pytest.raises(Exception):
+        lim.registrar("2.2.2.2")  # total estourou
+    agora[0] = 3601
+    lim.registrar("2.2.2.2")

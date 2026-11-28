@@ -5,19 +5,26 @@ mostra mapa de risco (PLANO 1.6).
 """
 from __future__ import annotations
 
-from datetime import datetime
-from typing import Any, Literal
+import json
+import threading
+import time
+from datetime import datetime, timedelta
+from typing import Any, Iterator, Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from app import clock, servicos
+from app.limites import contar_execucao
 from app.contratos import Gatilho
 from app.regra import placar
 
 router = APIRouter()
 
 Nivel = Literal["baixo", "medio", "alto", "critico"]
+REPETIDO_EM = timedelta(minutes=10)  # mesmo relato dentro disso não gera nova execução
+_acoes = threading.Lock()  # dois cliques em Aprovar não disparam duas fases B
 
 
 def _local(valor: Any) -> Any:
@@ -51,11 +58,15 @@ class NovoRelato(BaseModel):
 
 
 @router.post("/relatos", status_code=202)
-def criar_relato(r: NovoRelato) -> dict[str, Any]:
+def criar_relato(r: NovoRelato, request: Request) -> dict[str, Any]:
     """O gerente (ou o jurado) escreve o que ouviu; o agente começa a investigar na hora."""
     p = servicos.plataforma()
     if p.obter_unidade(r.unidade_id) is None:
         raise HTTPException(404, f"unidade '{r.unidade_id}' não existe")
+    repetido = p.execucao_de_relato_repetido(r.unidade_id, r.texto, p.agora() - REPETIDO_EM)
+    if repetido:
+        return {"execucao_id": repetido, "relato_id": None, "status": "repetido"}
+    contar_execucao(request)
     rid = p.salvar_relato(r.unidade_id, r.texto.strip(), r.autor.strip())
     eid = servicos.iniciar_fase_a(Gatilho("relato", r.unidade_id, relato_id=rid))
     return {"execucao_id": eid, "relato_id": rid, "status": "rodando"}
@@ -133,31 +144,36 @@ def _exige_status(d: dict[str, Any], permitidos: tuple[str, ...]) -> None:
 
 
 @router.post("/decisoes/{decisao_id}/aprovar")
-def aprovar(decisao_id: str, a: Aprovacao) -> dict[str, Any]:
+def aprovar(decisao_id: str, a: Aprovacao, request: Request) -> dict[str, Any]:
     """O gerente aprova o nível proposto; o agente segue para cuidar de quem dependia da unidade."""
-    d = _decisao_ou_404(decisao_id)
-    _exige_status(d, ("pendente_aprovacao", "revisao_manual"))
-    nivel = d["nivel"] if d["status"] == "pendente_aprovacao" else (d.get("nivel_regra") or d["nivel"])
-    servicos.plataforma().aprovar(decisao_id, nivel, gerente=a.gerente, motivo=a.motivo)
+    with _acoes:
+        d = _decisao_ou_404(decisao_id)
+        _exige_status(d, ("pendente_aprovacao", "revisao_manual"))
+        contar_execucao(request)
+        nivel = d["nivel"] if d["status"] == "pendente_aprovacao" else (d.get("nivel_regra") or d["nivel"])
+        servicos.plataforma().aprovar(decisao_id, nivel, gerente=a.gerente, motivo=a.motivo)
     return {"decisao_id": decisao_id, "status": "vigente", "nivel": nivel,
             "execucao_fase_b": servicos.iniciar_fase_b(decisao_id)}
 
 
 @router.post("/decisoes/{decisao_id}/mudar")
-def mudar(decisao_id: str, m: Mudanca) -> dict[str, Any]:
+def mudar(decisao_id: str, m: Mudanca, request: Request) -> dict[str, Any]:
     """O gerente decide outro nível; a fase B roda com o nível dele e o registro guarda os dois."""
-    d = _decisao_ou_404(decisao_id)
-    _exige_status(d, ("pendente_aprovacao", "revisao_manual", "vigente"))
-    servicos.plataforma().aprovar(decisao_id, m.nivel, gerente=m.gerente, motivo=m.motivo)
+    with _acoes:
+        d = _decisao_ou_404(decisao_id)
+        _exige_status(d, ("pendente_aprovacao", "revisao_manual", "vigente"))
+        contar_execucao(request)
+        servicos.plataforma().aprovar(decisao_id, m.nivel, gerente=m.gerente, motivo=m.motivo)
     return {"decisao_id": decisao_id, "status": "vigente", "nivel": m.nivel,
             "execucao_fase_b": servicos.iniciar_fase_b(decisao_id)}
 
 
 @router.post("/decisoes/{decisao_id}/descartar")
 def descartar(decisao_id: str, x: Descarte) -> dict[str, Any]:
-    d = _decisao_ou_404(decisao_id)
-    _exige_status(d, ("pendente_aprovacao", "revisao_manual"))
-    servicos.plataforma().descartar(decisao_id, gerente=x.gerente, motivo=x.motivo)
+    with _acoes:
+        d = _decisao_ou_404(decisao_id)
+        _exige_status(d, ("pendente_aprovacao", "revisao_manual"))
+        servicos.plataforma().descartar(decisao_id, gerente=x.gerente, motivo=x.motivo)
     return {"decisao_id": decisao_id, "status": "descartada"}
 
 
@@ -172,3 +188,76 @@ def ver_execucao(execucao_id: str) -> dict[str, Any]:
     return _local({**e, "passos": p.listar_passos(execucao_id),
                    "decisoes": p.decisoes_da_execucao(execucao_id),
                    "avisos": p.listar_avisos(execucao_id)})
+
+
+ESPERA_SSE_S = 0.5
+TETO_SSE_S = 300
+
+
+@router.get("/execucoes/{execucao_id}/stream")
+def acompanhar(execucao_id: str) -> StreamingResponse:
+    """SSE com os passos do agente ao vivo: evento `passo` a cada ferramenta e `fim` com o status."""
+    p = servicos.plataforma()
+    if p.obter_execucao(execucao_id) is None:
+        raise HTTPException(404, f"execução '{execucao_id}' não existe")
+
+    def eventos() -> Iterator[str]:
+        ultimo, inicio = 0, time.monotonic()
+        while time.monotonic() - inicio < TETO_SSE_S:
+            for passo in p.listar_passos(execucao_id, depois_de=ultimo):
+                ultimo = passo["id"]
+                yield f"event: passo\ndata: {json.dumps(_local(passo), ensure_ascii=False)}\n\n"
+            status = p.obter_execucao(execucao_id)["status"]
+            if status != "rodando" and not p.listar_passos(execucao_id, depois_de=ultimo):
+                yield f"event: fim\ndata: {json.dumps({'status': status})}\n\n"
+                return
+            yield ": ainda rodando\n\n"  # mantém a conexão viva atrás do proxy
+            time.sleep(ESPERA_SSE_S)
+        yield f"event: fim\ndata: {json.dumps({'status': 'tempo_esgotado'})}\n\n"
+
+    return StreamingResponse(eventos(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+# ------------------------------------------------------------------ pendências (pedir_humano)
+@router.get("/pendencias")
+def pendencias() -> list[dict[str, Any]]:
+    """Perguntas do agente que esperam o gerente."""
+    p = servicos.plataforma()
+    saida = []
+    for x in p.listar_pendencias():
+        u = p.obter_unidade(x["unidade_id"])
+        saida.append({k: x[k] for k in ("id", "execucao_id", "unidade_id", "motivo", "pergunta", "criada_em")}
+                     | {"unidade_nome": u.nome if u else x["unidade_id"]})
+    return _local(saida)
+
+
+class Resposta(BaseModel):
+    gerente: str = Field(min_length=1, max_length=120)
+    resposta: str = Field(min_length=1, max_length=2000)
+
+
+@router.post("/pendencias/{pendencia_id}/responder", status_code=202)
+def responder(pendencia_id: str, r: Resposta, request: Request) -> dict[str, Any]:
+    """O gerente responde; a mesma execução do agente continua de onde parou."""
+    with _acoes:
+        pend = servicos.plataforma().obter_pendencia(pendencia_id)
+        if pend is None:
+            raise HTTPException(404, f"pendência '{pendencia_id}' não existe")
+        if pend.get("resposta") is not None:
+            raise HTTPException(409, "esta pergunta já foi respondida")
+        contar_execucao(request)
+        eid = servicos.retomar(pendencia_id, r.resposta.strip(), r.gerente.strip())
+    return {"execucao_id": eid, "status": "rodando"}
+
+
+# ------------------------------------------------------------------ caixa de saída
+@router.get("/avisos")
+def avisos() -> list[dict[str, Any]]:
+    """Caixa de saída: avisos redigidos pelo agente. Pacientes são fictícios; envio simulado."""
+    p = servicos.plataforma()
+    nomes = {u.id: u.nome for u in p.listar_unidades()}
+    return _local([{**a, "unidade_nome": nomes.get(a.get("unidade_id"), a.get("unidade_id")),
+                    "unidade_destino_nome": nomes.get(a.get("unidade_destino_id")) if a.get("unidade_destino_id")
+                    else None, "origem": "simulado"}
+                   for a in p.listar_todos_avisos()])

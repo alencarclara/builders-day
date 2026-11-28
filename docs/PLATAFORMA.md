@@ -97,10 +97,10 @@ Outros pontos do contrato que valem saber:
 - [ ] Junção com o agente e teste no deploy
 
 ### Até 14h30: rastro e pendências
-- [ ] `GET /execucoes/{id}/stream` (SSE lendo `passos_agente`)
-- [ ] `GET /pendencias`, `POST /pendencias/{id}/responder` chamando `retomar`
-- [ ] `GET /avisos` (caixa de saída)
-- [ ] Idempotência e limites de custo (40 por hora no total, 10 por IP)
+- [x] `GET /execucoes/{id}/stream` (SSE lendo `passos_agente`)
+- [x] `GET /pendencias`, `POST /pendencias/{id}/responder` chamando `retomar`
+- [x] `GET /avisos` (caixa de saída)
+- [x] Idempotência e limites de custo (40 por hora no total, 10 por IP)
 
 ### Até 15h30: P0 completo
 - [ ] Reserva do Fogo Cruzado: API fora → cache com `origem: cache`; `/saude` mostra isso

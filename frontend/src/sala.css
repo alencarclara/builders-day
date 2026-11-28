@@ -613,35 +613,54 @@
 }
 .sl-trilha li {
   display: grid;
-  grid-template-columns: 32px 1fr auto;
-  gap: 8px;
+  grid-template-columns: 24px 1fr;
+  gap: 10px;
   align-items: start;
 }
-.sl-trilha li.erro .saida {
+.sl-trilha .icone {
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--mc-tinta-2);
+  text-align: center;
+}
+.sl-trilha .frase {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--mc-tinta);
+}
+.sl-trilha .detalhe {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--mc-tinta-2);
+  margin-top: 2px;
+}
+.sl-trilha li.erro .icone,
+.sl-trilha li.erro .frase {
   color: var(--mc-critico);
 }
-.sl-trilha .ord {
+.sl-trilha li.espera .frase,
+.sl-trilha li.espera .icone {
+  color: var(--mc-mudo);
+}
+.sl-trilha details {
+  margin-top: 3px;
+}
+.sl-trilha summary {
   font-family: var(--mono);
   font-size: 11px;
   color: var(--mc-mudo);
-  padding-top: 2px;
+  cursor: pointer;
 }
-.sl-trilha .linha1 {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-  flex-wrap: wrap;
-}
-.sl-trilha code {
+.sl-trilha pre {
+  margin: 4px 0 0;
   font-family: var(--mono);
-  font-size: 12px;
-  color: var(--mc-tinta);
-  font-weight: 500;
-}
-.sl-trilha .saida {
-  font-size: 13px;
+  font-size: 11px;
   color: var(--mc-tinta-2);
-  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.sl-trilha .modelos {
+  margin: 8px 0 0;
 }
 .sl-trilha .resumo {
   margin: 12px 0 0;
@@ -1158,4 +1177,12 @@ body:has(.sl) {
 .sl-agenda .prioridade {
   color: var(--mc-acento);
   font-size: 12px;
+}
+
+/* trilha em frases: nada estoura a largura do painel */
+.sl-trilha {
+  overflow-x: hidden;
+}
+.sl-trilha li > div {
+  min-width: 0;
 }

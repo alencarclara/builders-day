@@ -11,7 +11,7 @@ from typing import Literal
 from fastapi import APIRouter
 from pydantic import BaseModel
 
-from app import relogio
+from app import clock
 
 router = APIRouter()
 
@@ -28,7 +28,7 @@ _SERVICOS: dict[str, tuple[str, ...]] = {
 
 
 class Relogio(BaseModel):
-    modo: relogio.Modo
+    modo: clock.Modo
     agora_utc: str
     agora_local: str
 
@@ -54,12 +54,12 @@ def _servicos() -> dict[str, StatusServico]:
 
 @router.get("/saude", response_model=Saude)
 def saude() -> Saude:
-    agora = relogio.agora()
+    agora = clock.agora()
     return Saude(
         status="ok",
         # O Railway preenche RAILWAY_GIT_COMMIT_SHA a cada deploy.
         versao=os.environ.get("RAILWAY_GIT_COMMIT_SHA", "local")[:7],
-        relogio=Relogio(modo=relogio.modo(), agora_utc=agora.isoformat(),
-                        agora_local=relogio.local(agora).isoformat()),
+        relogio=Relogio(modo=clock.modo(), agora_utc=agora.isoformat(),
+                        agora_local=clock.local(agora).isoformat()),
         servicos=_servicos(),
     )

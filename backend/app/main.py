@@ -8,11 +8,11 @@ from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import relogio
-from app.api import saude
+from app import clock
+from app.api import health
 
 app = FastAPI(title="Copiloto do Programa Acesso")
-app.include_router(saude.router)
+app.include_router(health.router)
 
 # O front entra por último, para não esconder as rotas da API.
 _FRONTEND = Path(os.environ.get("FRONTEND_DIR", Path(__file__).resolve().parents[2] / "frontend"))
@@ -23,4 +23,4 @@ else:
     def inicio() -> str:
         return (f"<p>Copiloto do Programa Acesso. Front ainda não publicado. "
                 f"Estado do serviço em <a href='/saude'>/saude</a> "
-                f"({relogio.modo()}).</p>")
+                f"({clock.modo()}).</p>")

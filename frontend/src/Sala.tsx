@@ -151,6 +151,7 @@ export function Sala() {
     (id: string) => {
       fechar.current()
       setExec({ id, passos: [], status: 'rodando' })
+      setAba('pendencias') // a conversa com o agente acontece numa aba só
       fechar.current = acompanhar(
         id,
         (ev: EventoStream) => {
@@ -409,7 +410,6 @@ export function Sala() {
           )}
         </ul>
 
-        <Trilha exec={exec} porId={porId} onFechar={() => setExec(null)} />
         {celular && <Celular aviso={celular} onFechar={() => setCelular(null)} />}
       </section>
 
@@ -443,7 +443,7 @@ export function Sala() {
         />
         <div className="sl-abas" role="tablist">
           <BotaoAba aba="decisoes" atual={aba} setAba={setAba} rotulo="Decisões" n={pendentesAprov.length} />
-          <BotaoAba aba="pendencias" atual={aba} setAba={setAba} rotulo="Perguntas" n={pendenciasVistas.length} alerta />
+          <BotaoAba aba="pendencias" atual={aba} setAba={setAba} rotulo={exec?.status === 'rodando' ? 'Agente · trabalhando' : 'Agente'} n={pendenciasVistas.length} alerta />
           <BotaoAba aba="agenda" atual={aba} setAba={setAba} rotulo="Agenda" />
           <BotaoAba aba="relato" atual={aba} setAba={setAba} rotulo="Relato" />
           <BotaoAba aba="avisos" atual={aba} setAba={setAba} rotulo="Caixa de saída" n={avisosVistos.length} />
@@ -492,29 +492,50 @@ export function Sala() {
 
           {aba === 'pendencias' && (
             <>
-              {pendenciasVistas.length === 0 ? (
+              {/* PROTÓTIPO: uma aba só para o que o agente faz e o que ele pergunta */}
+              {!exec && pendenciasVistas.length === 0 && (
                 <Vazio
-                  titulo="Nenhuma pergunta agora"
-                  texto="Quando o agente não tem certeza, por exemplo um relato que cita um lugar ambíguo, ele pausa e pergunta aqui. A mesma investigação continua com a sua resposta"
+                  titulo="O agente não está trabalhando agora"
+                  texto="Quando ele investigar uma unidade, cada passo aparece aqui, em ordem. Se precisar de você, a pergunta vem no fim da conversa, com o campo para responder"
                   acao={{ rotulo: 'Escrever um relato', fazer: () => setAba('relato') }}
                 />
-              ) : (
-                <p className="sl-ajuda">O agente pausou e espera a sua resposta para continuar</p>
               )}
-              {pendenciasVistas.map((p) => (
-                <CartaoPendencia
-                  key={p.id}
-                  p={p}
-                  nome={p.unidade_nome ?? porId.get(p.unidade_id)?.nome ?? p.unidade_id}
-                  semGerente={semGerente}
-                  onResponder={(resposta) =>
-                    void acao(async () => {
-                      const r = await api.responder(p.id, gerente.trim(), resposta)
-                      return { execucao_id: r.execucao_id ?? p.execucao_id }
-                    })
-                  }
-                />
-              ))}
+              <Trilha exec={exec} porId={porId} onFechar={() => setExec(null)} />
+              {pendenciasVistas
+                .filter((p) => p.execucao_id === exec?.id)
+                .map((p) => (
+                  <CartaoPendencia
+                    key={p.id}
+                    p={p}
+                    nome={p.unidade_nome ?? porId.get(p.unidade_id)?.nome ?? p.unidade_id}
+                    semGerente={semGerente}
+                    onResponder={(resposta) =>
+                      void acao(async () => {
+                        const r = await api.responder(p.id, gerente.trim(), resposta)
+                        return { execucao_id: r.execucao_id ?? p.execucao_id }
+                      })
+                    }
+                  />
+                ))}
+              {pendenciasVistas.some((p) => p.execucao_id !== exec?.id) && (
+                <p className="sl-ajuda">{exec ? 'Outras perguntas esperando você' : 'O agente pausou e espera a sua resposta para continuar'}</p>
+              )}
+              {pendenciasVistas
+                .filter((p) => p.execucao_id !== exec?.id)
+                .map((p) => (
+                  <CartaoPendencia
+                    key={p.id}
+                    p={p}
+                    nome={p.unidade_nome ?? porId.get(p.unidade_id)?.nome ?? p.unidade_id}
+                    semGerente={semGerente}
+                    onResponder={(resposta) =>
+                      void acao(async () => {
+                        const r = await api.responder(p.id, gerente.trim(), resposta)
+                        return { execucao_id: r.execucao_id ?? p.execucao_id }
+                      })
+                    }
+                  />
+                ))}
             </>
           )}
 

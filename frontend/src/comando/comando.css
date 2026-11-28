@@ -1675,7 +1675,8 @@
   max-width: 620px;
   gap: 28px;
 }
-.dc-problema-dados > .mc-selo {
+.dc-problema-titulo {
+  margin: 0;
   font-family: var(--impacto);
   font-stretch: 75%;
   font-weight: 800;
@@ -1702,12 +1703,13 @@
   }
 }
 
-/* página inicial: o destaque passa de laranja a vermelho (o laranja do nível "Alto" continua) */
+/* página inicial: todos os destaques no vinho da capa (o laranja do nível "Alto" continua).
+   No escuro, um vinho mais claro, para não sumir no fundo preto. */
 .dc[data-tema='claro'] {
-  --mc-acento: #c8102e;
+  --mc-acento: #8e1b2c;
 }
 .dc[data-tema='escuro'] {
-  --mc-acento: #ff4d5e;
+  --mc-acento: #d45468;
 }
 
 /* seção "o protocolo existe": texto à esquerda, os quatro níveis à direita */
@@ -1716,4 +1718,24 @@
 }
 .dc-cena:has(> .dc-escala) {
   grid-template-columns: 1fr 1fr;
+}
+
+/* "o problema": título e fotos à esquerda, os três textos à direita */
+.dc-problema {
+  grid-template-columns: 1fr 1.1fr;
+  align-items: center;
+}
+.dc-problema-midia {
+  display: grid;
+  gap: 24px;
+  align-content: center;
+}
+.dc-problema .dc-carrossel {
+  height: min(46vh, 420px);
+  order: 0;
+}
+@media (max-width: 720px) {
+  .dc-problema .dc-carrossel {
+    height: 34vh;
+  }
 }

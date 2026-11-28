@@ -12,7 +12,9 @@ from app.contratos import (ESCOLHA_NAO_CONSIGO, ESCOLHA_OUTRA_CLINICA, PREFIXO_H
 from app.ferramentas import ErroFerramenta, _ferramenta
 from app.ferramentas.fase_b import DEFINICOES_B, FerramentasB
 
-_DA_FASE_B = ("horarios_livres", "oferecer_remarcacao", "melhor_clinica_e_rota", "redigir_aviso", "pedir_humano")
+# sem pedir_humano: pelo link ninguém está esperando do outro lado, e uma pergunta ao gerente vence em
+# 15 minutos e some. O caso que precisa de gente vira um aviso à equipe, que fica na caixa de saída.
+_DA_FASE_B = ("horarios_livres", "oferecer_remarcacao", "melhor_clinica_e_rota", "redigir_aviso")
 
 DEFINICOES_R: list[dict[str, Any]] = [
     _ferramenta(
@@ -20,6 +22,13 @@ DEFINICOES_R: list[dict[str, Any]] = [
         "Grava na agenda o horário que o paciente escolheu no link. Se o horário foi ocupado nesse "
         "meio-tempo, avisa: consulte horarios_livres e faça nova oferta com oferecer_remarcacao.",
         {},
+    ),
+    _ferramenta(
+        "passar_para_equipe",
+        "Deixa um recado para a equipe da unidade procurar o paciente. Use quando ele disse que não consegue "
+        "nenhuma das opções ou quando nenhuma unidade pode recebê-lo. O recado fica registrado até alguém "
+        "resolver; a execução segue sem esperar resposta.",
+        {"motivo": {"type": "string", "description": "o que a equipe precisa saber, em uma ou duas frases"}},
     ),
     *[d for d in DEFINICOES_B if d["name"] in _DA_FASE_B],
 ]
@@ -59,7 +68,7 @@ class FerramentasR(FerramentasB):
             return None
         if not self.resolvida:
             return ("A escolha do paciente ainda não foi resolvida. Use confirmar_remarcacao, encaminhe com "
-                    "melhor_clinica_e_rota e redigir_aviso, ou acione a equipe com pedir_humano.")
+                    "melhor_clinica_e_rota e redigir_aviso, ou deixe o caso com a equipe usando passar_para_equipe.")
         if self.resolvida == "remarcado" and not self.avisou:
             return "Falta confirmar ao paciente: redija o aviso com a data e a hora do novo atendimento."
         return None
@@ -79,9 +88,22 @@ class FerramentasR(FerramentasB):
     def _ao_ofertar(self, oferta_id: str) -> None:
         self._resolver("nova_oferta", nova_oferta_id=oferta_id)
 
-    def ao_pedir_humano(self) -> None:
-        """O loop chama quando o agente aciona a equipe."""
-        self._resolver("equipe")
+    def _t_passar_para_equipe(self, motivo: str):
+        if not motivo.strip():
+            raise ErroFerramenta("Diga o motivo para a equipe.")
+        if self.resolvida:
+            raise ErroFerramenta(f"Esta oferta já foi resolvida como '{self.resolvida}'.")
+        a = self._atendimento(self.atendimento_id)
+        aviso_id = self.p.salvar_aviso({
+            "execucao_id": self.execucao_id, "decisao_id": self.decisao.get("id"), "unidade_id": self.u.id,
+            "publico": "equipe", "atendimento_id": None, "unidade_destino_id": None, "canal": "link",
+            "texto": f"Resposta pelo link de {a.paciente} ({a.servico}, {a.hora}): {motivo.strip()} "
+                     "Procurar o paciente.",
+            "criado_em": self.p.agora()})
+        self._resolver("equipe", aviso_id=aviso_id, atendimento_id=self.atendimento_id)
+        return ({"registrado": True, "aviso_id": aviso_id,
+                 "proximo_passo": "Avise o paciente, com redigir_aviso, que a equipe da unidade vai procurá-lo. "
+                                  "Não prometa data nem horário."}, None)
 
     # ferramentas
     def executar(self, nome: str, entrada: dict[str, Any]) -> tuple[str, str | None]:

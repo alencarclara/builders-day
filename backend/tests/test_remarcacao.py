@@ -18,8 +18,6 @@ from tests.test_loop import ClienteFalso, fim, usa
 
 CONFIRMA = "Olá, Paciente 4. Seu curativo ficou marcado na CF A para segunda, 27/01, no horário escolhido."
 ENCAMINHA = "Olá, Paciente 4. Seu curativo de hoje será na Clínica da Família C. Onde fica: {mapa}"
-PERGUNTA = dict(unidade_id="cf-a", motivo="o paciente não consegue em nenhum dos horários oferecidos",
-                pergunta="O atendimento a4 (curativo) ficou sem data. A equipe pode combinar outro horário com o paciente?")
 
 
 def com_oferta(p=None, atendimento_id="a4", nivel="alto"):
@@ -34,7 +32,7 @@ def com_oferta(p=None, atendimento_id="a4", nivel="alto"):
 
 def test_esquemas_estritos_e_so_as_ferramentas_da_fase():
     assert {d["name"] for d in DEFINICOES_R} == {"confirmar_remarcacao", "horarios_livres", "oferecer_remarcacao",
-                                                 "melhor_clinica_e_rota", "redigir_aviso", "pedir_humano"}
+                                                 "melhor_clinica_e_rota", "redigir_aviso", "passar_para_equipe"}
     for d in DEFINICOES_R:
         assert d["strict"] and d["input_schema"]["additionalProperties"] is False
 
@@ -117,19 +115,37 @@ def test_paciente_pede_outra_clinica_e_o_agente_encaminha():
     assert p.avisos[-1]["unidade_destino_id"] == "cf-c" and not p.reservas
 
 
-def test_nao_consigo_aciona_a_equipe_e_a_execucao_retoma_com_a_resposta():
+def test_nao_consigo_vira_aviso_a_equipe_que_nao_vence_e_a_execucao_termina():
     p, oid = com_oferta()
     p.responder_oferta(oid, ESCOLHA_NAO_CONSIGO)
-    c = ClienteFalso([usa(("pedir_humano", PERGUNTA))])
+    antes = len(p.avisos)
+    c = ClienteFalso([usa(("passar_para_equipe", dict(motivo="Paciente respondeu que não consegue nenhuma opção."))),
+                      usa(("redigir_aviso", dict(publico="paciente", atendimento_id="a4", unidade_destino_id="",
+                                                 texto="A equipe da unidade vai procurar você para combinar."))),
+                      fim("Paciente não consegue; a equipe foi avisada.")])
     eid = loop.executar_resposta(oid, p, c)
-    assert p.execucoes[eid]["status"] == "aguardando_humano"
-    assert p.ofertas[oid]["status"] == "concluida" and p.ofertas[oid]["resultado"]["tipo"] == "equipe"
-    pend = next(iter(p.pendencias.values()))
-    assert "a4" in pend["pergunta"]
+    assert p.execucoes[eid]["status"] == "concluida"   # não fica esperando ninguém
+    assert not p.pendencias                             # nenhuma pergunta que venceria em 15 minutos
+    da_equipe, do_paciente = p.avisos[antes:]
+    assert da_equipe["publico"] == "equipe" and da_equipe["canal"] == "link"
+    assert "Procurar o paciente" in da_equipe["texto"] and "não consegue" in da_equipe["texto"]
+    assert do_paciente["publico"] == "paciente" and do_paciente["atendimento_id"] == "a4"
+    r = p.ofertas[oid]["resultado"]
+    assert p.ofertas[oid]["status"] == "concluida" and r["tipo"] == "equipe" and r["atendimento_id"] == "a4"
 
-    c.roteiro = [fim("A equipe vai ligar para o paciente amanhã cedo.")]
-    assert loop.retomar(pend["id"], "Vamos ligar para o paciente amanhã cedo.", p, c) == eid
-    assert p.execucoes[eid]["status"] == "concluida"
+
+def test_pedir_humano_nao_existe_no_caminho_do_link():
+    p, oid = com_oferta()
+    p.responder_oferta(oid, ESCOLHA_NAO_CONSIGO)
+    f = FerramentasR(p, "exec-r", p.obter_oferta(oid))
+    with pytest.raises(ErroFerramenta, match="não existe nesta fase"):
+        f.executar("pedir_humano", dict(unidade_id="cf-a", motivo="x", pergunta="y"))
+    with pytest.raises(ErroFerramenta, match="motivo"):
+        f.executar("passar_para_equipe", dict(motivo="  "))
+    f.executar("passar_para_equipe", dict(motivo="Não consegue."))
+    assert f.bloqueio_para_encerrar() is None
+    with pytest.raises(ErroFerramenta, match="já foi resolvida"):
+        f.executar("passar_para_equipe", dict(motivo="De novo."))
 
 
 def test_freios_da_fase_de_resposta():

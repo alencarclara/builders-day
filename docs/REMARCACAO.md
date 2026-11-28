@@ -15,7 +15,7 @@ Hoje `remarcar_visitas` só marca o atendimento como "remarcado": não há nova 
 7. A escolha vira um **gatilho** novo, e o agente age:
    - horário escolhido: grava a nova data na agenda e confirma;
    - outra clínica: escolhe a unidade aberta mais adequada (reaproveita `melhor_clinica_e_rota`), registra o encaminhamento e confirma;
-   - não consigo: abre pendência para a equipe da unidade (`pedir_humano`), porque esse caso precisa de uma pessoa.
+   - não consigo: deixa um aviso para a equipe da unidade procurar o paciente (`passar_para_equipe`, canal `link`) e avisa o paciente que a equipe vai procurá-lo. O aviso fica na caixa de saída e não vence; a execução termina sem esperar ninguém. Antes era uma pergunta ao gerente (`pedir_humano`), que vencia em 15 minutos e sumia.
 8. Oferta, escolha e o que o agente gravou ficam no registro.
 
 Atendimento urgente que o agente decide encaminhar hoje continua no caminho atual (`melhor_clinica_e_rota` + aviso). A oferta vale para o que seria remarcado.
@@ -43,7 +43,7 @@ Pastas `backend/app/agente/`, `backend/app/ferramentas/`, testes.
 - **Gatilho novo `resposta_paciente`** em `contratos.Gatilho`, com `oferta_id`. Entrada nova no loop: `agente.executar_resposta(oferta_id)`. Prompt próprio, curto (`prompts/resposta.md`), e três ferramentas:
   - `confirmar_remarcacao(oferta_id)`: só aceita o horário que o paciente escolheu, e só se ainda estiver livre; se foi ocupado, o agente consulta `horarios_livres` e faz nova oferta;
   - `melhor_clinica_e_rota` + `redigir_aviso` para "outra clínica";
-  - `pedir_humano` para "não consigo".
+  - `passar_para_equipe` para "não consigo" e para quando nenhuma unidade pode receber. Resultado da oferta: `{tipo: "equipe", aviso_id, atendimento_id}`.
 - **Proteção contra injeção:** a escolha do paciente chega ao agente como um valor de uma lista fechada (`horario:<id>`, `outra_clinica`, `nao_consigo`), nunca como texto livre.
 - **Prompt da fase B:** trocar "remarcar com `remarcar_visitas`" por "oferecer remarcação"; remover "paciente remarcado dispensa aviso próprio"; tirar qualquer "responda REMARCAR" e usar o link.
 - **Testes:** oferta com horário não visto é recusada; texto sem `{link}` ou longo demais é recusado; conferência falha sem oferta; as três respostas levam às três saídas; horário ocupado gera nova oferta; código expirado ou já usado não dispara o agente.

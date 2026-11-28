@@ -33,6 +33,14 @@ Bibliotecas e serviços de terceiros usados (o restante do código foi escrito n
 - [GTFS planejado da SMTR](https://github.com/jucmaluco/builders-day-rio): `data/gtfs_schedule.zip`, do repositório do evento. Base de `app/clients/transito.py`, a rota de ônibus sem chave (linha direta, horário programado, `origem: historico`).
 - [OpenStreetMap / Nominatim](https://nominatim.openstreetmap.org): localiza o lugar citado num relato, perto da unidade (`app/clients/geocodificacao.py`). Dados © colaboradores do OpenStreetMap, licença ODbL. Sem chave; uma consulta por segundo, com cache.
 - [Resend](https://resend.com): envio de e-mail dos avisos para quem informa o próprio endereço no teste (`app/clients/email_resend.py`). Sem chave, o aviso fica só na caixa de saída.
+- [ElevenLabs](https://elevenlabs.io): voz da ligação ao paciente (`app/clients/voz_elevenlabs.py`, modelo `eleven_flash_v2_5`). Só transforma em áudio a fala que o agente escreveu. Sem chave, a ligação usa a voz do navegador.
+- [Twilio](https://www.twilio.com): discagem telefônica e reconhecimento de fala da ligação (`app/clients/telefonia_twilio.py`). O código está pronto, mas o deploy não tem as chaves: veja abaixo.
+
+## Ligação ao paciente
+
+Quando a unidade fecha (alto ou crítico, com a decisão valendo), o agente liga para quem perdeu o atendimento, explica, responde às perguntas e sai com o caso resolvido: horário remarcado, encaminhamento a outra unidade aberta ou equipe avisada. No deploy a ligação é **simulada no navegador** (`/ligacao/<id>`), com a voz do ElevenLabs, e a página diz que é simulação. Detalhes em `docs/LIGACAO.md`.
+
+**Proposta de melhoria: ligação telefônica real.** O código do Twilio já está no repositório (discagem, webhooks de voz e reconhecimento de fala em português). Para ligar de verdade faltam a conta e as variáveis `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` e `BASE_URL`. Antes de usar com pacientes: conta paga (a de teste só liga para números verificados), conferir a assinatura dos webhooks do Twilio, e medir o reconhecimento de fala em português e o tempo de resposta numa linha real, que nunca foram testados.
 
 ## Remarcação pelo paciente
 

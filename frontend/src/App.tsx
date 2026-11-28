@@ -5,7 +5,6 @@ import { Sala } from './Sala'
 import { SalaPrototipo, varianteDaUrl } from './prototipo/SalaPrototipo'
 import { distanciaM, hora, ir, lerRota, ROTULO_ORIGEM, temCoordenada, type Rota } from './util'
 import { Validacao } from './Validacao'
-import { Comando } from './comando/Comando'
 import { Manifesto } from './comando/Manifesto'
 import './comando/comando.css'
 
@@ -20,7 +19,6 @@ export default function App() {
   return (
     <>
       <FaixaMock />
-      {rota === 'comando' && <Comando />}
       {rota === 'manifesto' && <Manifesto />}
       {rota === 'capa' && <Capa />}
       {rota === 'sala' && (import.meta.env.DEV && varianteDaUrl() ? <SalaPrototipo /> : <Sala />)}

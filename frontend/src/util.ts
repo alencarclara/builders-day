@@ -88,9 +88,9 @@ export function gravarGerente(v: string) {
 }
 
 /* navegação por hash: funciona com o front servido como arquivos estáticos */
-export type Rota = 'comando' | 'capa' | 'sala' | 'validacao' | 'manifesto'
+export type Rota = 'capa' | 'sala' | 'validacao' | 'manifesto'
 
-const ROTAS: Rota[] = ['capa', 'sala', 'validacao', 'manifesto', 'comando']
+const ROTAS: Rota[] = ['capa', 'sala', 'validacao', 'manifesto'] // #/comando (antigo) cai na página inicial
 
 /** A tela inicial é o mission control; as outras têm rota própria. */
 export function lerRota(hash: string = globalThis.location?.hash ?? ''): Rota {
@@ -100,4 +100,9 @@ export function lerRota(hash: string = globalThis.location?.hash ?? ''): Rota {
 
 export function ir(r: Rota) {
   globalThis.location.hash = r === 'manifesto' ? '/' : `/${r}`
+}
+
+/** Só os itens da clínica escolhida em "Gerente de"; sem clínica escolhida, todos. */
+export function filtrarPorClinica<T extends { unidade_id: string }>(itens: T[], clinicaId: string): T[] {
+  return clinicaId ? itens.filter((i) => i.unidade_id === clinicaId) : itens
 }

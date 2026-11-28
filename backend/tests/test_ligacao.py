@@ -184,7 +184,8 @@ def test_twiml_fala_em_portugues_ouve_e_escapa_o_texto():
 def mundo(monkeypatch):
     from app import limites
     limites.limitador = limites.Limitador(40, 10)
-    for v in ("TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM", "BASE_URL", "RAILWAY_PUBLIC_DOMAIN"):
+    for v in ("TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM", "BASE_URL", "RAILWAY_PUBLIC_DOMAIN",
+              "ELEVENLABS_API_KEY"):  # nenhum teste gasta crédito de voz
         monkeypatch.delenv(v, raising=False)
     p = sqlite_do_cenario()
     falso = ClienteFalso([])

@@ -20,8 +20,9 @@ import { MapaComando } from './comando/Comando'
 import { dados, type RiscoUnidade, type RotaMapa, type TiroteioMapa, type UnidadeMapa } from './comando/dados'
 import { useTema } from './comando/tema'
 import { fraseDeEspera, frasePasso } from './frases'
+import { LigacaoAgendada, nivelVigente, useRecargaLigacao } from './LigacaoAgendada'
 import './sala.css'
-import { distanciaM, gravarGerente, hora, ir, lerGerente, NIVEL_EFEITO, NIVEL_ROTULO, nomeCurto, ROTULO_ORIGEM, temCoordenada } from './util'
+import { distanciaM, filtrarPorClinica, gravarGerente, hora, ir, lerGerente, NIVEL_EFEITO, NIVEL_ROTULO, nomeCurto, ROTULO_ORIGEM, temCoordenada } from './util'
 
 type Aba = 'decisoes' | 'pendencias' | 'agenda' | 'relato' | 'avisos'
 
@@ -66,7 +67,7 @@ function atencaoPrimaria(nome: string): boolean {
 export function Sala() {
   const [largura, setLargura] = useState(lerLargura)
   const [arrastando, setArrastando] = useState(false)
-  // PROTÓTIPO: o mapa encolhe para um quadrado no canto superior esquerdo e o painel ocupa o resto
+  // o mapa encolhe para um quadrado no canto superior esquerdo e o painel ocupa o resto
   const [mapaPequeno, setMapaPequeno] = useState(() => {
     try {
       return localStorage.getItem('sl-mapa-pequeno') === '1'
@@ -74,6 +75,14 @@ export function Sala() {
       return false
     }
   })
+  // a câmera só recentra depois que o mapa termina de mudar de tamanho
+  const [mapaAssentado, setMapaAssentado] = useState(mapaPequeno)
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setMapaAssentado(mapaPequeno)
+    }, 400)
+    return () => clearTimeout(t)
+  }, [mapaPequeno])
   const alternarMapa = () => {
     setMapaPequeno((v) => {
       try {
@@ -201,7 +210,14 @@ export function Sala() {
     return u ? `Gerente · ${u.nome}`.slice(0, 120) : ''
   }, [clinicas, clinica])
   const decisoes = useMemo(() => painel?.decisoes ?? [], [painel])
-  const pendentesAprov = decisoes.filter((d) => d.status === 'pendente_aprovacao' || d.status === 'revisao_manual')
+  // com a clínica escolhida em "Gerente de", as abas mostram só o que é dela; o mapa segue com a cidade toda
+  const minha = clinicas.some((c) => c.id === clinica) ? clinica : ''
+  const nomeMinha = clinicas.find((c) => c.id === minha)?.nome
+  const decisoesVistas = useMemo(() => filtrarPorClinica(decisoes, minha), [decisoes, minha])
+  const pendenciasVistas = useMemo(() => filtrarPorClinica(pendencias, minha), [pendencias, minha])
+  const avisosVistos = useMemo(() => filtrarPorClinica(avisos, minha), [avisos, minha])
+  const unidadeAgenda = minha || selecionada
+  const pendentesAprov = decisoesVistas.filter((d) => d.status === 'pendente_aprovacao' || d.status === 'revisao_manual')
 
   const decisaoSel =
     decisoes.find((d) => d.unidade_id === selecionada && (d.status === 'pendente_aprovacao' || d.status === 'revisao_manual')) ??
@@ -272,8 +288,10 @@ export function Sala() {
   const camera = useMemo(() => {
     const u = selecionada ? porId.get(selecionada) : undefined
     const alvo: [number, number] = u && temCoordenada(u) ? [u.lon, u.lat] : centro
-    return { center: alvo, zoom: u ? 14.6 : unidades.some(temCoordenada) ? 13.2 : 10.4, padding: { left: 0, top: 0, right: 0, bottom: 0 } }
-  }, [selecionada, porId, centro, unidades])
+    const zoom = u ? 14.6 : unidades.some(temCoordenada) ? 13.2 : 10.4
+    // no quadrado pequeno o mapa recentra e abre um pouco, para caber a vizinhança
+    return { center: alvo, zoom: mapaAssentado ? zoom - 1 : zoom, padding: { left: 0, top: 0, right: 0, bottom: 0 } }
+  }, [selecionada, porId, centro, unidades, mapaAssentado])
 
   return (
     <div className={`sl${arrastando ? ' arrastando' : ''}${mapaPequeno ? ' mapa-pequeno' : ''}`} data-tema={tema} style={{ ['--sl-painel' as string]: `${largura}px` }}>
@@ -283,7 +301,6 @@ export function Sala() {
           <b className="ponto" />
         </button>
         <nav className="sl-nav">
-          <button onClick={() => ir('comando')}>Comando</button>
           <button className="ativo">Sala da gerente</button>
           <button onClick={() => ir('validacao')}>Validação</button>
         </nav>
@@ -354,6 +371,7 @@ export function Sala() {
             }
           }}
           camera={camera}
+          tamanho={mapaAssentado}
         />
 
         <div className="sl-kpis">
@@ -420,10 +438,10 @@ export function Sala() {
         />
         <div className="sl-abas" role="tablist">
           <BotaoAba aba="decisoes" atual={aba} setAba={setAba} rotulo="Decisões" n={pendentesAprov.length} />
-          <BotaoAba aba="pendencias" atual={aba} setAba={setAba} rotulo="Perguntas" n={pendencias.length} alerta />
+          <BotaoAba aba="pendencias" atual={aba} setAba={setAba} rotulo="Perguntas" n={pendenciasVistas.length} alerta />
           <BotaoAba aba="agenda" atual={aba} setAba={setAba} rotulo="Agenda" />
           <BotaoAba aba="relato" atual={aba} setAba={setAba} rotulo="Relato" />
-          <BotaoAba aba="avisos" atual={aba} setAba={setAba} rotulo="Caixa de saída" n={avisos.length} />
+          <BotaoAba aba="avisos" atual={aba} setAba={setAba} rotulo="Caixa de saída" n={avisosVistos.length} />
         </div>
 
         <div className="sl-lista">
@@ -433,21 +451,23 @@ export function Sala() {
             </button>
           )}
 
+          {nomeMinha && <p className="sl-ajuda">Mostrando só {nomeMinha}. Para ver todas as unidades, limpe o campo "Gerente de"</p>}
+
           {aba === 'decisoes' && (
             <>
-              {unidadeSel && !decisaoSel && (
+              {unidadeSel && !decisaoSel && (!minha || selecionada === minha) && (
                 <p className="sl-vazio">
                   {nomeCurto(unidadeSel.nome)} não tem decisão hoje. Mande um relato da equipe ou peça a avaliação desta unidade
                 </p>
               )}
-              {decisoes.length === 0 && (
+              {decisoesVistas.length === 0 && !(unidadeSel && !decisaoSel && selecionada === minha) && (
                 <Vazio
                   titulo="Nenhuma decisão hoje"
                   texto="O agente propõe um nível quando há tiroteio perto de uma unidade ou quando a equipe manda um relato. Médio ele executa sozinho; alto e crítico esperam você aqui"
                   acao={{ rotulo: 'Escrever um relato', fazer: () => setAba('relato') }}
                 />
               )}
-              {decisoes.map((d) => (
+              {decisoesVistas.map((d) => (
                 <CartaoDecisao
                   key={d.id}
                   d={d}
@@ -467,7 +487,7 @@ export function Sala() {
 
           {aba === 'pendencias' && (
             <>
-              {pendencias.length === 0 ? (
+              {pendenciasVistas.length === 0 ? (
                 <Vazio
                   titulo="Nenhuma pergunta agora"
                   texto="Quando o agente não tem certeza, por exemplo um relato que cita um lugar ambíguo, ele pausa e pergunta aqui. A mesma investigação continua com a sua resposta"
@@ -476,7 +496,7 @@ export function Sala() {
               ) : (
                 <p className="sl-ajuda">O agente pausou e espera a sua resposta para continuar</p>
               )}
-              {pendencias.map((p) => (
+              {pendenciasVistas.map((p) => (
                 <CartaoPendencia
                   key={p.id}
                   p={p}
@@ -495,8 +515,9 @@ export function Sala() {
 
           {aba === 'relato' && (
             <Relato
-              unidades={[...porId.values()]}
-              inicial={selecionada}
+              key={minha}
+              unidades={minha ? [...porId.values()].filter((u) => u.id === minha) : [...porId.values()]}
+              inicial={minha || selecionada}
               ocupado={exec?.status === 'rodando'}
               onEnviar={(uid, texto) => {
                 setSelecionada(uid)
@@ -505,9 +526,9 @@ export function Sala() {
             />
           )}
 
-          {aba === 'agenda' && <Agenda unidadeId={selecionada} nome={unidadeSel?.nome} recarga={avisos.length + decisoes.length} />}
+          {aba === 'agenda' && <Agenda unidadeId={unidadeAgenda} nome={unidadeAgenda ? porId.get(unidadeAgenda)?.nome : undefined} recarga={avisos.length + decisoes.length} nivel={nivelVigente(unidadeAgenda, decisoes, unidadeAgenda ? porId.get(unidadeAgenda) : undefined)} />}
 
-          {aba === 'avisos' && <CaixaSaida avisos={avisos} porId={porId} onAbrir={setCelular} />}
+          {aba === 'avisos' && <CaixaSaida avisos={avisosVistos} porId={porId} onAbrir={setCelular} />}
         </div>
       </aside>
     </div>
@@ -808,8 +829,9 @@ const SITUACAO: Record<string, string> = {
 }
 
 /** GET /unidades/{id}/agenda: quem estava marcado hoje e o que aconteceu com cada um. */
-function Agenda({ unidadeId, nome, recarga }: { unidadeId?: string; nome?: string; recarga: number }) {
+function Agenda({ unidadeId, nome, recarga, nivel }: { unidadeId?: string; nome?: string; recarga: number; nivel: Nivel | null }) {
   const [agenda, setAgenda] = useState<AgendaUnidade | null>(null)
+  const [tique, recarregar] = useRecargaLigacao(agenda)
   const [erro, setErro] = useState<string | null>(null)
   useEffect(() => {
     if (!unidadeId) return
@@ -821,7 +843,7 @@ function Agenda({ unidadeId, nome, recarga }: { unidadeId?: string; nome?: strin
     return () => {
       vivo = false
     }
-  }, [unidadeId, recarga])
+  }, [unidadeId, recarga, tique])
   if (!unidadeId)
     return (
       <Vazio
@@ -864,6 +886,7 @@ function Agenda({ unidadeId, nome, recarga }: { unidadeId?: string; nome?: strin
               ) : (
                 <p>{SITUACAO[a.situacao] ?? a.situacao}</p>
               )}
+              <LigacaoAgendada atendimento={a} nivel={nivel} onMudou={recarregar} />
             </div>
           </li>
         ))}

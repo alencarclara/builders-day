@@ -545,3 +545,90 @@ export function interpretarEvento(nome: string | null, data: string): EventoStre
   }
   return null
 }
+
+/* ------------------------------------------------------------ ligação agendada (simulada) */
+
+/**
+ * POST /atendimentos/{id}/ligacao-agendada  {hora: "HH:MM"} (Brasília, hoje)
+ *        -> 201 {id, codigo, hora: ISO local, status: "agendada", pagina: URL absoluta /l/{codigo}}
+ *        Erros: 404, 409 (unidade fora de alto/crítico ou ligação ativa), 422 (hora inválida ou passada), 429.
+ * POST /l/{codigo}/cancelar
+ * GET  /unidades/{id}/agenda: cada atendimento traz `ligacao_agendada: null | LigacaoAgendada`.
+ * Sem Twilio: a página aberta no celular do gerente toca na hora e o agente fala por voz.
+ */
+export type StatusLigacao = 'agendada' | 'tocando' | 'perdida' | 'atendida' | 'cancelada'
+
+export interface LigacaoAgendada {
+  codigo: string
+  hora: string
+  status: StatusLigacao
+  pagina: string
+}
+
+export type AtendimentoComLigacao = AgendaUnidade['atendimentos'][number] & { ligacao_agendada?: LigacaoAgendada | null }
+
+export const ROTULO_LIGACAO: Record<StatusLigacao, string> = {
+  agendada: 'agendada',
+  tocando: 'chamando agora',
+  atendida: 'atendida',
+  perdida: 'perdida',
+  cancelada: 'cancelada',
+}
+
+export const ligacaoAtiva = (s: string | null | undefined) => s === 'agendada' || s === 'tocando'
+
+/** O nível vigente (aprovado) da unidade: só alto e crítico liberam a ligação. */
+export function nivelVigente(
+  unidade_id: string | undefined,
+  decisoes: Pick<Decisao, 'unidade_id' | 'status' | 'nivel'>[],
+  unidade?: Pick<PainelUnidade, 'nivel' | 'pendente'>,
+): Nivel | null {
+  if (!unidade_id) return null
+  const vigente = decisoes.find((d) => d.unidade_id === unidade_id && d.status === 'vigente')
+  if (vigente) return vigente.nivel
+  return unidade && !unidade.pendente ? unidade.nivel : null
+}
+
+/** Hora padrão do formulário: agora + 2 minutos, no relógio de Brasília. */
+export function horaPadraoLigacao(agora: Date = new Date()): string {
+  const d = new Date(agora.getTime() + 2 * 60_000)
+  const partes = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d)
+  const v = (t: string) => partes.find((p) => p.type === t)?.value ?? '00'
+  return `${v('hour')}:${v('minute')}`
+}
+
+/** URL sem `https://`, para digitar no celular. */
+export const semEsquema = (url: string) => url.replace(/^https?:\/\//i, '').replace(/\/$/, '')
+
+/** O `detail` do FastAPI vem como texto ou como lista de erros de validação. */
+export function detalheDoErro(corpo: unknown, status: number): string {
+  const d = (corpo as { detail?: unknown } | null)?.detail
+  if (typeof d === 'string' && d.trim()) return d
+  if (Array.isArray(d)) {
+    const msgs = d.map((e) => (typeof e === 'string' ? e : (e as { msg?: unknown })?.msg)).filter((m): m is string => typeof m === 'string' && !!m)
+    if (msgs.length) return msgs.join('; ')
+  }
+  if (status === 429) return 'Muitos pedidos seguidos. Espere um minuto e tente de novo.'
+  if (status === 404) return 'Atendimento ou ligação não encontrado.'
+  return `Erro ${status} ao falar com o servidor.`
+}
+
+async function postarLigacao<T>(path: string, body?: unknown): Promise<T> {
+  let r: Response
+  try {
+    r = await fetch(apiUrl(path), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) })
+  } catch {
+    throw new Error('Sem conexão com o servidor.')
+  }
+  const corpo: unknown = await r.json().catch(() => null)
+  if (!r.ok) throw new Error(detalheDoErro(corpo, r.status))
+  return corpo as T
+}
+
+export const ligacoes = {
+  /** No modo exemplo forçado (?mock=1) não há backend: o controle some. */
+  disponivel: () => !forcado(),
+  agendar: (atendimento_id: string, hora: string) =>
+    postarLigacao<LigacaoAgendada & { id: string }>(`/atendimentos/${encodeURIComponent(atendimento_id)}/ligacao-agendada`, { hora }),
+  cancelar: (codigo: string) => postarLigacao<unknown>(`/l/${encodeURIComponent(codigo)}/cancelar`),
+}

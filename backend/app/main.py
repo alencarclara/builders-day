@@ -11,7 +11,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import clock, servicos
-from app.api import dados, health, ligacao, remarcacao, rotas
+from app.api import dados, health, ligacao, ligacao_agendada, remarcacao, rotas
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -35,6 +35,7 @@ app.include_router(health.router)
 app.include_router(rotas.router)
 app.include_router(remarcacao.router)
 app.include_router(ligacao.router)
+app.include_router(ligacao_agendada.router)
 app.include_router(dados.router)
 
 # O front entra por último, para não esconder as rotas da API.

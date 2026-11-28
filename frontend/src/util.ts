@@ -84,13 +84,16 @@ export function gravarGerente(v: string) {
 }
 
 /* navegação por hash: funciona com o front servido como arquivos estáticos */
-export type Rota = 'capa' | 'sala' | 'validacao'
+export type Rota = 'comando' | 'capa' | 'sala' | 'validacao' | 'manifesto'
 
+const ROTAS: Rota[] = ['capa', 'sala', 'validacao', 'manifesto']
+
+/** A tela inicial é o mission control; as outras têm rota própria. */
 export function lerRota(hash: string = globalThis.location?.hash ?? ''): Rota {
-  const h = hash.replace(/^#\/?/, '')
-  return h === 'sala' || h === 'validacao' ? h : 'capa'
+  const h = hash.replace(/^#\/?/, '') as Rota
+  return ROTAS.includes(h) ? h : 'comando'
 }
 
 export function ir(r: Rota) {
-  globalThis.location.hash = r === 'capa' ? '/' : `/${r}`
+  globalThis.location.hash = r === 'comando' ? '/' : `/${r}`
 }

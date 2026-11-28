@@ -4,6 +4,9 @@ import { Mapa } from './Mapa'
 import { Sala } from './Sala'
 import { distanciaM, hora, ir, lerRota, ROTULO_ORIGEM, temCoordenada, type Rota } from './util'
 import { Validacao } from './Validacao'
+import { Comando } from './comando/Comando'
+import { Manifesto } from './comando/Manifesto'
+import './comando/comando.css'
 
 
 export default function App() {
@@ -16,6 +19,8 @@ export default function App() {
   return (
     <>
       <FaixaMock />
+      {rota === 'comando' && <Comando />}
+      {rota === 'manifesto' && <Manifesto />}
       {rota === 'capa' && <Capa />}
       {rota === 'sala' && <Sala />}
       {rota === 'validacao' && <Validacao />}
@@ -72,7 +77,7 @@ function Capa() {
   return (
     <main className="capa">
       <section className="capa-texto">
-        <span className="capa-kicker">Programa Acesso · SMS Rio · Builders Day 1565 × Taicor</span>
+        <span className="capa-kicker">LEPV Rio · Linha de Evidências para Proteger Vidas · Programa Acesso · SMS Rio · Builders Day 1565 × Taicor</span>
         <h1>
           Hoje, <span className="hora">{hora(agora)}</span>. Rio de Janeiro.
         </h1>

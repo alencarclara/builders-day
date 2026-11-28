@@ -147,7 +147,7 @@ export function Sala() {
     <div className="sala">
       <header className="barra">
         <button className="marca" onClick={() => ir('capa')}>
-          Copiloto do Programa Acesso
+          LEPV Rio
         </button>
         <nav className="abas-topo">
           <span className="on">Sala do gerente · ao vivo</span>

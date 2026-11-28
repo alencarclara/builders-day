@@ -45,7 +45,7 @@ export function Validacao() {
     <div className="validacao">
       <header className="barra">
         <button className="marca" onClick={() => ir('capa')}>
-          Copiloto do Programa Acesso
+          LEPV Rio
         </button>
         <nav className="abas-topo">
           <button className="link" onClick={() => ir('sala')}>

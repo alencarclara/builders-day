@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from app import clock
 from app.api import dados, health
 
-app = FastAPI(title="Copiloto do Programa Acesso")
+app = FastAPI(title="LEPV Rio: Linha de Evidências para Proteger Vidas")
 app.include_router(health.router)
 app.include_router(dados.router)
 
@@ -22,6 +22,6 @@ if _FRONTEND.is_dir():
 else:
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
     def inicio() -> str:
-        return (f"<p>Copiloto do Programa Acesso. Front ainda não publicado. "
+        return (f"<p>LEPV Rio. Front ainda não publicado. "
                 f"Estado do serviço em <a href='/saude'>/saude</a> "
                 f"({clock.modo()}).</p>")

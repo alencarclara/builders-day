@@ -14,7 +14,8 @@ describe('util', () => {
   it('rotas por hash', () => {
     expect(lerRota('#/validacao')).toBe('validacao')
     expect(lerRota('#/sala')).toBe('sala')
-    expect(lerRota('')).toBe('capa')
+    expect(lerRota('')).toBe('comando')
+    expect(lerRota('#/manifesto')).toBe('manifesto')
   })
 
   it('distância em metros', () => {

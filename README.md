@@ -2,7 +2,7 @@
 
 **Deploy:** https://www.lepv.online
 
-▶ **Vídeo de demonstração:** [assistir](https://github.com/alencarclara/builders-day/raw/main/docs/video-demo.mp4) ([arquivo](docs/video-demo.mp4))
+▶ **Vídeo de demonstração:** 
 
 **Time:** LEPV · **Trilha:** Aberta · **Integrantes:** Clara Alencar, Fellipe Vieira, Marcell Parra e Milena Gallotte
 

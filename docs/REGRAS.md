@@ -40,7 +40,8 @@ O critério vale 20 pontos e pede: tarefa de ponta a ponta, cada decisão rastre
 - **Toda decisão guarda de onde veio:** ids dos tiroteios e relatos usados, `regra_id`, versão da regra, modelo, versão do prompt, quem aprovou e quando.
 - **Erro de ferramenta é mensagem para o agente:** devolva `is_error` com um texto que diga o que corrigir.
 - **Prompts são arquivos** em `backend/app/agente/prompts/`, versionados no git. Datas e dados variáveis entram pela mensagem do usuário, depois do prompt fixo.
-- **Modelo:** chamado pelo **OpenRouter** (`OPENROUTER_API_KEY`), identificador em `AGENTE_MODELO` (Claude Opus 5.5). `tool_choice` em `auto`, motivo de parada lido antes do conteúdo. Os resultados das ferramentas de uma mesma rodada voltam todos antes da próxima chamada ao modelo.
+- **Modelo dos agentes:** a orquestração dos agentes chama o modelo pelo **OpenRouter** (`OPENROUTER_API_KEY`), identificador em `AGENTE_MODELO` (Claude Opus 5.5). `tool_choice` em `auto`, motivo de parada lido antes do conteúdo. Os resultados das ferramentas de uma mesma rodada voltam todos antes da próxima chamada ao modelo.
+- **Roteamento:** rotas e tempos de viagem vêm da API do **Google Maps** (`GOOGLE_MAPS_API_KEY`), pelo módulo `clientes/maps`.
 
 ## 4. Backend
 

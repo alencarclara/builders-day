@@ -267,7 +267,7 @@ Para começar, combinar com o front um **mock JSON** com exatamente esses format
 
 | Frente | Dono | Pastas |
 |---|---|---|
-| **Plataforma (backend)** | Clara | `backend/app/api/`, `clientes/`, `db/`, `relogio.py`, `Dockerfile`, `docker-compose.yml`. Plano detalhado em [PLATAFORMA.md](PLATAFORMA.md) |
+| **Plataforma (backend)** | Clara | `backend/app/api/`, `clients/`, `db/`, `clock.py`, `Dockerfile`, `docker-compose.yml`. Plano detalhado em [PLATAFORMA.md](PLATAFORMA.md) |
 | **Agente (fluxo agêntico)** | Milena | `backend/app/agente/`, `ferramentas/`, `regra/` e os testes dessas pastas |
 | Front | Marcell | `frontend/` |
 | Railway (projeto, variáveis, volume) | Marcell | painel do Railway |
@@ -296,7 +296,7 @@ Para começar, combinar com o front um **mock JSON** com exatamente esses format
 Combinar nos primeiros 20 minutos e escrever num único arquivo, `backend/app/contratos.py`, que as duas pessoas editam juntas e depois só mudam avisando:
 
 1. **Esquema do banco:** tabelas e campos.
-2. **O que a plataforma oferece ao agente:** funções que as ferramentas chamam, por exemplo `clientes.fogo_cruzado.buscar(lat, lon, raio_m, desde, ate)`, `db.salvar_passo(...)`, `db.salvar_decisao(...)`, `relogio.agora()`.
+2. **O que a plataforma oferece ao agente:** funções que as ferramentas chamam, por exemplo `clients.fogo_cruzado.buscar(lat, lon, raio_m, desde, ate)`, `db.salvar_passo(...)`, `db.salvar_decisao(...)`, `clock.agora()`.
 3. **O que o agente oferece à plataforma:** duas entradas, `agente.executar(gatilho) -> execucao_id` e `agente.retomar(pendencia_id, resposta)`, mais `regra.avaliar(...)` e `backtest.rodar()`.
 
 Com isso, cada frente trabalha sem esperar a outra: o agente roda contra dados de teste em memória até os clientes reais ficarem prontos, e a plataforma devolve respostas de mentira nas rotas até o agente existir. A primeira junção das duas é o protótipo das 13h.

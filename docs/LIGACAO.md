@@ -11,7 +11,8 @@ Os pacientes são fictícios. O telefone que toca é o de quem informa o própri
 | `backend/app/agente/ligacao.py` | Motor de turnos: `iniciar` (primeira fala), `responder` (fala do paciente entra, fala do agente sai), `estado` (transcrição e resultado). A conversa fica salva como fase `L` |
 | `backend/app/agente/prompts/ligacao.md` | Como falar ao telefone, roteiro e julgamento |
 | `backend/app/ferramentas/ligacao.py` | As seis ferramentas e os freios |
-| `backend/app/clients/telefonia_twilio.py` | Discagem pelo Twilio e TwiML (`<Say>`, `<Gather input="speech">`) |
+| `backend/app/clients/telefonia_twilio.py` | Discagem pelo Twilio e TwiML (`<Say>` ou `<Play>`, `<Gather input="speech">`) |
+| `backend/app/clients/voz_elevenlabs.py` | Voz do ElevenLabs: texto da fala vira MP3, guardado em memória sob id aleatório |
 | `backend/app/api/ligacao.py` | Rotas, webhooks de voz e a página de ligação simulada |
 
 ## Ferramentas e freios
@@ -35,11 +36,21 @@ Os pacientes são fictícios. O telefone que toca é o de quem informa o própri
 | `GET /ligacao/{id}` | Página de ligação simulada no navegador (voz do navegador, microfone ou texto), rotulada como simulação |
 | `GET /ligacao/{id}/estado` | Transcrição, resultado e se encerrou; o front mostra isso ao gerente |
 | `POST /ligacao/{id}/fala` `{texto}` | Fala do paciente por texto |
+| `GET /voz/audio/{id}.mp3` | Áudio de uma fala do agente (ElevenLabs); 404 se o id não existe ou já saiu do cache |
 | `POST /voz/{id}/inicio`, `/fala`, `/continua` | Webhooks do Twilio; respondem TwiML. Se o modelo passar de 8 s, o paciente ouve "só um instante" |
 
 ## Twilio (conta de teste)
 
 Variáveis no Railway: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` (número com voz, `+1...`), `BASE_URL` (`https://www.lepv.online`) e, opcional, `TWILIO_VOZ`. Na conta de teste o Twilio só liga para números verificados no painel e abre a ligação com um aviso próprio em inglês.
+
+## Voz (ElevenLabs)
+
+O ElevenLabs é só a voz: o agente continua escrevendo cada fala e o Twilio continua discando e ouvindo. Variáveis: `ELEVENLABS_API_KEY` (liga a voz), `ELEVENLABS_VOICE_ID` (padrão `nTlnHbWVNC3Uiuychvrv`, voz em português da biblioteca pública) e `ELEVENLABS_MODELO` (padrão `eleven_flash_v2_5`, o de menor latência com português). Saída MP3 22,05 kHz a 32 kbps.
+
+- Telefone: com áudio, o TwiML usa `<Play>` com a URL absoluta do MP3; sem chave ou com falha da síntese, volta ao `<Say>` de antes.
+- Latência: a primeira fala é sintetizada ao abrir a ligação, antes de discar. As seguintes são sintetizadas na mesma tarefa que gera a fala, então os 8 s de espera do webhook cobrem modelo e voz juntos. "Só um instante" e a fala de contingência são geradas uma vez, em segundo plano, e o webhook só usa o áudio se já estiver pronto. A síntese tem tempo limite de 4 s e textos acima de 600 caracteres ficam com `<Say>`.
+- Página simulada: `/fala`, `/estado` e a abertura da ligação devolvem `audio_url` quando há voz; a página toca com `Audio()` e cai na voz do navegador se não houver áudio ou a reprodução falhar. Se o navegador bloquear o som antes do primeiro clique, aparece o botão "Ouvir".
+- Os áudios ficam só em memória (últimos 300); reiniciar o serviço apaga todos.
 
 ## Medido em 28/11 (dados sintéticos, GLM 5.3, esforço baixo)
 

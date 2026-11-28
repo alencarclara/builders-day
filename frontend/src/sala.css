@@ -1689,3 +1689,108 @@ body:has(.sl) {
 .sl-faixa-sim .erro {
   color: #ffb4a8;
 }
+
+/* -------------------------------------------------------------- agenda: afetados e não afetados */
+.ag-grupo {
+  margin-top: 14px;
+}
+.ag-grupo h4,
+.ag-abrir {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mc-tinta);
+}
+.ag-grupo h4 span,
+.ag-abrir span {
+  margin-left: 4px;
+  font-weight: 500;
+  color: var(--mc-mudo);
+}
+.ag-abrir {
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  font-family: inherit;
+}
+.ag-vazio {
+  margin: 0;
+  font-size: 13px;
+  color: var(--mc-tinta-2);
+}
+.ag-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ag-linha {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto 56px;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--mc-linha);
+  font-size: 14px;
+}
+.ag-linha .hora {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 500;
+}
+.ag-quem {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ag-prioridade {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #8e1b2c;
+  vertical-align: middle;
+}
+.ag-status {
+  font-size: 12.5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+  color: var(--mc-tinta-2);
+  background: color-mix(in srgb, var(--mc-tinta) 5%, transparent);
+}
+.ag-status.ok {
+  color: var(--mc-baixo);
+  background: color-mix(in srgb, var(--mc-baixo) 12%, transparent);
+}
+.ag-status.espera {
+  color: var(--mc-medio);
+  background: color-mix(in srgb, var(--mc-medio) 12%, transparent);
+}
+.ag-status.equipe {
+  color: #8e1b2c;
+  background: color-mix(in srgb, #8e1b2c 10%, transparent);
+  font-weight: 500;
+}
+.ag-acao {
+  justify-self: end;
+  font-size: 12px;
+}
+.ag-ligacao {
+  grid-column: 2 / -1;
+}
+.ag-ligacao:empty {
+  display: none;
+}
+@media (max-width: 720px) {
+  .ag-linha {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+  .ag-status,
+  .ag-acao {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

@@ -1189,3 +1189,61 @@ body:has(.sl) {
 .sl-trilha li > div {
   min-width: 0;
 }
+
+/* ligação agendada (simulada) numa linha da agenda */
+.sl-lig {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.sl-lig-info {
+  display: grid;
+  gap: 6px;
+}
+.sl-agenda .sl-lig-info p {
+  margin: 0;
+}
+.sl-agenda .sl-lig-url {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--mc-tinta);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.sl-lig-acoes,
+.sl-lig-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.sl-lig-form label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mc-tinta-2);
+}
+.sl-lig-form input[type='time'] {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--mc-linha);
+  border-radius: 8px;
+  background: var(--mc-fundo);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.sl-lig .sl-btn {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.sl-agenda .sl-lig-dica,
+.sl-lig-dica {
+  margin: 0;
+  font-size: 12px;
+  color: var(--mc-mudo);
+}
+.sl-lig .sl-erro {
+  margin: 0;
+  font-size: 12px;
+}

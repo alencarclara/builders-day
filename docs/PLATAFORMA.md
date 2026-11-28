@@ -132,7 +132,7 @@ O que nunca se corta: `/saude`, cache do Fogo Cruzado, rótulo `origem`, aprova�
 
 ## Roteamento: o que o agente espera de `rota()` e `localizar()` (Milena, 13h30)
 
-Os dois métodos de `PlataformaSQLite` devolvem `None` hoje. O agente funciona assim (cai para linha reta e pergunta ao gerente), mas a fase B fica sem linha de ônibus no aviso ao paciente.
+**Atualização das 14h00: os dois estão ligados** (branch `plataforma/rota-localizar`, feita pela Milena). `rota()` chama `clients/transito.rota` com o relógio da plataforma, e o GTFS é carregado em segundo plano na subida. `localizar()` usa `clients/geocodificacao.py` (Nominatim, sem chave; `GEOCODIFICACAO=0` desliga). Os dois entram pelo construtor de `PlataformaSQLite` (`rotas=`, `geocodificador=`) e devolvem `None` em qualquer falha. Conferido com dados reais: da CF Zilda Arns à CF Rodrigo Roig sai a linha 908 em cerca de 10 minutos. O texto abaixo é o que valia antes: os dois métodos devolviam `None`. O agente funciona assim (cai para linha reta e pergunta ao gerente), mas a fase B fica sem linha de ônibus no aviso ao paciente.
 
 ### `rota(origem, destino)`
 

@@ -63,7 +63,9 @@ def _dump(valor: Any) -> str:
 class PlataformaSQLite:
     def __init__(self, caminho: str | Path = ":memory:", *,
                  agora: Callable[[], datetime] = clock.agora,
-                 fogo_cruzado: FonteTiroteios | None = None):
+                 fogo_cruzado: FonteTiroteios | None = None,
+                 rotas: Callable[..., dict[str, Any] | None] | None = None,
+                 geocodificador: Callable[..., dict[str, Any] | None] | None = None):
         if caminho != ":memory:":
             Path(caminho).parent.mkdir(parents=True, exist_ok=True)
         self._con = sqlite3.connect(str(caminho), check_same_thread=False, isolation_level=None)
@@ -71,6 +73,8 @@ class PlataformaSQLite:
         self._trava = threading.RLock()
         self._agora = agora
         self._fonte = fogo_cruzado
+        self._rotas = rotas                    # rota(origem, destino, quando) -> dict | None
+        self._geocodificador = geocodificador  # localizar(texto, perto) -> dict | None
         self._sincronizado: tuple[datetime, datetime] | None = None  # (desde, quando)
         self.ultima_consulta_fc: dict[str, str] | None = None  # para o /saude
         with self._trava:
@@ -337,7 +341,14 @@ class PlataformaSQLite:
                                  (execucao_id, depois_de))]
 
     def localizar(self, texto: str, perto: tuple[float, float]) -> dict[str, Any] | None:
-        return None  # chega com clients/maps.py; None faz o agente pedir ajuda ao gerente
+        """Lugar citado num relato. None (sem serviço, erro ou não achou) faz o agente perguntar ao gerente."""
+        if self._geocodificador is None:
+            return None
+        try:
+            return self._geocodificador(texto, perto)
+        except Exception as e:
+            log.warning("localizar falhou (%s)", type(e).__name__)
+            return None
 
     # ---------------------------------------------------------------- fase B
     def ler_agenda(self, unidade_id: str) -> list[Atendimento]:
@@ -352,7 +363,14 @@ class PlataformaSQLite:
                     (atendimento_id, execucao_id, motivo, self._agora_iso()))
 
     def rota(self, origem: tuple[float, float], destino: tuple[float, float]) -> dict[str, Any] | None:
-        return None  # chega com clients/maps.py; None faz o agente usar a linha reta
+        """Rota de transporte público. None (sem serviço, erro ou sem linha) faz o agente usar a linha reta."""
+        if self._rotas is None:
+            return None
+        try:
+            return self._rotas(origem, destino, self._agora())
+        except Exception as e:
+            log.warning("rota falhou (%s)", type(e).__name__)
+            return None
 
     def salvar_aviso(self, aviso: dict[str, Any]) -> str:
         aid = _novo_id("av")

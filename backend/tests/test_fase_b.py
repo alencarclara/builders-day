@@ -196,3 +196,14 @@ def test_nota_da_rota_segue_a_origem_do_dado():
     p.rota = rota_original
     r = chamar(f, "melhor_clinica_e_rota", atendimento_id="a1")
     assert "linha reta" in r["nota"] and "segurança" in r["nota"]
+
+
+def test_unidade_fora_da_atencao_primaria_nao_recebe_encaminhamento():
+    from app.contratos import Unidade
+    from tests.fakes import norte
+    p, f = nova("alto")
+    p.unidades["upa"] = Unidade("upa", "SMS UPA 24H EXEMPLO AP 31", norte(-22.85, 2000), -43.25, ["pre-natal", "curativo"])
+    assert "upa" not in [u["id"] for u in chamar(f, "unidades_abertas", servico="pre-natal")["unidades"]]
+    assert "upa" not in [o["unidade_id"] for o in chamar(f, "melhor_clinica_e_rota", atendimento_id="a1")["opcoes"]]
+    with pytest.raises(ErroFerramenta, match="atenção primária"):
+        aviso(f, "paciente", "Olá. Seu pré-natal de hoje será na UPA Exemplo. Para remarcar, responda.", "a1", "upa")

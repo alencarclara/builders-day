@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from app.contratos import Atendimento, Plataforma, Unidade
-from app.ferramentas import DEFINICOES, ErroFerramenta, _ferramenta, _limitar
+from app.ferramentas import DEFINICOES, ErroFerramenta, _ferramenta, _limitar, no_escopo
 from app.regra import guarda
 
 MAX_CANDIDATAS = 5      # unidades abertas checadas por consulta
@@ -136,6 +136,8 @@ class FerramentasB:
 
     def _aberta(self, v: Unidade, servico: str) -> str | None:
         """Devolve None se a unidade pode receber o paciente; senão, o motivo."""
+        if not no_escopo(v):
+            return "não é da atenção primária (o programa não acompanha o nível dela)"
         if servico not in v.servicos:
             return f"não oferece {servico}"
         vig = self.p.decisao_vigente(v.id)

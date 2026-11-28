@@ -21,7 +21,7 @@ Todo trabalho sobe numa branch e só então entra na `main`. Assim duas pessoas 
 
 - Subir: `docker compose up --build`
 - Testar: `docker compose run --rm api pytest`
-- Preparar dados: `docker compose run --rm api python scripts/preparar_dados.py`
+- Preparar dados: `docker compose run --rm api python ../scripts/preparar_dados.py` (a imagem copia `scripts/` para `/app/scripts`)
 
 ## Ao terminar uma tarefa
 

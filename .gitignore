@@ -6,3 +6,6 @@ __pycache__/
 .pytest_cache/
 __pycache__/
 *.pyc
+
+# Anotações locais do pitch
+docs/PITCH_SUGESTOES.md

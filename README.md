@@ -3,6 +3,7 @@
 
 Bibliotecas e serviços de terceiros usados (o restante do código foi escrito no evento):
 
+
 - [OpenRouter](https://openrouter.ai): serviço por onde passam as chamadas de modelo dos agentes (Claude Opus 5.5).
 - [FastAPI](https://pypi.org/project/fastapi/): framework das rotas da API.
 - [Uvicorn](https://pypi.org/project/uvicorn/): servidor que roda a aplicação.
@@ -21,3 +22,7 @@ Bibliotecas e serviços de terceiros usados (o restante do código foi escrito n
 - [Vitest](https://vitest.dev): testes do front (`npm test`).
 - [oxlint](https://oxc.rs): lint do front (`npm run lint`).
 - [CNES](https://cnes.datasus.gov.br): nome e coordenadas das unidades usadas no modo de exemplo do front (`frontend/src/mock.ts`).
+- [CNES, dados abertos do Ministério da Saúde](https://apidadosabertos.saude.gov.br/cnes/estabelecimentos): unidades públicas de saúde do Rio em `data/unidades.csv` (cópia em `data/fontes/`, gerada por `scripts/preparar_dados.py`). Horário de abertura e serviços por tipo são suposições do time.
+- [Fogo Cruzado, API v2](https://api.fogocruzado.org.br/docs): os 18 tiroteios de 24/01/2025 em `data/tiroteios_2025-01-24.json`, convertidos para UTC.
+- Gabarito de 24/01/2025 em `data/gabarito_2025-01-24.csv`: digitado à mão da matéria da CNN Brasil do dia; a equivalência com os níveis é inferência do time.
+- [GTFS planejado da SMTR](https://github.com/jucmaluco/builders-day-rio): `data/gtfs_schedule.zip`, do repositório do evento. Base de `app/clients/transito.py`, a rota de ônibus sem chave (linha direta, horário programado, `origem: historico`).

@@ -1,0 +1,422 @@
+id,nome,tipo,lat,lon,hora_abertura,servicos
+0119016,SMS HOSPITAL MUN DE CAMPANHA RIOCENTRO COVID 19,Hospital geral,-22.976995,-43.411448,07:00,emergencia;internacao;consulta
+0135879,HOSPITAL DE CAMPANHA COVID 19 MARACANA,Hospital geral,-22.903,-43.208,07:00,emergencia;internacao;consulta
+0136069,HOSPITAL DE CAMPANHA COVID 19 PARQUE DOS ATLETAS,Hospital geral,-22.903,-43.208,07:00,emergencia;internacao;consulta
+0184934,SMS TELESSAUDE RIO,Centro de saúde / Clínica da Família,-22.909606,-43.1768772,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+0189200,SMS CF ENGENHEIRO SANITARISTA PAULO D AGUILA AP 33,Centro de saúde / Clínica da Família,-22.86427,-43.37117,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+0193089,SMS CF CRISTIANI VIEIRA PINHO AP 51,Centro de saúde / Clínica da Família,-22.888278,-43.465417,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+0199338,SMS CF ADV MARIO PIRES DA SILVA AP 33,Centro de saúde / Clínica da Família,-22.88333,-43.35414,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+0214949,SMS CF LOURIVAL FRANCISCO DE OLIVEIRA AP 40,Centro de saúde / Clínica da Família,-22.95157155,-43.3707443,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+0265233,SMS CF PADRE MARCOS VINICIO MIRANDA VIEIRA AP 40,Centro de saúde / Clínica da Família,-22.9905948,-43.3213203,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+0471755,HOSPITAL DE FORCA AEREA DO GALEAO,Hospital geral,-22.813783,-43.214967,07:00,emergencia;internacao;consulta
+0697524,HOSPITAL DE AERONAUTICA DOS AFONSOS,Hospital geral,-22.88408,-43.38643,07:00,emergencia;internacao;consulta
+0931756,SMS PRONTO ATENDIMENTO CESAR PERNETTA AP 32,UPA / pronto atendimento,-22.90168,-43.28105,07:00,emergencia;curativo
+0932280,SMS UPA 24H DEL CASTILHO AP 32,UPA / pronto atendimento,-22.872884419228335,-43.271459308523966,07:00,emergencia;curativo
+0965081,SMS RIO CMS OSCAR CLARK AP 22,Centro de saúde / Clínica da Família,-22.5411,-43.5429,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2269295,SMS CMS CLEMENTINO FRAGA AP 33,Centro de saúde / Clínica da Família,-22.85109,-43.32677,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2269309,SMS CMS CARLOS CRUZ LIMA AP 33,Centro de saúde / Clínica da Família,-22.83525,-43.33098,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2269341,SMS HOSPITAL MUNICIPAL JESUS AP 22,Hospital especializado,-22.911417,-43.243555,07:00,internacao;especialidades
+2269368,SMS POLICLINICA HELIO PELLEGRINO AP 22,Policlínica,-22.9142922,-43.2128345,07:00,consulta;especialidades;exames
+2269376,SMS CMS HEITOR BELTRAO AP 22,Centro de saúde / Clínica da Família,-22.9297709376,-43.2343499112,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2269384,HOSPITAL FEDERAL DO ANDARAI,Hospital geral,-22.9276592,-43.2526117526346,07:00,emergencia;internacao;consulta
+2269392,POLICLINICA PIQUET CARNEIRO,Hospital geral,-22.905505,-43.244131,07:00,emergencia;internacao;consulta
+2269430,INSTITUTO DE PSIQUIATRIA DA UFRJ IPUB,Hospital especializado,-22.9530494,-43.1762942,07:00,internacao;especialidades
+2269473,SEAP CGSP RJ AMB PRESIDIO ARY FRANCO,Centro de saúde / Clínica da Família,-22.903,-43.208,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2269481,SMS HOSPITAL MUNICIPAL DA PIEDADE AP 32,Hospital geral,-22.891816,-43.309627,07:00,emergencia;internacao;consulta
+2269503,SMS CMS EDUARDO A VILHENA AP 32,Centro de saúde / Clínica da Família,-22.887752,-43.293378,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2269511,SMS CMS GARFIELD DE ALMEIDA AP 52,Centro de saúde / Clínica da Família,-22.9230548797,-43.51838943,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2269538,SMS CMS EDGARD MAGALHAES GOMES AP 52,Centro de saúde / Clínica da Família,-22.903000384238364,-43.20804834365845,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2269546,SMS CMS DR OSWALDO VILELLA AP 52,Centro de saúde / Clínica da Família,-22.87501,-43.59632,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2269554,SMS CMS BELIZARIO PENNA AP 52,Centro de saúde / Clínica da Família,-22.89774,-43.56964,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2269562,SMS CMS DR MARIO RODRIGUES CID AP 52,Centro de saúde / Clínica da Família,-22.8914141796,-43.6057739002,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2269627,SMS CMS SYLVIO FREDERICO BRAUNER AP 33,Centro de saúde / Clínica da Família,-22.82464,-43.36076,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2269651,SMS CMS DOM HELDER CAMARA AP 21,Centro de saúde / Clínica da Família,-22.95189913,-43.18640979,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2269678,SES RJ IECAC INST EST DE CARDIOLOGIA ALOYSIO DE CASTRO,Hospital especializado,-22.953098077277144,-43.199615478515625,07:00,internacao;especialidades
+2269724,SMS HOSPITAL MUNICIPAL NOSSA SENHORA DO LORETO AP 31,Hospital especializado,-22.8124486,-43.2250092,07:00,internacao;especialidades
+2269732,SMS CMS CARMELA DUTRA AP 33,Centro de saúde / Clínica da Família,-22.85208,-43.34859,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2269740,SES RJ PAM COELHO NETO,Policlínica,-22.8290193,-43.3518601,07:00,consulta;especialidades;exames
+2269759,SMS CMS FLAVIO DO COUTO VIEIRA AP 33,Centro de saúde / Clínica da Família,-22.83254,-43.4135,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2269775,MS HOSPITAL DE IPANEMA,Hospital geral,-22.98397500490382,-43.19577991962433,07:00,emergencia;internacao;consulta
+2269783,UERJ HOSPITAL UNIV PEDRO ERNESTO,Hospital geral,-22.914147982202447,-43.23744535446167,07:00,emergencia;internacao;consulta
+2269805,SMS CMS MILTON FONTES MAGARAO AP 32,Centro de saúde / Clínica da Família,-22.8964294,-43.2912008,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2269821,MS INCA II HOSPITAL DO CANCER II,Hospital especializado,-22.89910641508628,-43.20605278015137,07:00,internacao;especialidades
+2269848,SMS CMS ALEXANDER FLEMING AP 51,Centro de saúde / Clínica da Família,-22.889844,-43.482714,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2269902,SMS CMS JOSE BREVES DOS SANTOS AP 31,Centro de saúde / Clínica da Família,-22.8159508,-43.2912092,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2269929,SMS CMS CATTAPRETA AP 53,Centro de saúde / Clínica da Família,-22.88976,-43.71755,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2269937,SMS CMS ALBERTO BORGERTH AP 33,Centro de saúde / Clínica da Família,-22.87726,-43.34169,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2269945,SMS HOSPITAL MATERNIDADE ALEXANDER FLEMING AP 33,Hospital especializado,-22.864668586218098,-43.37084770202637,07:00,internacao;especialidades
+2269953,SMS CMS SALLES NETTO AP 10,Centro de saúde / Clínica da Família,-22.92497,-43.20895,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2269996,SMS IMAS JULIANO MOREIRA AP 40,Hospital especializado,-22.903198044665533,-43.20800542831421,07:00,internacao;especialidades
+2270013,SMS CMS CECILIA DONNANGELO AP 40,Centro de saúde / Clínica da Família,-22.986838,-43.4768381,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2270021,MATERNIDADE ESCOLA DA UFRJ,Hospital especializado,-22.932716900000003,-43.18528288921737,07:00,internacao;especialidades
+2270048,SMS POLICLINICA MANOEL GUILHERME PAM BANGU AP 51,Policlínica,-22.870742,-43.457089,07:00,consulta;especialidades;exames
+2270056,SMS HOSPITAL MATERNIDADE PAULINO WERNECK AP 31,Hospital especializado,-22.8108157,-43.18478246957751,07:00,internacao;especialidades
+2270064,SMS POLICLINICA NEWTON ALVES CARDOZO AP 31,Policlínica,-22.809131069542122,-43.18923532962799,07:00,consulta;especialidades;exames
+2270072,SMS CMS DR ALBERT SABIN AP 21,Centro de saúde / Clínica da Família,-22.98596405,-43.24520621,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2270129,SEAP CGSP RJ AMB INSTITUTO PENAL PLACIDO SA CARVALHO,Centro de saúde / Clínica da Família,-22.903,-43.208,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2270137,SEAP CGSP RJ AMB INSTITUTO PENAL VICENTE PIRAGIBE,Centro de saúde / Clínica da Família,-22.903,-43.208,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2270145,SEAP CGSP RJ AMB PENITENCIARIA ESMERALDINO BANDEIRA,Centro de saúde / Clínica da Família,-22.903,-43.208,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2270153,SEAP CGSP RJ AMB PENITENCIARIA MONIZ SODRE,Centro de saúde / Clínica da Família,-22.903,-43.208,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2270161,SEAP CGSP RJ HOSPITAL DR HAMILTON AGOSTINHO VIEIRA CASTRO,Pronto-socorro geral,-22.8411113,-43.4885068,07:00,emergencia
+2270188,SEAP RJ CENTRO TRAT EM DEPENDENCIA QUIMICA ROBERTO MEDEIROS,Hospital especializado,-22.90835,-43.20727,07:00,internacao;especialidades
+2270196,SEPPEN CGSP RJ SANATORIO PENAL,Hospital geral,-22.84027,-43.52906,07:00,emergencia;internacao;consulta
+2270218,SEAP CGSP RJ AMB PENITENCIARIA TALAVERA BRUCE,Centro de saúde / Clínica da Família,-22.903,-43.208,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2270234,SES RJ HOSPITAL ESTADUAL GETULIO VARGAS,Hospital geral,-22.838923473698692,-43.285017013549805,07:00,emergencia;internacao;consulta
+2270242,SMS HOSPITAL MUNICIPAL BARATA RIBEIRO AP 10,Hospital especializado,-22.9686606,-43.428177,07:00,internacao;especialidades
+2270250,SMS CMS ERNESTO ZEFERINO TIBAU JR AP 10,Centro de saúde / Clínica da Família,-22.89978,-43.22256,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2270269,SMS HOSPITAL MUNICIPAL MIGUEL COUTO AP 21,Hospital geral,-22.90378,-43.20888,07:00,emergencia;internacao;consulta
+2270277,SMS CMS ALVIMAR DE CARVALHO AP 52,Centro de saúde / Clínica da Família,-22.99734,-43.62758,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2270285,SMS CMS WOODROW PIMENTEL PANTOJA AP 52,Centro de saúde / Clínica da Família,-22.9554052725,-43.6097159642,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2270293,SMS CMS RAUL BARROSO AP 52,Centro de saúde / Clínica da Família,-23.0056,-43.54063,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2270307,SMS CMS MOURAO FILHO AP 52,Centro de saúde / Clínica da Família,-23.0661,-43.5685,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2270315,SMS CMS MAIA BITTENCOURT AP 52,Centro de saúde / Clínica da Família,-22.9921555904,-43.5929303296,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2270323,SMS CMS ADAO PEREIRA NUNES AP 52,Centro de saúde / Clínica da Família,-22.9238658262,-43.6013219378,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2270331,SMS POLICLINICA CARLOS ALBERTO NASCIMENTO AP 52,Policlínica,-22.918188029,-43.559347687,07:00,consulta;especialidades;exames
+2270366,SMS CMS MANOEL DE ABREU AP 52,Centro de saúde / Clínica da Família,-22.87478,-43.53339,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2270390,SMS HOSPITAL MATERNIDADE HERCULANO PINHEIRO AP 33,Hospital especializado,-22.8704,-43.33415,07:00,internacao;especialidades
+2270412,SES RJ PAM CAVALCANTI,Policlínica,-22.8732074,-43.3311125,07:00,consulta;especialidades;exames
+2270420,SMS CMS WALDYR FRANCO AP 51,Centro de saúde / Clínica da Família,-22.88863,-43.465394,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2270439,SMS CMS HENRIQUE MONAT AP 51,Centro de saúde / Clínica da Família,-22.853231,-43.489839,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2270455,SMS CMS PADRE MIGUEL AP 51,Centro de saúde / Clínica da Família,-22.872939,-43.448694,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2270463,SMS CMS ATHAYDE JOSE DA FONSECA AP 51,Centro de saúde / Clínica da Família,-22.847394,-43.465519,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2270471,SMS POLICLINICA RODOLPHO ROCCO AP 32,Policlínica,-22.8724351,-43.2752249,07:00,consulta;especialidades;exames
+2270552,SMS CMS SILVIO BARBOSA AP 51,Centro de saúde / Clínica da Família,-22.877667,-43.497281,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2270560,SMS CMS MASAO GOTO AP 51,Centro de saúde / Clínica da Família,-22.886986,-43.399572,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2270579,SMS CMS DR EITHEL PINHEIRO DE OLIVEIRA LIMA AP 51,Centro de saúde / Clínica da Família,-22.868219,-43.484197,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2270609,SMS HOSPITAL MUNICIPAL LOURENCO JORGE AP 40,Hospital geral,-22.9952485,-43.3643149,07:00,emergencia;internacao;consulta
+2270617,INSTITUTO ESTADUAL DE DERMATOLOGIA SANITARIA,Hospital geral,-22.913839,-43.366891,07:00,emergencia;internacao;consulta
+2270633,SMS CMS MARIO VITOR DE ASSIS PACHECO AP 52,Centro de saúde / Clínica da Família,-22.9105022298,-43.5840731397,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2270641,SMS CMS PEDRO NAVA AP 52,Centro de saúde / Clínica da Família,-22.8544737199,-43.5413328297,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2270692,CBMERJ HOSP ARISTARCHO PESSOA HOSP DO CORPO DE BOMBEIROS,Hospital geral,-22.93137,-43.209657,07:00,emergencia;internacao;consulta
+2270714,SMS HOSPITAL MATERNIDADE FERNANDO MAGALHAES AP 10,Hospital especializado,-22.89522,-43.22645,07:00,internacao;especialidades
+2270757,SEAP CGSP RJ AMB PRESIDIO EVARISTO DE MORAES,Centro de saúde / Clínica da Família,-22.90335,-43.20843,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2270781,SEAP CGSP RJ AMB PENITENCIARIA LEMOS DE BRITO,Centro de saúde / Clínica da Família,-22.903,-43.208,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2270803,SES RJ I INST EST DIABET ENDOCRINOLOGIA IEDE,Hospital especializado,-22.908549,-43.1915154,07:00,internacao;especialidades
+2271303,SEAP CGSP RJ AMB PENITENCIARIA DR SERRANO NEVES A BANGU III,Centro de saúde / Clínica da Família,-22.903,-43.208,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2271311,SEAP CGSP RJ AMB PENITENCIARIA JONAS LOPES DE CARVALHO,Centro de saúde / Clínica da Família,-22.903,-43.208,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2271338,SEAP CGSP RJ AMB CADEIA PUBLICA JORGE SANTANNA,Centro de saúde / Clínica da Família,-22.903,-43.208,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2271346,SEAP CGSP RJ AMB CADEIA PUBLICA PEDRO MELO DA SILVA,Centro de saúde / Clínica da Família,-22.903,-43.208,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2271354,SEAP CGSP RJ AMB PRESIDIO NELSON HUNGRIA,Centro de saúde / Clínica da Família,-22.903,-43.208,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2271362,SEAP CGSP RJ AMB PENITENCIARIA ALFREDO TRANJAN,Centro de saúde / Clínica da Família,-22.903,-43.208,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2273179,SMS CMS AUGUSTO DO AMARAL PEIXOTO AP 33,Centro de saúde / Clínica da Família,-22.84697,-43.37775,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2273187,SMS HOSPITAL MUNICIPAL ALVARO RAMOS AP 40,Hospital especializado,-22.9457408,-43.3975314,07:00,internacao;especialidades
+2273209,SES RJ HOSPITAL ESTADUAL SANTA MARIA,Hospital especializado,-22.9161638,-43.4240039,07:00,internacao;especialidades
+2273225,SMS CMS ARIADNE LOPES DE MENEZES AP 32,Centro de saúde / Clínica da Família,-22.868715,-43.296376,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2273276,MS INST NACIONAL DE TRAUMATO ORTOPEDIA,Hospital especializado,-22.89287995,-43.2149895406331,07:00,internacao;especialidades
+2273349,SMS HOSPITAL MUNICIPAL RAPHAEL DE PAULA SOUZA AP 40,Hospital geral,-22.955721,-43.3969139,07:00,emergencia;internacao;consulta
+2273365,SES RJ INSTITUTO ESTADUAL DE INFECTOLOGIA SAO SEBASTIAO,Hospital geral,-22.89417,-43.18788,07:00,emergencia;internacao;consulta
+2273381,SMS HOSPITAL MUNICIPAL JURANDYR MANFREDINI AP 40,Hospital especializado,-22.90355,-43.208555,07:00,internacao;especialidades
+2273411,SES RJ HOSPITAL ESTADUAL CARLOS CHAGAS,Hospital geral,-22.865494049658444,-43.37406098842621,07:00,emergencia;internacao;consulta
+2273438,HOSPITAL CENTRAL DA POLICIA MILITAR DO ESTADO DO RIO DE JANE,Hospital geral,-22.912685,-43.203847,07:00,emergencia;internacao;consulta
+2273454,MS INCA HOSPITAL DO CANCER I,Hospital especializado,-22.9121815,-43.1880098,07:00,internacao;especialidades
+2273462,MS INCA HOSPITAL DO CANCER III,Hospital especializado,-22.9169815,-43.2565462,07:00,internacao;especialidades
+2273489,SMS HOSPITAL MUNICIPAL ROCHA MAIA AP 21,Hospital geral,-22.90300055,-43.20800055,07:00,emergencia;internacao;consulta
+2273543,SMS CMS FLORIPES GALDINO PEREIRA AP 53,Centro de saúde / Clínica da Família,-22.88452,-43.64306,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2273551,SMS CMS ALOYSIO AMANCIO DA SILVA AP 53,Centro de saúde / Clínica da Família,-22.88502,-43.64306,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2273578,SMS CMS CESARIO DE MELLO AP 53,Centro de saúde / Clínica da Família,-22.93493,-43.66155,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2273586,SMS CMS EMYDIO CABRAL AP 53,Centro de saúde / Clínica da Família,-22.92401,-43.6251,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2273616,SMS CMS CYRO DE MELLO MANGUARIBA AP 53,Centro de saúde / Clínica da Família,-22.8736,-43.62836,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2273640,SMS CMS MADRE TERESA DE CALCUTA AP 31,Centro de saúde / Clínica da Família,-22.7867407,-43.1859683,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2273659,MS HOSPITAL FEDERAL DA LAGOA,Hospital geral,-22.96335247875973,-43.21575164794922,07:00,emergencia;internacao;consulta
+2277298,SMS CF FERNANDO A BRAGA LOPES AP 10,Centro de saúde / Clínica da Família,-22.87595,-43.22247,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2277328,SMS CMS OSWALDO CRUZ AP 10,Centro de saúde / Clínica da Família,-22.91251,-43.19034,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2280132,MS INC INSTITUTO NACIONAL DE CARDIOLOGIA,Hospital especializado,-22.9368299,-43.1903956,07:00,internacao;especialidades
+2280167,HOSPITAL UNIVERSITARIO CLEMENTINO FRAGA FILHO,Hospital geral,-22.842443446478057,-43.23738098144531,07:00,emergencia;internacao;consulta
+2280183,SMS HOSPITAL MUNICIPAL SOUZA AGUIAR AP 10,Hospital geral,-22.90822,-43.18969,07:00,emergencia;internacao;consulta
+2280191,SMS POLICLINICA LINCOLN DE FREITAS FILHO AP 53,Policlínica,-22.803,-43.208,07:00,consulta;especialidades;exames
+2280205,SMS CF RODOLPHO PERISSE VIDIGAL AP 21,Centro de saúde / Clínica da Família,-22.99507519,-43.23921378,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2280248,SMS HOSPITAL MATERNIDADE CARMELA DUTRA AP 32,Hospital especializado,-22.910813397531953,-43.29022512942116,07:00,internacao;especialidades
+2280272,SMS CMS MARIA AUGUSTA ESTRELLA AP 22,Centro de saúde / Clínica da Família,-22.9163762642,-43.2532244659,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2280280,SMS CMS NICOLA ALBANO AP 22,Centro de saúde / Clínica da Família,-22.9660146781,-43.2777173265,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2280299,SMS POLICLINICA ANTONIO RIBEIRO NETTO AP 10,Policlínica,-22.909261,-43.176861,07:00,consulta;especialidades;exames
+2280310,SMS CF ERNANI DE PAIVA FERREIRA BRAGA AP 53,Centro de saúde / Clínica da Família,-22.90479,-43.101,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2280728,SMS INSTITUTO NISE DA SILVEIRA AP 32,Hospital especializado,-22.9016439,-43.3056352,07:00,internacao;especialidades
+2280736,SMS CMS RENATO ROCCO AP 32,Centro de saúde / Clínica da Família,-22.8922,-43.262982,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2280744,SMS CMS CARLOS GENTILLE DE MELLO AP 32,Centro de saúde / Clínica da Família,-22.913033,-43.274204,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2280760,SMS CMS MARIA APARECIDA DE ALMEIDA AP 53,Centro de saúde / Clínica da Família,-22.92245,-43.6391,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2280779,SMS CMS NECKER PINTO AP 31,Centro de saúde / Clínica da Família,-22.8208592,-43.1775131,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2280787,SMS CMS NILZA ROSA AP 22,Centro de saúde / Clínica da Família,-22.9422519897,-43.2431828698,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2280795,SMS CMS JOAO BARROS BARRETO AP 21,Centro de saúde / Clínica da Família,-22.967126060847374,-43.18726658821106,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2288338,INI FIOCRUZ,Hospital geral,-22.879388,-43.243377,07:00,emergencia;internacao;consulta
+2288346,SMS CMS MARCOLINO CANDAU AP 10,Centro de saúde / Clínica da Família,-22.90991,-43.20089,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2288362,SMS INSTITUTO MUNICIPAL PHILIPPE PINEL AP 21,Hospital especializado,-22.876652,-43.227875,07:00,internacao;especialidades
+2288370,SMS CMS PINDARO DE CARVALHO RODRIGUES AP 21,Centro de saúde / Clínica da Família,-22.97971206,-43.22954461,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2291266,SMS HOSPITAL MUNICIPAL FRANCISCO DA SILVA TELLES AP 33,Hospital geral,-22.90347,-43.208575,07:00,emergencia;internacao;consulta
+2291274,SMS CMS JOSE MESSIAS DO CARMO AP 10,Centro de saúde / Clínica da Família,-22.9007,-43.20036,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2291304,SES RJ CENTRO PSIQUIATRICO RIO DE JANEIRO,Hospital especializado,-22.894737920707595,-43.191096782684326,07:00,internacao;especialidades
+2295032,SMS CMS MARIA CRISTINA ROMA PAUGARTTEN AP 31,Centro de saúde / Clínica da Família,-22.851928,-43.251818,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2295067,INSTITUTO ESTADUAL DE HEMATOLOGIA ARTHUR SIQUEIRA CAVALCANTI,Hospital especializado,-22.9092281,-43.1900317,07:00,internacao;especialidades
+2295237,SMS CF JOAO BATISTA CHAGAS AP 53,Centro de saúde / Clínica da Família,-22.92681,-43.63507,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2295253,SMS CF WALDEMAR BERARDINELLI AP 53,Centro de saúde / Clínica da Família,-22.97624,-43.69357,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2295407,SMS HOSPITAL MUNICIPAL ROCHA FARIA AP 52,Hospital geral,-22.908061044663658,-43.56238079119834,07:00,emergencia;internacao;consulta
+2295415,HOSPITAL UNIVERSITARIO GAFFREE E GUINLE,Hospital geral,-22.916223,-43.221008,07:00,emergencia;internacao;consulta
+2295423,HOSPITAL FEDERAL CARDOSO FONTES,Hospital geral,-22.925833,-43.316111,07:00,emergencia;internacao;consulta
+2296306,SMS HOSPITAL MUNICIPAL SALGADO FILHO AP 32,Hospital geral,-22.90399,-43.20899,07:00,emergencia;internacao;consulta
+2296527,SMS POLICLINICA JOSE PARANHOS FONTENELLE AP 31,Policlínica,-22.84161,-43.2696,07:00,consulta;especialidades;exames
+2296535,SMS CMS NAGIB JORGE FARAH AP 31,Centro de saúde / Clínica da Família,-22.807804,-43.324005,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2296543,SMS CMS JORGE SALDANHA BANDEIRA DE MELLO AP 40,Centro de saúde / Clínica da Família,-22.9198094,-43.3597123,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2296551,SMS CMS AMERICO VELOSO AP 31,Centro de saúde / Clínica da Família,-22.8415311,-43.2489384,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2296586,SMS CMS NASCIMENTO GURGEL AP 33,Centro de saúde / Clínica da Família,-22.80515,-43.35392,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2296594,UFRJ INSTITUTO DE GINECOLOGIA,Hospital especializado,-22.9092082,-43.1922933,07:00,internacao;especialidades
+2296616,UFRJ IPPMG INST DE PUER PED MARTAGAO GESTEIRA,Hospital especializado,-22.949461,-43.3841506,07:00,internacao;especialidades
+2298120,SMS HOSPITAL MUNICIPAL ALBERT SCHWEITZER AP 51,Hospital geral,-22.86607,-43.43868,07:00,emergencia;internacao;consulta
+2298724,SES RJ HOSPITAL ESTADUAL ANCHIETA,Hospital geral,-22.8754893,-43.2218484,07:00,emergencia;internacao;consulta
+2708167,SMS CMS CESAR PERNETTA AP 32,Centro de saúde / Clínica da Família,-22.901543,-43.281001,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2708175,SMS POLICLINICA NEWTON BETHLEM AP 40,Policlínica,-22.899812,-43.3507997,07:00,consulta;especialidades;exames
+2708183,SMS CMS DECIO AMARAL FILHO AP 53,Centro de saúde / Clínica da Família,-22.9151548,-43.6528849,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2708205,SMS CMS MARIO OLINTO DE OLIVEIRA AP 33,Centro de saúde / Clínica da Família,-22.88471,-43.32774,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2708213,SMS CMS HARVEY RIBEIRO DE SOUZA FILHO AP 40,Centro de saúde / Clínica da Família,-23.02026625,-43.48254913,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2708353,IFF FIOCRUZ,Hospital especializado,-22.94237,-43.174152,07:00,internacao;especialidades
+2708361,UFRJ INSTITUTO DE NEUROLOGIA DEOLINDO COUTO,Hospital especializado,-22.9539,-43.1764,07:00,internacao;especialidades
+2708426,SMS CMS ERNANI AGRICOLA AP 10,Centro de saúde / Clínica da Família,-22.9213,-43.18926,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2708434,SMS CMS MANOEL JOSE FERREIRA AP 21,Centro de saúde / Clínica da Família,-22.9263757,-43.178416,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2778696,SMS CMS CARLOS FIGUEIREDO FILHO BOREL AP 22,Centro de saúde / Clínica da Família,-22.9402288101,-43.2529666699,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2806320,SMS CMS SAVIO ANTUNES ANTARES AP 53,Centro de saúde / Clínica da Família,-22.91985,-43.6391,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+2980150,1 POLICLINICA DO CBMERJ,Policlínica,-22.879465002910436,-43.340672529393686,07:00,consulta;especialidades;exames
+3069680,SEAP CGSP RJ AMB CADEIA PUBLICA PEDROLINO WERLING OLIVEIRA,Centro de saúde / Clínica da Família,-22.903,-43.208,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+3069699,SEAP CGSP RJ AMBULATORIO INST PENAL OSCAR STEVENSON,Centro de saúde / Clínica da Família,-22.8903925,-43.237592,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+3069729,SEAP CGSP RJ AMB CADEIA PUBLICA PAULO ROBERTO ROCHA,Centro de saúde / Clínica da Família,-22.903,-43.208,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+3069796,SEAP CGSP RJ AMB PRESIDIO ELIZABETH SA REGO,Centro de saúde / Clínica da Família,-22.903,-43.208,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+3416321,SMS CF ANTONIO GONCALVES DA SILVA AP 51,Centro de saúde / Clínica da Família,-22.866117,-43.425547,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+3416356,SMS CMS BUA BOANERGES BORGES DA FONSECA AP 51,Centro de saúde / Clínica da Família,-22.876831,-43.411092,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+3416372,SMS CF ROSINO BACCARINI AP 51,Centro de saúde / Clínica da Família,-22.854969,-43.463397,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+3567508,SMS CMS RAPHAEL DE PAULA SOUZA AP 40,Centro de saúde / Clínica da Família,-22.9540972,-43.3922857,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+3567540,SMS CF ANA GONZAGA AP 52,Centro de saúde / Clínica da Família,-22.912705,-43.595099,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+3567559,SMS CF VALDECIR SALUSTIANO CARDOZO AP 52,Centro de saúde / Clínica da Família,-22.91513059,-43.61059924,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+3567567,SMS CF ALKINDAR SOARES PEREIRA FILHO AP 52,Centro de saúde / Clínica da Família,-22.97575646,-43.64846671,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+3784959,SMS CMS JOAO CANDIDO AP 31,Centro de saúde / Clínica da Família,-22.821794,-43.271385,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+3784975,SMS CF ZILDA ARNS AP 31,Centro de saúde / Clínica da Família,-22.8636262,-43.2685351,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+3785009,SMS CF VALERIA GOMES ESTEVES AP 53,Centro de saúde / Clínica da Família,-22.96142,-43.70527,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+3785025,SMS CF RECANTO DO TROVADOR AP 22,Centro de saúde / Clínica da Família,-22.915215,-43.260968,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+3796310,SMS CMS VILA CANOAS AP 21,Centro de saúde / Clínica da Família,-22.99536389,-43.26980653,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+3820599,SMS CF ARMANDO PALHARES AGUINAGA AP 51,Centro de saúde / Clínica da Família,-22.878972,-43.429867,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+3836134,POLICLINICA DE AERONAUTICA DE SANTA CRUZ,Policlínica,-22.92687,-43.71254,07:00,consulta;especialidades;exames
+3988724,AMBULATORIO IASERJ MARACANA,Policlínica,-22.91632699331604,-43.232448399066925,07:00,consulta;especialidades;exames
+4030990,SMS CF SAO SEBASTIAO AP 10,Centro de saúde / Clínica da Família,-22.8797251,-43.2161542,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+4046307,SMS CMS HAMILTON LAND AP 40,Centro de saúde / Clínica da Família,-22.9492295,-43.3590259,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+4056167,SMS UNIDADES PRISIONAIS DE ATENCAO PRIMARIA AP 10,Centro de saúde / Clínica da Família,-22.905,-43.23,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+4056221,SMS UNIDADES PRISIONAIS DE ATENCAO PRIMARIA AP 32,Centro de saúde / Clínica da Família,-22.90534,-43.30822,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+4056310,SMS UNIDADES PRISIONAIS DE ATENCAO PRIMARIA AP 51,Centro de saúde / Clínica da Família,-22.848936,-43.486265,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+4178602,SMS CMS ELIZA ABRANTES AP 32,Centro de saúde / Clínica da Família,-22.910319,-43.29048,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+4269535,SES RJ AME JORNALISTA SUSANA NASPOLINI PAVAO PAVAOZINHO,Policlínica,-22.983372499376838,-43.19841653108597,07:00,consulta;especialidades;exames
+4351754,SEPPEN CGSP RJ INSTITUTO PENAL CANDIDO MENDES,Centro de saúde / Clínica da Família,-22.66558,-43.28592,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+4558154,SMS CF MARACANA AP 22,Centro de saúde / Clínica da Família,-22.908314,-43.23137,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+4575474,SMS MATERNIDADE DA ROCINHA AP 21,Hospital especializado,-22.820409,-43.364785,07:00,internacao;especialidades
+4589432,SMS CMS ANTONIO RIBEIRO NETTO AP 10,Centro de saúde / Clínica da Família,-22.90926,-43.17686,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+4723066,SEAP CGSP RJ AMB INSTITUTO PENAL SANTO EXPEDITO,Centro de saúde / Clínica da Família,-22.85813,-43.52999,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+4723082,SEAP CGSP RJ CASA DO ALBERGADO CRISPIM VENTINO,Centro de saúde / Clínica da Família,-22.87665,-43.22787,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+5044685,SMS CF ENFERMEIRA EDMA VALADAO AP 33,Centro de saúde / Clínica da Família,-22.82503,-43.33788,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+5154197,SMS CF DAVID CAPISTRANO FILHO AP 52,Centro de saúde / Clínica da Família,-22.91137083,-43.53474826,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+5158044,HOSPITAL NAVAL MARCILIO DIAS,Hospital geral,-22.908,-43.207,07:00,emergencia;internacao;consulta
+5179726,SMS CF ALOYSIO AUGUSTO NOVIS AP 31,Centro de saúde / Clínica da Família,-22.83765657,-43.290104,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+5315026,SMS CMS FAZENDA BOTAFOGO AP 33,Centro de saúde / Clínica da Família,-22.82642,-43.35647,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+5315050,SMS CMS PORTUS E QUITANDA AP 33,Centro de saúde / Clínica da Família,-22.8173,-43.36651,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+5358612,SMS CMS CASA BRANCA AP 22,Centro de saúde / Clínica da Família,-22.9363826399,-43.2488167699,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+5358833,UFRJ INSTITUTO DE DOENCAS DO TORAX,Hospital especializado,-22.842216035258627,-43.23737025260925,07:00,internacao;especialidades
+5380340,POLICLINICA NAVAL NOSSA DA GLORIA,Policlínica,-22.923076,-43.223754,07:00,consulta;especialidades;exames
+5417708,SMS CF SOUZA MARQUES AP 33,Centro de saúde / Clínica da Família,-22.87726,-43.34169,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+5447798,SMS CF HONORIO JOSE DE ANDRADE AP 32,Centro de saúde / Clínica da Família,-22.8918801,-43.3099739,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+5456932,SMS FIOCRUZ ENSP CSE GERMANO SINVAL FARIA AP 31,Centro de saúde / Clínica da Família,-22.877722183976363,-43.25023412704468,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+5457009,SMS CMS IRACI LOPES AP 31,Centro de saúde / Clínica da Família,-22.807289,-43.303859,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+5465877,SMS CMS NOVO PALMARES AP 40,Centro de saúde / Clínica da Família,-22.98954223735578,-43.461136657670565,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+5465885,SMS CMS SANTA MARIA AP 40,Centro de saúde / Clínica da Família,-22.9158391,-43.4209125,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+5467136,SMS CMS PARQUE ROYAL AP 31,Centro de saúde / Clínica da Família,-22.7948159,-43.2097175,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+5476607,SMS CF ADIB JATENE AP 31,Centro de saúde / Clínica da Família,-22.86544956373263,-43.239301443099976,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+5476844,SMS CMS VILA DO JOAO AP 31,Centro de saúde / Clínica da Família,-22.87356,-43.23981,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+5511607,SEAP CGSP RJ AMB INSTITUTO PENAL BENJAMIM DE MORAES,Centro de saúde / Clínica da Família,-22.903,-43.208,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+5511690,SEAP CGSP RJ AMB PENITENCIARIA GABRIEL FERREIRA CASTILHO,Centro de saúde / Clínica da Família,-22.903,-43.208,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+5546583,SMS CMS CATIRI AP 51,Centro de saúde / Clínica da Família,-22.847722,-43.471519,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+5546591,SMS CF MARIA JOSE DE SOUSA BARBOSA AP 51,Centro de saúde / Clínica da Família,-22.864247,-43.474733,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+5598435,SMS CMS TIA ALICE AP 32,Centro de saúde / Clínica da Família,-22.90040395,-43.2426096,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+5620287,SMS CF AGENOR DE MIRANDA ARAUJO NETO AP 52,Centro de saúde / Clínica da Família,-22.9466948754,-43.5764273078,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+5621801,SMS CSE LAPA AP 10,Centro de saúde / Clínica da Família,-22.9144,-43.1813,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+5670357,SMS CMS VILA DO CEU AP 52,Centro de saúde / Clínica da Família,-22.90296,-43.208005,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+5879655,SMS CMS ALICE TOLEDO TIBIRICA AP 33,Centro de saúde / Clínica da Família,-22.8302,-43.32794,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+5955211,SES RJ UPA 24H MARE,UPA / pronto atendimento,-22.870075,-43.243508,07:00,emergencia;curativo
+5955629,SES RJ UPA 24H IRAJA,UPA / pronto atendimento,-22.8493786,-43.32506407628851,07:00,emergencia;curativo
+5955637,SES RJ UPA 24H SANTA CRUZ,UPA / pronto atendimento,-22.931792021274713,-43.660766177882756,07:00,emergencia;curativo
+5955645,SES RJ UPA 24H BANGU,UPA / pronto atendimento,-22.871453,-43.451021,07:00,emergencia;curativo
+5955653,SES RJ UPA 24H CAMPO GRANDE,UPA / pronto atendimento,-22.882021454946173,-43.55640115308438,07:00,emergencia;curativo
+5955661,SES RJ UPA 24H TIJUCA,UPA / pronto atendimento,-22.922923105919104,-43.2306432723999,07:00,emergencia;curativo
+5955688,SES RJ UPA 24H RICARDO DE ALBUQUERQUE,UPA / pronto atendimento,-22.8362,-43.39669,07:00,emergencia;curativo
+6023320,SMS CF AUGUSTO BOAL AP 31,Centro de saúde / Clínica da Família,-22.8656068097,-43.2419682697,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6023916,SMS CF FIORELLO RAYMUNDO AP 51,Centro de saúde / Clínica da Família,-22.867869,-43.456908,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6023975,SMS CF DONA ZICA AP 10,Centro de saúde / Clínica da Família,-22.9014,-43.243,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6023983,SMS CSE SAO FRANCISCO DE ASSIS AP 10,Centro de saúde / Clínica da Família,-22.90925,-43.20189,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6026737,SMS CMS ADELINO SIMOES NOVA SEPETIBA AP 53,Centro de saúde / Clínica da Família,-22.95601,-43.68591,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6028233,SMS CF ESTACIO DE SA AP 10,Centro de saúde / Clínica da Família,-22.92559,-43.21485,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6029825,SMS CMS CARLOS ALBERTO NASCIMENTO AP 52,Centro de saúde / Clínica da Família,-22.9184611274,-43.5583563369,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6029841,SMS CF ROGERIO ROCCO AP 52,Centro de saúde / Clínica da Família,-22.8916633503,-43.6091138996,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6029922,SMS CMS AGUIAR TORRES AP 52,Centro de saúde / Clínica da Família,-22.89,-43.59,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6029965,SMS CF MARCOS VALADAO AP 33,Centro de saúde / Clínica da Família,-22.82537,-43.34757,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6033121,SMS CMS ANTENOR NASCENTES AP 32,Centro de saúde / Clínica da Família,-22.906407,-43.274171,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6037526,SES RJ UPA 24H JACAREPAGUA,UPA / pronto atendimento,-22.9294573,-43.37341975,07:00,emergencia;curativo
+6037550,SES RJ UPA 24H ILHA DO GOVERNADOR,UPA / pronto atendimento,-22.908333,-43.196388,07:00,emergencia;curativo
+6037569,SES RJ UPA 24H MARECHAL HERMES,UPA / pronto atendimento,-22.8593527,-43.3747342,07:00,emergencia;curativo
+6038883,SES RJ UPA 24H REALENGO,UPA / pronto atendimento,-22.8737118,-43.4316587,07:00,emergencia;curativo
+6038891,SES RJ UPA 24H ENGENHO NOVO,UPA / pronto atendimento,-22.9009595,-43.2673882,07:00,emergencia;curativo
+6038905,SES RJ UPA 24H CAMPO GRANDE II,UPA / pronto atendimento,-22.906612588657886,-43.57450614634033,07:00,emergencia;curativo
+6038913,SES RJ UPA 24H PENHA,UPA / pronto atendimento,-22.838389537287703,-43.286025524139404,07:00,emergencia;curativo
+6043941,HOSPITAL CENTRAL DA AERONAUTICA HCA,Hospital geral,-22.900014,-43.20841026,07:00,emergencia;internacao;consulta
+6220584,SES RJ UPA 24 H BOTAFOGO,UPA / pronto atendimento,-22.9493252,-43.1860085,07:00,emergencia;curativo
+6257100,UNIDADE INTEGRADA DE SAUDE MENTAL,Hospital especializado,-22.924688,-43.342728,07:00,internacao;especialidades
+6272053,SMS CF SANTA MARTA AP 21,Centro de saúde / Clínica da Família,-22.95001,-43.19259,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6344097,HOSPITAL CENTRAL DA MARINHA,Policlínica,-22.8961759,-43.1740271,07:00,consulta;especialidades;exames
+6387152,SMS CF OLIMPIA ESTEVES AP 51,Centro de saúde / Clínica da Família,-22.888497,-43.446811,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6421482,SMS UPA 24H MANGUINHOS AP 31,UPA / pronto atendimento,-22.88349685,-43.32355672509527,07:00,emergencia;curativo
+6487815,SMS UPA 24H VILA KENNEDY AP 51,UPA / pronto atendimento,-22.85476016217078,-43.49258780479431,07:00,emergencia;curativo
+6496989,SMS CF CANTAGALO PAVAO PAVAOZINHO AP 21,Centro de saúde / Clínica da Família,-22.981562,-43.196405,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6503772,SMS CF MARIA DO SOCORRO ROCINHA AP 21,Centro de saúde / Clínica da Família,-22.98940176,-43.25240008,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6506232,SMS CF RINALDO DE LAMARE AP 21,Centro de saúde / Clínica da Família,-22.9933412,-43.2526851,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6507409,SMS UPA 24H ROCINHA AP 21,UPA / pronto atendimento,-22.98933076582788,-43.251800537109375,07:00,emergencia;curativo
+6512925,SMS UPA 24H COMPLEXO DO ALEMAO AP 31,UPA / pronto atendimento,-22.8655623,-43.2685842,07:00,emergencia;curativo
+6514022,SMS CF VICTOR VALLA AP 31,Centro de saúde / Clínica da Família,-22.890109,-43.2458976,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6524486,SMS CF RODRIGO Y AGUILAR ROIG AP 31,Centro de saúde / Clínica da Família,-22.86042,-43.26795,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6559727,SMS CF ILZO MOTTA DE MELLO AP 53,Centro de saúde / Clínica da Família,-22.92141,-43.644471,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6559735,SMS CF LENICE MARIA MONTEIRO COELHO AP 53,Centro de saúde / Clínica da Família,-22.9092,-43.66418,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6568491,SMS CF MARIA SEBASTIANA DE OLIVEIRA AP 31,Centro de saúde / Clínica da Família,-22.7966,-43.191,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6571956,SMS CF JOSUETE SANTANNA DE OLIVEIRA AP 33,Centro de saúde / Clínica da Família,-22.84876,-43.37138,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6572014,SMS CF LOURENCO DE MELLO AP 53,Centro de saúde / Clínica da Família,-22.91783,-43.64275,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6575900,SMS UPA 24H CIDADE DE DEUS AP 40,UPA / pronto atendimento,-22.95728,-43.35958,07:00,emergencia;curativo
+6581994,SMS CF JOSE ANTONIO CIRAUDO AP 53,Centro de saúde / Clínica da Família,-22.9381,-43.68643,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6598544,SMS UPA 24H JOAO XXIII AP 53,UPA / pronto atendimento,-22.8962961,-43.736719,07:00,emergencia;curativo
+6618855,SMS CF SERGIO AROUCA AP 53,Centro de saúde / Clínica da Família,-22.9187,-43.69421,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6618863,SMS CF HELANDE DE MELLO GONCALVES AP 53,Centro de saúde / Clínica da Família,-22.91816,-43.62898,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6618871,SMS CF JAMIL HADDAD AP 53,Centro de saúde / Clínica da Família,-22.88345,-43.63999,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6631169,SMS UPA 24H ENGENHO DE DENTRO AP 32,UPA / pronto atendimento,-22.876652,-43.2278,07:00,emergencia;curativo
+6632831,SMS CF CHAPEU MANGUEIRA E BABILONIA AP 21,Centro de saúde / Clínica da Família,-22.96057728,-43.16926526,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6635709,SMS CF JOSE DE PAULA LOPES PONTES AP 52,Centro de saúde / Clínica da Família,-22.95768,-43.60797,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6648371,SMS CF HANS JURGEN FERNANDO DOHMANN AP 52,Centro de saúde / Clínica da Família,-22.9845685004,-43.6603680598,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6660185,SMS CF DEOLINDO COUTO AP 53,Centro de saúde / Clínica da Família,-22.91983,-43.67527,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6661904,SMS UPA 24H MADUREIRA AP 33,UPA / pronto atendimento,-22.88262004857943,-43.34477663040161,07:00,emergencia;curativo
+6664040,SMS CF HEITOR DOS PRAZERES AP 31,Centro de saúde / Clínica da Família,-22.82309314,-43.28213743,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6664075,SMS CF FELIPPE CARDOSO AP 31,Centro de saúde / Clínica da Família,-22.84261,-43.27896,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6664164,SMS CMS SAO GODOFREDO AP 31,Centro de saúde / Clínica da Família,-22.8369444,-43.2777778,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6671020,SMS CF EDSON ABDALLA SAAD AP 53,Centro de saúde / Clínica da Família,-22.9315,-43.65571,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6677711,SMS CF DALMIR DE ABREU SALGADO AP 52,Centro de saúde / Clínica da Família,-22.941959934,-43.5909703012,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6680704,SMS UPA 24H COSTA BARROS AP 33,UPA / pronto atendimento,-22.821782080206773,-43.36872339248657,07:00,emergencia;curativo
+6681379,SMS CF HERBERT JOSE DE SOUZA AP 32,Centro de saúde / Clínica da Família,-22.8633847,-43.306754,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6683851,SMS CF SAMUEL PENHA VALLE AP 53,Centro de saúde / Clínica da Família,-22.92753,-43.65236,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6688152,SMS CF IZABEL DOS SANTOS AP 32,Centro de saúde / Clínica da Família,-22.898669,-43.263744,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6695566,SMS PS CASS AP 10,Posto de saúde,-22.91121,-43.20536,07:00,consulta;vacina;curativo
+6713564,SMS CF ANNA NERY AP 32,Centro de saúde / Clínica da Família,-22.900553,-43.252266,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6716598,SMS CF MAURY ALVES DE PINHO AP 40,Centro de saúde / Clínica da Família,-22.9918671,-43.4324385,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6716849,SMS CENTRO DE EMERGENCIA REGIONAL CER LEBLON AP 21,Pronto-socorro geral,-22.9766497,-43.2190085,07:00,emergencia
+6716911,SMS CENTRO DE EMERGENCIA REGIONAL CER CENTRO AP 10,Pronto-socorro geral,-22.9030055,-43.20822,07:00,emergencia
+6716938,SMS CENTRO DE EMERGENCIA REGIONAL CER BARRA AP 40,Pronto-socorro geral,-22.594,-43.2715093,07:00,emergencia
+6742130,SMS CF EMYGDIO ALVES COSTA FILHO AP 32,Centro de saúde / Clínica da Família,-22.881505,-43.287658,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6742831,SMS UPA 24H SENADOR CAMARA AP 51,UPA / pronto atendimento,-22.88253108793212,-43.483275175094604,07:00,emergencia;curativo
+6753469,HOSPITAL CENTRAL DO EXERCITO,Hospital geral,-22.89400653007362,-43.243560791015625,07:00,emergencia;internacao;consulta
+6761704,SMS CF MARIA DE AZEVEDO RODRIGUES PEREIRA AP 33,Centro de saúde / Clínica da Família,-22.83389,-43.40683,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6762042,SMS CF EDNEY CANAZARO DE OLIVEIRA AP 32,Centro de saúde / Clínica da Família,-22.9038569,-43.2626617,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6784720,SMS CMS ITANHANGA AP 40,Centro de saúde / Clínica da Família,-22.9964754,-43.3143559,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6793231,SMS CF EPITACIO SOARES REIS AP 33,Centro de saúde / Clínica da Família,-22.81331,-43.37301,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6804209,SMS CF ASSIS VALENTE AP 31,Centro de saúde / Clínica da Família,-22.81104531,-43.22718071,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6808077,SMS CF ANTHIDIO DIAS DA SILVEIRA AP 32,Centro de saúde / Clínica da Família,-22.883676,-43.254109,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6820018,SMS CF BARBARA STARFIELD AP 32,Centro de saúde / Clínica da Família,-22.877967,-43.268802,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6852203,SMS CF KELLY CRISTINA DE SA LACERDA SILVA AP 51,Centro de saúde / Clínica da Família,-22.887414,-43.481981,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6855709,SMS CF PADRE JOHN CRIBBIN PADRE JOAO AP 51,Centro de saúde / Clínica da Família,-22.893536,-43.419136,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6858317,SES RJ UPA 24H COPACABANA,UPA / pronto atendimento,-22.966844,-43.186807,07:00,emergencia;curativo
+6864708,SMS CF MARIO DIAS ALENCAR AP 51,Centro de saúde / Clínica da Família,-22.894142,-43.488472,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6869009,SMS CF ANA MARIA CONCEICAO DOS SANTOS CORREIA AP 33,Centro de saúde / Clínica da Família,-22.84965,-43.30613,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6873960,SMS CF SERGIO VIEIRA DE MELLO AP 10,Centro de saúde / Clínica da Família,-22.3228,-43.1229,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6901042,SMS CF NILDO EYMAR DE ALMEIDA AGUIAR AP 51,Centro de saúde / Clínica da Família,-22.863,-43.444836,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6914152,SMS CF BIBI VOGEL AP 32,Centro de saúde / Clínica da Família,-22.8653441,-43.2913272,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6919626,SMS CF SERGIO NICOLAU AMIN AP 32,Centro de saúde / Clínica da Família,-22.877618,-43.27519,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6922031,SMS CMS MANOEL GUILHERME DA SILVEIRA FILHO AP 51,Centro de saúde / Clínica da Família,-22.870583,-43.457264,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6926177,SMS UPA 24H SEPETIBA AP 53,UPA / pronto atendimento,-22.97471242021949,-43.69395732879639,07:00,emergencia;curativo
+6926797,SMS CMS RODOLPHO ROCCO AP 32,Centro de saúde / Clínica da Família,-22.8724351,-43.2752249,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6927254,SMS CMS NEWTON BETHLEM AP 40,Centro de saúde / Clínica da Família,-22.8937443,-43.3588734,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6927289,SMS CF OTTO ALVES DE CARVALHO AP 40,Centro de saúde / Clínica da Família,-22.9688461,-43.3361689,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6927319,SMS CF PADRE JOSE DE AZEVEDO TIUBA AP 40,Centro de saúde / Clínica da Família,-22.960428,-43.3530601,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6932916,SMS CF JOAOSINHO TRINTA AP 31,Centro de saúde / Clínica da Família,-22.8158263,-43.3038729,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6938124,SMS UPA 24H PACIENCIA AP 53,UPA / pronto atendimento,-22.927330217184508,-43.63499164581299,07:00,emergencia;curativo
+6974708,SMS CF MAESTRO CELESTINO AP 33,Centro de saúde / Clínica da Família,-22.84831,-43.36145,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6995446,SMS CENTRO DE EMERGENCIA REGIONAL CER SANTA CRUZ AP 53,Pronto-socorro geral,-22.90355,-43.20885,07:00,emergencia
+6995462,SMS HOSPITAL MUNICIPAL PEDRO II AP 53,Hospital geral,-22.912682,-43.687744,07:00,emergencia;internacao;consulta
+6996892,SEAP CGSP RJ AMB PENITENCIARIA BANDEIRA STAMPA,Centro de saúde / Clínica da Família,-22.903,-43.208,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6996914,SEPPEN RJ AMBULATORIO CAD PUBLICA JOSE FREDERICO MARQUES,Centro de saúde / Clínica da Família,-22.888891,-43.235739,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+6996922,SEAP CGSP RJ AMB CADEIA PUBLICA JOAQUIM FERREIRA DE SOUZA,Centro de saúde / Clínica da Família,-22.87665,-43.22787,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7002017,MS INCA HOSPITAL DO CANCER IV CUIDADOS PALIATIVOS,Hospital especializado,-22.925686,-43.2618207,07:00,internacao;especialidades
+7021771,SMS CF RAIMUNDO ALVES NASCIMENTO AP 33,Centro de saúde / Clínica da Família,-22.84192,-43.3762,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7027397,SMS HOSPITAL MATERNIDADE MARIA AMELIA B DE HOLLANDA AP 10,Hospital especializado,-22.9088002,-43.1915072,07:00,internacao;especialidades
+7036884,SMS CF SONIA MARIA FERREIRA MACHADO AP 52,Centro de saúde / Clínica da Família,-22.87385,-43.51849,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7036914,SMS CF ANTONIO GONCALVES VILLA SOBRINHO AP 52,Centro de saúde / Clínica da Família,-22.8922289798,-43.5904461197,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7041624,SMS MATERNIDADE DA MULHER MARISKA RIBEIRO AP 51,Hospital especializado,-22.8766711,-43.4727696,07:00,internacao;especialidades
+7052049,SMS CF CARIOCA AP 32,Centro de saúde / Clínica da Família,-22.895056,-43.246296,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7088574,SMS CF MANOEL FERNANDES DE ARAUJO AP 33,Centro de saúde / Clínica da Família,-22.81637,-43.38184,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7101856,SMS UPA 24H MAGALHAES BASTOS AP 51,UPA / pronto atendimento,-22.90355,-43.20877,07:00,emergencia;curativo
+7107366,SMS RIO COORD DE EMERGENCIA REGIONAL CER ILHA DO GOV AP 31,Pronto-socorro geral,-22.8052174,-43.2110472,07:00,emergencia
+7108265,SMS CF DANTE ROMANO JUNIOR AP 33,Centro de saúde / Clínica da Família,-22.86003,-43.37054,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7110162,SMS UPA 24H ROCHA MIRANDA AP 33,UPA / pronto atendimento,-22.8514,-43.34656,07:00,emergencia;curativo
+7119798,SMS CF CARLOS NERY DA COSTA FILHO AP 33,Centro de saúde / Clínica da Família,-22.89129,-43.32441,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7166494,SMS HOSPITAL MUNICIPAL EVANDRO FREIRE AP 31,Hospital geral,-22.80518743242434,-43.21065545082092,07:00,emergencia;internacao;consulta
+7185081,SES RJ HOSPITAL ESTADUAL TRANSPLANTE CANCER E CIR INFANTIL,Hospital especializado,-22.8851061,-43.3686044,07:00,internacao;especialidades
+7267975,SES RJ INSTITUTO ESTADUAL DO CEREBRO PAULO NIEMEYER,Hospital especializado,-22.4627,-44.4556,07:00,internacao;especialidades
+7414226,SMS CMS HELIO PELLEGRINO AP 22,Centro de saúde / Clínica da Família,-22.914218,-43.213089,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7516800,SES RJ HOSPITAL ESTADUAL EDUARDO RABELLO,Hospital geral,-22.8979063,-43.5415483,07:00,emergencia;internacao;consulta
+7523246,SMS CF NELIO DE OLIVEIRA AP 10,Centro de saúde / Clínica da Família,-22.89725,-43.19661,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7544243,POLICLINICA NAVAL DE CAMPO GRANDE,Policlínica,-22.45903,-43.208,07:00,consulta;especialidades;exames
+7638086,SMS RIO AMB ATENCAO PRIMARIA PRISIONAL AP 51,Centro de saúde / Clínica da Família,-22.8626399,-42.5933108,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7692390,SEPPEN CGSP RJ AMB UNIDADE MATERNO INFANTIL,Centro de saúde / Clínica da Família,-22.90839,-43.20744,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7717024,SEAP CGSP RJ AMB PENITENCIARIA LAERCIO DA COSTA PELEGRINO,Centro de saúde / Clínica da Família,-22.903,-43.208,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7722494,SMS CF FAIM PEDRO AP 51,Centro de saúde / Clínica da Família,-22.872742,-43.432256,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7723296,SMS CF EVERTON DE SOUZA SANTOS AP 52,Centro de saúde / Clínica da Família,-22.89912,-43.53475,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7810172,SMS CF SANDRA REGINA SAMPAIO DE SOUZA AP 51,Centro de saúde / Clínica da Família,-22.882425,-43.487383,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7856954,SMS CMS NEWTON ALVES CARDOZO AP 31,Centro de saúde / Clínica da Família,-22.80913,-43.18928,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7873565,SMS CF JOSE DE SOUZA HERDY AP 40,Centro de saúde / Clínica da Família,-22.992491281200927,-43.36446940898895,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7874162,SMS CF WILSON MELLO SANTOS ZICO AP 51,Centro de saúde / Clínica da Família,-22.860081,-43.487703,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7892802,SMS CF ADOLFO FERREIRA DE CARVALHO AP 33,Centro de saúde / Clínica da Família,-22.84109,-43.36183,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7892810,SMS CF BARBARA MOSLEY DE SOUZA AP 40,Centro de saúde / Clínica da Família,-22.9542626,-43.3423479,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7892829,SMS CF HELENA BESSERMAN VIANNA AP 40,Centro de saúde / Clínica da Família,-22.973981461421044,-43.33016395568848,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7894554,SMS CF ISABELA SEVERO DA SILVA AP 52,Centro de saúde / Clínica da Família,-22.95767678,-43.53765,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7896204,SMS CF ALICE DE JESUS REGO AP 53,Centro de saúde / Clínica da Família,-22.88444,-43.66632,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7908237,SMS CF LECY RANQUINE AP 52,Centro de saúde / Clínica da Família,-22.884885,-43.208,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7985657,SMS CF EIDIMIR THIAGO DE SOUZA AP 31,Centro de saúde / Clínica da Família,-22.8232239,-43.3094967891522,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7986505,SMS CF LUIZ CELIO PEREIRA AP 32,Centro de saúde / Clínica da Família,-22.888298,-43.296109,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7990286,SMS CF LUIZ DE MORAES JUNIOR AP 21,Centro de saúde / Clínica da Família,-22.95326459,-43.17674975,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7995520,SMS CF MAICON SIQUEIRA AP 40,Centro de saúde / Clínica da Família,-22.9624745,-43.3932348,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7996675,SMS CF GERSON BERGHER AP 40,Centro de saúde / Clínica da Família,-22.9158965,-43.3607955,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+7998678,SMS CF IVANIR DE MELLO AP 33,Centro de saúde / Clínica da Família,-22.84736,-43.3966,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+8062900,SMS CF DYMAS JOSEPH PELLEGRIN AP 40,Centro de saúde / Clínica da Família,-22.9891325,-43.2979826,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+8078106,SMS CF ANDARAI AP 22,Centro de saúde / Clínica da Família,-22.9278056,-43.2537669,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+8419485,SMS CF HERCULANO PINHEIRO AP 33,Centro de saúde / Clínica da Família,-22.8704,-43.33415,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+8428492,SMS CF AZAURY ALENCASTRO JUNIOR AP 40,Centro de saúde / Clínica da Família,-22.912273832887433,-43.388174346191086,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+8428514,SMS CF HESIO DE ALBUQUERQUE CORDEIRO AP 40,Centro de saúde / Clínica da Família,-22.969006171361617,-43.41647396008268,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+8530076,POLICLINICA MILITAR DA PRAIA VERMELHA,Policlínica,-22.954384,-43.16693812,07:00,consulta;especialidades;exames
+9016805,SMS CF NILDA CAMPOS DE LIMA AP 31,Centro de saúde / Clínica da Família,-22.827522,-43.302427,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9023089,SMS CF ROGERIO PINTO DA MOTA AP 51,Centro de saúde / Clínica da Família,-22.884858,-43.415344,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9035125,POLICLINICA MILITAR DO RIO DE JANEIRO,Policlínica,-22.907684858864418,-43.190860748291016,07:00,consulta;especialidades;exames
+9045023,SMS CF OLGA PEREIRA PACHECO AP 32,Centro de saúde / Clínica da Família,-22.8788771,-43.3090978,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9057706,SMS CF ESTIVADORES AP 10,Centro de saúde / Clínica da Família,-22.90158,-43.22438,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9057722,SMS CF ADERSON FERNANDES AP 33,Centro de saúde / Clínica da Família,-22.83946,-43.35589,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9061398,SMS CF MEDALHISTA OLIMPICO BRUNO SCHMIDT AP 52,Centro de saúde / Clínica da Família,-22.8725500004,-43.5783230004,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9061401,SMS CF MEDALHISTA OLIMPICO ARTHUR ZANETTI AP 52,Centro de saúde / Clínica da Família,-22.8835313854,-43.5580058819,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9067078,SMS CF ODALEA FIRMO DUTRA AP 22,Centro de saúde / Clínica da Família,-22.9156235298,-43.26099061,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9071385,SMS CF ARTHUR BISPO DO ROSARIO AP 40,Centro de saúde / Clínica da Família,-22.937538693344173,-43.38994149966739,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9072640,SMS CF MESTRE MOLEQUINHO DO IMPERIO AP 33,Centro de saúde / Clínica da Família,-22.87459,-43.32941,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9072659,SMS CF WILMA COSTA AP 31,Centro de saúde / Clínica da Família,-22.9115715,-43.17392843,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9075143,SMS CF KLEBEL DE OLIVEIRA ROCHA AP 31,Centro de saúde / Clínica da Família,-22.850621,-43.2733690001,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9078983,SMS CF CYPRIANO DAS CHAGAS MEDEIROS AP 33,Centro de saúde / Clínica da Família,-22.83622,-43.34821,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9079939,SMS CF MEDALHISTA OLIMPICO MAURICIO SILVA AP 10,Centro de saúde / Clínica da Família,-22.876590361676566,-43.227810859680176,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9080163,SMS CF MEDALHISTA OLIMPICO RICARDO LUCARELLI SOUZA AP 10,Centro de saúde / Clínica da Família,-22.91455,-43.20121,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9101764,SMS CF AMELIA DOS SANTOS FERREIRA AP 32,Centro de saúde / Clínica da Família,-22.9028079,-43.3043631,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9107835,SMS CF VALTER FELISBINO DE SOUZA AP 31,Centro de saúde / Clínica da Família,-22.8545398,-43.264916,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9110089,HOSPITAL GERAL DO RIO DE JANEIRO,Hospital geral,-22.748369876652,-43.227875,07:00,emergencia;internacao;consulta
+9111344,SMS CF CANDIDO RIBEIRO DA SILVA FILHO AP 33,Centro de saúde / Clínica da Família,-22.83269,-43.31226,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9127100,SMS CF JOSE NEVES AP 40,Centro de saúde / Clínica da Família,-22.9424251,-43.351841,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9128867,SMS CF AMAURY BOTTANY AP 33,Centro de saúde / Clínica da Família,-22.8463,-43.32244,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9131795,SMS CF ERIVALDO FERNANDES NOBREGA AP 32,Centro de saúde / Clínica da Família,-22.8983773,-43.2785987,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9131884,SMS CF DEPUTADO PEDRO FERNANDES FILHO AP 33,Centro de saúde / Clínica da Família,-22.83018,-43.32822,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9242112,AMBULATORIO NAVAL DA PENHA,Policlínica,-22.903,-43.208,07:00,consulta;especialidades;exames
+9264612,SMS POLICLINICA ROCHA MAIA AP 21,Policlínica,-22.953219,-43.177577,07:00,consulta;especialidades;exames
+9307265,SMS CF MARIA JOSE PAPERA DE AZEVEDO AP 52,Centro de saúde / Clínica da Família,-22.9029806181798,-43.20798397064209,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9311661,SMS CF ROMULO CARLOS TEIXEIRA AP 51,Centro de saúde / Clínica da Família,-22.887553,-43.431542,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9345515,SMS CF DINIZ BATISTA DOS SANTOS AP 31,Centro de saúde / Clínica da Família,-22.846,-43.245,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9391983,SMS CMS JOSE PARANHOS FONTENELLE AP 31,Centro de saúde / Clínica da Família,-22.84128,-43.26928,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9442251,SMS CF JEREMIAS MORAES DA SILVA AP 31,Centro de saúde / Clínica da Família,-22.854731,-43.239575,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9592148,SEAP CGSP RJ AMB CADEIA PUBLICA JOSE ANTONIO DA COSTA BARROS,Centro de saúde / Clínica da Família,-22.903,-43.208,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9654151,SMS CENTRO DE EMERGENCIA REGIONAL CER REALENGO AP 51,Pronto-socorro geral,-22.86607,-43.43868,07:00,emergencia
+9715444,SMS CF DR MYRTES AMORELLI GONZAGA AP 52,Centro de saúde / Clínica da Família,-22.94196,-43.59097,07:00,consulta;vacina;pre-natal;curativo;visita_domiciliar
+9844392,POLICLINICA DA POLICIA CIVIL,Policlínica,-22.91448,-43.20709,07:00,consulta;especialidades;exames
+9931112,SES RJ IASERJ AMBULATORIO ALMIR DUTTON CAMPO GRANDE,Policlínica,-22.8985487,-43.5447177,07:00,consulta;especialidades;exames

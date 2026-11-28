@@ -1,0 +1,182 @@
+[
+ {
+  "id": "22e6a93b-dc2a-4be2-a575-32feb02d912c",
+  "when": "2025-01-24T01:00:00-03:00",
+  "lat": -22.793957949662975,
+  "lon": -43.393441289663315,
+  "bairro": "Eden",
+  "police_action": false,
+  "reason": "Não identificado",
+  "victims": 0
+ },
+ {
+  "id": "6fd47dc4-c35e-4371-8464-f171e60245ca",
+  "when": "2025-01-24T04:30:00-03:00",
+  "lat": -22.848632637937747,
+  "lon": -43.28276462401774,
+  "bairro": "Penha",
+  "police_action": true,
+  "reason": "Operação policial",
+  "victims": 0
+ },
+ {
+  "id": "71660be4-a7f0-4b26-b07c-2a77e4a40267",
+  "when": "2025-01-24T04:39:00-03:00",
+  "lat": -22.85576903,
+  "lon": -43.27443849,
+  "bairro": "Complexo Do Alemao",
+  "police_action": true,
+  "reason": "Operação policial",
+  "victims": 0
+ },
+ {
+  "id": "52adaeb4-0770-4483-a704-be7719dbca6b",
+  "when": "2025-01-24T05:00:00-03:00",
+  "lat": -22.866856090443562,
+  "lon": -43.27749844177246,
+  "bairro": "Complexo Do Alemao",
+  "police_action": true,
+  "reason": "Operação policial",
+  "victims": 0
+ },
+ {
+  "id": "67d60427-f649-484d-a33b-9bb68f9eab24",
+  "when": "2025-01-24T05:24:00-03:00",
+  "lat": -22.848632637937747,
+  "lon": -43.28276462401774,
+  "bairro": "Penha",
+  "police_action": true,
+  "reason": "Operação policial",
+  "victims": 0
+ },
+ {
+  "id": "d0e27ca2-315a-4c24-ba3a-f4dacd50f93b",
+  "when": "2025-01-24T05:25:00-03:00",
+  "lat": -22.865975361730047,
+  "lon": -43.2735250890255,
+  "bairro": "Complexo Do Alemao",
+  "police_action": true,
+  "reason": "Operação policial",
+  "victims": 0
+ },
+ {
+  "id": "337f0657-b17e-4af8-ab4d-6082b91ac575",
+  "when": "2025-01-24T06:00:00-03:00",
+  "lat": -22.84802717557607,
+  "lon": -43.286139645473625,
+  "bairro": "Penha",
+  "police_action": true,
+  "reason": "Operação policial",
+  "victims": 14
+ },
+ {
+  "id": "566e8ab0-2c69-4164-93db-bcb0becd5b19",
+  "when": "2025-01-24T06:26:00-03:00",
+  "lat": -22.848632637937747,
+  "lon": -43.28276462401774,
+  "bairro": "Penha",
+  "police_action": true,
+  "reason": "Operação policial",
+  "victims": 0
+ },
+ {
+  "id": "4855c39c-f83b-4c48-a838-b5b2f9d76cb3",
+  "when": "2025-01-24T07:29:00-03:00",
+  "lat": -22.86396978,
+  "lon": -43.2730245,
+  "bairro": "Complexo Do Alemao",
+  "police_action": true,
+  "reason": "Operação policial",
+  "victims": 0
+ },
+ {
+  "id": "78f847b9-aec4-4c07-afcc-1e376e7743b4",
+  "when": "2025-01-24T07:40:00-03:00",
+  "lat": -22.86058085,
+  "lon": -43.27385042,
+  "bairro": "Complexo Do Alemao",
+  "police_action": true,
+  "reason": "Operação policial",
+  "victims": 0
+ },
+ {
+  "id": "22ab894a-db36-4952-b0f0-13dadcaaa32b",
+  "when": "2025-01-24T09:18:00-03:00",
+  "lat": -22.86396978,
+  "lon": -43.2730245,
+  "bairro": "Complexo Do Alemao",
+  "police_action": true,
+  "reason": "Operação policial",
+  "victims": 0
+ },
+ {
+  "id": "673f28b9-0a60-48ec-938d-05cf4116d1e5",
+  "when": "2025-01-24T10:30:00-03:00",
+  "lat": -22.86027516,
+  "lon": -43.2743799,
+  "bairro": "Complexo Do Alemao",
+  "police_action": true,
+  "reason": "Operação policial",
+  "victims": 0
+ },
+ {
+  "id": "e43aa9cf-64f5-4461-99aa-1363bc2c00b2",
+  "when": "2025-01-24T12:00:00-03:00",
+  "lat": -22.9358757,
+  "lon": -43.3388144,
+  "bairro": "Freguesia (Jacarepagua)",
+  "police_action": false,
+  "reason": "Homicidio/Tentativa",
+  "victims": 1
+ },
+ {
+  "id": "9bb93e49-ef56-438d-8271-2ab9549df534",
+  "when": "2025-01-24T12:18:00-03:00",
+  "lat": -22.8613084,
+  "lon": -43.2721368,
+  "bairro": "Complexo Do Alemao",
+  "police_action": true,
+  "reason": "Operação policial",
+  "victims": 0
+ },
+ {
+  "id": "44450088-72fa-4439-84f6-02ed68dbcaf7",
+  "when": "2025-01-24T15:00:00-03:00",
+  "lat": -22.83848012700377,
+  "lon": -43.28425916798402,
+  "bairro": "Penha Circular",
+  "police_action": true,
+  "reason": "Operação policial",
+  "victims": 1
+ },
+ {
+  "id": "d7917611-c0d5-4e1d-bc97-8149c87781f1",
+  "when": "2025-01-24T15:00:00-03:00",
+  "lat": -22.86430589918394,
+  "lon": -43.27270263491822,
+  "bairro": "Complexo Do Alemao",
+  "police_action": true,
+  "reason": "Operação policial",
+  "victims": 0
+ },
+ {
+  "id": "d32ddb99-3a95-4169-91e2-4c4a926046ef",
+  "when": "2025-01-24T18:36:00-03:00",
+  "lat": -22.86325799545408,
+  "lon": -43.27298158465577,
+  "bairro": "Complexo Do Alemao",
+  "police_action": true,
+  "reason": "Operação policial",
+  "victims": 0
+ },
+ {
+  "id": "4817cbdd-7f16-421b-99ae-fc7ed7b40de2",
+  "when": "2025-01-24T20:00:00-03:00",
+  "lat": -22.9204249,
+  "lon": -43.1744643,
+  "bairro": "Gloria",
+  "police_action": true,
+  "reason": "Tentativa/Roubo",
+  "victims": 2
+ }
+]

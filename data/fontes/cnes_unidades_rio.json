@@ -1,0 +1,3791 @@
+[
+ {
+  "cnes": "6695566",
+  "nome": "SMS PS CASS AP 10",
+  "tipo": "Posto de saúde",
+  "bairro": "CIDADE NOVA",
+  "endereco": "RUA AFONSO CAVALCANTE 455",
+  "lat": -22.91121,
+  "lon": -43.20536
+ },
+ {
+  "cnes": "0184934",
+  "nome": "SMS TELESSAUDE RIO",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CENTRO",
+  "endereco": "PRACA DA REPUBLICA 111",
+  "lat": -22.909606,
+  "lon": -43.1768772
+ },
+ {
+  "cnes": "0189200",
+  "nome": "SMS CF ENGENHEIRO SANITARISTA PAULO D AGUILA AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "MARECHAL HERMES",
+  "endereco": "RUA JORGE SCHMIDT 331",
+  "lat": -22.86427,
+  "lon": -43.37117
+ },
+ {
+  "cnes": "0193089",
+  "nome": "SMS CF CRISTIANI VIEIRA PINHO AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "PRACA LEALDINA MUNIZ S/N",
+  "lat": -22.888278,
+  "lon": -43.465417
+ },
+ {
+  "cnes": "0199338",
+  "nome": "SMS CF ADV MARIO PIRES DA SILVA AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CAMPINHO",
+  "endereco": "PRACA MARCIA MENDES S/N",
+  "lat": -22.88333,
+  "lon": -43.35414
+ },
+ {
+  "cnes": "0214949",
+  "nome": "SMS CF LOURIVAL FRANCISCO DE OLIVEIRA AP 40",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "JACAREPAGUA",
+  "endereco": "AVENIDA COMANDANTE GUARANYS 447",
+  "lat": -22.95157155,
+  "lon": -43.3707443
+ },
+ {
+  "cnes": "0265233",
+  "nome": "SMS CF PADRE MARCOS VINICIO MIRANDA VIEIRA AP 40",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "ITANHANGA",
+  "endereco": "ESTRADA DO ITANHANGA S/N",
+  "lat": -22.9905948,
+  "lon": -43.3213203
+ },
+ {
+  "cnes": "0965081",
+  "nome": "SMS RIO CMS OSCAR CLARK AP 22",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "MARACANA",
+  "endereco": "RUA GENERAL CANABARRO 345",
+  "lat": -22.5411,
+  "lon": -43.5429
+ },
+ {
+  "cnes": "2269295",
+  "nome": "SMS CMS CLEMENTINO FRAGA AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "IRAJA",
+  "endereco": "RUA CAICARA 514",
+  "lat": -22.85109,
+  "lon": -43.32677
+ },
+ {
+  "cnes": "2269309",
+  "nome": "SMS CMS CARLOS CRUZ LIMA AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "COLEGIO",
+  "endereco": "ESTRADA DO COLEGIO 983",
+  "lat": -22.83525,
+  "lon": -43.33098
+ },
+ {
+  "cnes": "2269376",
+  "nome": "SMS CMS HEITOR BELTRAO AP 22",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "TIJUCA",
+  "endereco": "RUA DESEMBARGADOR ISIDRO 144",
+  "lat": -22.9297709376,
+  "lon": -43.2343499112
+ },
+ {
+  "cnes": "2269473",
+  "nome": "SEAP CGSP RJ AMB PRESIDIO ARY FRANCO",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "AGUA SANTA",
+  "endereco": "RUA VIOLETA 15",
+  "lat": -22.903,
+  "lon": -43.208
+ },
+ {
+  "cnes": "2269503",
+  "nome": "SMS CMS EDUARDO A VILHENA AP 32",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PILARES",
+  "endereco": "RUA JOSE DOS REIS 951",
+  "lat": -22.887752,
+  "lon": -43.293378
+ },
+ {
+  "cnes": "2269511",
+  "nome": "SMS CMS GARFIELD DE ALMEIDA AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CAMPO GRANDE",
+  "endereco": "RUA GENERAL PAULO DE OLIVEIRA 226",
+  "lat": -22.9230548797,
+  "lon": -43.51838943
+ },
+ {
+  "cnes": "2269538",
+  "nome": "SMS CMS EDGARD MAGALHAES GOMES AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "INHOAIBA",
+  "endereco": "PRACA FILOMENA CARLOS MAGNO 0",
+  "lat": -22.903000384238364,
+  "lon": -43.20804834365845
+ },
+ {
+  "cnes": "2269546",
+  "nome": "SMS CMS DR OSWALDO VILELLA AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CAMPO GRANDE",
+  "endereco": "JOMAR MENDES S/N",
+  "lat": -22.87501,
+  "lon": -43.59632
+ },
+ {
+  "cnes": "2269554",
+  "nome": "SMS CMS BELIZARIO PENNA AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CAMPO GRANDE",
+  "endereco": "RUA FRANKLIN 29",
+  "lat": -22.89774,
+  "lon": -43.56964
+ },
+ {
+  "cnes": "2269562",
+  "nome": "SMS CMS DR MARIO RODRIGUES CID AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "COSMOS",
+  "endereco": "RUA MATUREIA S/N",
+  "lat": -22.8914141796,
+  "lon": -43.6057739002
+ },
+ {
+  "cnes": "2269627",
+  "nome": "SMS CMS SYLVIO FREDERICO BRAUNER AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "COSTA BARROS",
+  "endereco": "RUA DARWIN BRANDAO S/N",
+  "lat": -22.82464,
+  "lon": -43.36076
+ },
+ {
+  "cnes": "2269651",
+  "nome": "SMS CMS DOM HELDER CAMARA AP 21",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BOTAFOGO",
+  "endereco": "RUA VOLUNTARIOS DA PATRIA 136",
+  "lat": -22.95189913,
+  "lon": -43.18640979
+ },
+ {
+  "cnes": "2269732",
+  "nome": "SMS CMS CARMELA DUTRA AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "ROCHA MIRANDA",
+  "endereco": "AV DOS ITALIANOS 480",
+  "lat": -22.85208,
+  "lon": -43.34859
+ },
+ {
+  "cnes": "2269759",
+  "nome": "SMS CMS FLAVIO DO COUTO VIEIRA AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PARQUE ANCHIETA",
+  "endereco": "RUA LUCIO JOSE FILHO S/N",
+  "lat": -22.83254,
+  "lon": -43.4135
+ },
+ {
+  "cnes": "2269805",
+  "nome": "SMS CMS MILTON FONTES MAGARAO AP 32",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "ENGENHO DE DENTRO",
+  "endereco": "AV AMARO CAVALCANTI 1387",
+  "lat": -22.8964294,
+  "lon": -43.2912008
+ },
+ {
+  "cnes": "2269848",
+  "nome": "SMS CMS ALEXANDER FLEMING AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SENADOR CAMARA",
+  "endereco": "RUA MARMIARI S/N",
+  "lat": -22.889844,
+  "lon": -43.482714
+ },
+ {
+  "cnes": "2269902",
+  "nome": "SMS CMS JOSE BREVES DOS SANTOS AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CORDOVIL",
+  "endereco": "RUA MAR GRANDE 10",
+  "lat": -22.8159508,
+  "lon": -43.2912092
+ },
+ {
+  "cnes": "2269929",
+  "nome": "SMS CMS CATTAPRETA AP 53",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SANTA CRUZ",
+  "endereco": "RUA ENGENHEIRO JOSE BOANERGES CESAR S/N",
+  "lat": -22.88976,
+  "lon": -43.71755
+ },
+ {
+  "cnes": "2269937",
+  "nome": "SMS CMS ALBERTO BORGERTH AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "MADUREIRA",
+  "endereco": "PRACA PATRIARCA S/N",
+  "lat": -22.87726,
+  "lon": -43.34169
+ },
+ {
+  "cnes": "2269953",
+  "nome": "SMS CMS SALLES NETTO AP 10",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "RIO COMPRIDO",
+  "endereco": "PRACA CONDESSA PAULO DE FRONTIN 52",
+  "lat": -22.92497,
+  "lon": -43.20895
+ },
+ {
+  "cnes": "2270013",
+  "nome": "SMS CMS CECILIA DONNANGELO AP 40",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "VARGEM PEQUENA",
+  "endereco": "ESTRADA DOS BANDEIRANTES 21136",
+  "lat": -22.986838,
+  "lon": -43.4768381
+ },
+ {
+  "cnes": "2270072",
+  "nome": "SMS CMS DR ALBERT SABIN AP 21",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "ROCINHA",
+  "endereco": "ESTRADA DA GAVEA 250",
+  "lat": -22.98596405,
+  "lon": -43.24520621
+ },
+ {
+  "cnes": "2270129",
+  "nome": "SEAP CGSP RJ AMB INSTITUTO PENAL PLACIDO SA CARVALHO",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "ESTRADA GENERAL EMILIO MAURELL FILHO 900",
+  "lat": -22.903,
+  "lon": -43.208
+ },
+ {
+  "cnes": "2270137",
+  "nome": "SEAP CGSP RJ AMB INSTITUTO PENAL VICENTE PIRAGIBE",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "ESTRADA GENERAL EMILIO MAURELL FILHO 1300",
+  "lat": -22.903,
+  "lon": -43.208
+ },
+ {
+  "cnes": "2270145",
+  "nome": "SEAP CGSP RJ AMB PENITENCIARIA ESMERALDINO BANDEIRA",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "ESTRADA GENERAL EMILIO MAURELL FILHO 400",
+  "lat": -22.903,
+  "lon": -43.208
+ },
+ {
+  "cnes": "2270153",
+  "nome": "SEAP CGSP RJ AMB PENITENCIARIA MONIZ SODRE",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "ESTRADA GENERAL EMILIO MAURELL FILHO S/N",
+  "lat": -22.903,
+  "lon": -43.208
+ },
+ {
+  "cnes": "2270218",
+  "nome": "SEAP CGSP RJ AMB PENITENCIARIA TALAVERA BRUCE",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "EST GUANDU DO SENA 1902",
+  "lat": -22.903,
+  "lon": -43.208
+ },
+ {
+  "cnes": "2270250",
+  "nome": "SMS CMS ERNESTO ZEFERINO TIBAU JR AP 10",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SAO CRISTOVAO",
+  "endereco": "AVENIDA DO EXERCITO 1",
+  "lat": -22.89978,
+  "lon": -43.22256
+ },
+ {
+  "cnes": "2270277",
+  "nome": "SMS CMS ALVIMAR DE CARVALHO AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PEDRA DE GUARATIBA",
+  "endereco": "RUA SOLDADO ELISEU HIPOLITO S/N",
+  "lat": -22.99734,
+  "lon": -43.62758
+ },
+ {
+  "cnes": "2270285",
+  "nome": "SMS CMS WOODROW PIMENTEL PANTOJA AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "GUARATIBA",
+  "endereco": "ESTRADA DO MAGARCA 4435",
+  "lat": -22.9554052725,
+  "lon": -43.6097159642
+ },
+ {
+  "cnes": "2270293",
+  "nome": "SMS CMS RAUL BARROSO AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "GUARATIBA",
+  "endereco": "AV ROBERTO BURLE MAX S/N",
+  "lat": -23.0056,
+  "lon": -43.54063
+ },
+ {
+  "cnes": "2270307",
+  "nome": "SMS CMS MOURAO FILHO AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BARRA DE GUARATIBA",
+  "endereco": "ESTRADA DA BARRA DE GUARATIBA 9748",
+  "lat": -23.0661,
+  "lon": -43.5685
+ },
+ {
+  "cnes": "2270315",
+  "nome": "SMS CMS MAIA BITTENCOURT AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "GUARATIBA",
+  "endereco": "ESTRADA DO MATO ALTO 5609",
+  "lat": -22.9921555904,
+  "lon": -43.5929303296
+ },
+ {
+  "cnes": "2270323",
+  "nome": "SMS CMS ADAO PEREIRA NUNES AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "INHOAIBA",
+  "endereco": "RUA FLORESTAL S/N",
+  "lat": -22.9238658262,
+  "lon": -43.6013219378
+ },
+ {
+  "cnes": "2270366",
+  "nome": "SMS CMS MANOEL DE ABREU AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SANTISSIMO",
+  "endereco": "RUA PADRE NOE GUALBERTO 1",
+  "lat": -22.87478,
+  "lon": -43.53339
+ },
+ {
+  "cnes": "2270420",
+  "nome": "SMS CMS WALDYR FRANCO AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "PRACA CECILIA PEDRO 60",
+  "lat": -22.88863,
+  "lon": -43.465394
+ },
+ {
+  "cnes": "2270439",
+  "nome": "SMS CMS HENRIQUE MONAT AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "ESTRADA DO QUAFA 07",
+  "lat": -22.853231,
+  "lon": -43.489839
+ },
+ {
+  "cnes": "2270455",
+  "nome": "SMS CMS PADRE MIGUEL AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PADRE MIGUEL",
+  "endereco": "RUA SANTO EVALDO S/N",
+  "lat": -22.872939,
+  "lon": -43.448694
+ },
+ {
+  "cnes": "2270463",
+  "nome": "SMS CMS ATHAYDE JOSE DA FONSECA AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "JARDIM BANGU",
+  "endereco": "AV DEZENOVE DE ABRIL RUA ROQUE BARBOSA S/N",
+  "lat": -22.847394,
+  "lon": -43.465519
+ },
+ {
+  "cnes": "2270552",
+  "nome": "SMS CMS SILVIO BARBOSA AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SENADOR CAMARA",
+  "endereco": "RUA RODRIGUES DE FREITAS S/N",
+  "lat": -22.877667,
+  "lon": -43.497281
+ },
+ {
+  "cnes": "2270560",
+  "nome": "SMS CMS MASAO GOTO AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "JARDIM SULACAP",
+  "endereco": "AV CARLOS PONTES S/N",
+  "lat": -22.886986,
+  "lon": -43.399572
+ },
+ {
+  "cnes": "2270579",
+  "nome": "SMS CMS DR EITHEL PINHEIRO DE OLIVEIRA LIMA AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SENADOR CAMARA",
+  "endereco": "ESTRADA DO TAQUARAL S/N",
+  "lat": -22.868219,
+  "lon": -43.484197
+ },
+ {
+  "cnes": "2270633",
+  "nome": "SMS CMS MARIO VITOR DE ASSIS PACHECO AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "INHOAIBA",
+  "endereco": "AVENIDA CESARIO DE MELO 5580",
+  "lat": -22.9105022298,
+  "lon": -43.5840731397
+ },
+ {
+  "cnes": "2270641",
+  "nome": "SMS CMS PEDRO NAVA AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CAMPO GRANDE",
+  "endereco": "RUA DO PERNAMBUCANO S/N",
+  "lat": -22.8544737199,
+  "lon": -43.5413328297
+ },
+ {
+  "cnes": "2270757",
+  "nome": "SEAP CGSP RJ AMB PRESIDIO EVARISTO DE MORAES",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SAO CRISTOVAO",
+  "endereco": "RUA BARTOLOMEU DE GUSMAO 1100",
+  "lat": -22.90335,
+  "lon": -43.20843
+ },
+ {
+  "cnes": "2270781",
+  "nome": "SEAP CGSP RJ AMB PENITENCIARIA LEMOS DE BRITO",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "ESTRADA GENERAL EMILIO MAURELL FILHO S/N",
+  "lat": -22.903,
+  "lon": -43.208
+ },
+ {
+  "cnes": "2271303",
+  "nome": "SEAP CGSP RJ AMB PENITENCIARIA DR SERRANO NEVES A BANGU III",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "ESTRADA GENERAL EMILIO MAURELL FILHO S/N",
+  "lat": -22.903,
+  "lon": -43.208
+ },
+ {
+  "cnes": "2271311",
+  "nome": "SEAP CGSP RJ AMB PENITENCIARIA JONAS LOPES DE CARVALHO",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "ESTRADA GENERAL EMILIO MAURELL FILHO S/N",
+  "lat": -22.903,
+  "lon": -43.208
+ },
+ {
+  "cnes": "2271338",
+  "nome": "SEAP CGSP RJ AMB CADEIA PUBLICA JORGE SANTANNA",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "ESTRADA GENERAL EMILIO MAURELL FILHO 1300",
+  "lat": -22.903,
+  "lon": -43.208
+ },
+ {
+  "cnes": "2271346",
+  "nome": "SEAP CGSP RJ AMB CADEIA PUBLICA PEDRO MELO DA SILVA",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "ESTADA GENERAL EMILIO MAURELL FILHO 1300",
+  "lat": -22.903,
+  "lon": -43.208
+ },
+ {
+  "cnes": "2271354",
+  "nome": "SEAP CGSP RJ AMB PRESIDIO NELSON HUNGRIA",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "ESTRADA GENERAL EMILIO MAURELL FILHO S/N",
+  "lat": -22.903,
+  "lon": -43.208
+ },
+ {
+  "cnes": "2271362",
+  "nome": "SEAP CGSP RJ AMB PENITENCIARIA ALFREDO TRANJAN",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "ESTRADA GENERAL EMILIO MAURELL FILHO S/N",
+  "lat": -22.903,
+  "lon": -43.208
+ },
+ {
+  "cnes": "2273179",
+  "nome": "SMS CMS AUGUSTO DO AMARAL PEIXOTO AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "GUADALUPE",
+  "endereco": "RUA JORNALISTA HERMANO REQUIAO 447",
+  "lat": -22.84697,
+  "lon": -43.37775
+ },
+ {
+  "cnes": "2273225",
+  "nome": "SMS CMS ARIADNE LOPES DE MENEZES AP 32",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "ENGENHO DA RAINHA",
+  "endereco": "RUA ENG CARLOS GONCALVES PENNA S/N",
+  "lat": -22.868715,
+  "lon": -43.296376
+ },
+ {
+  "cnes": "2273543",
+  "nome": "SMS CMS FLORIPES GALDINO PEREIRA AP 53",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PACIENCIA",
+  "endereco": "RUA SRG GERALDO BERTI 0",
+  "lat": -22.88452,
+  "lon": -43.64306
+ },
+ {
+  "cnes": "2273551",
+  "nome": "SMS CMS ALOYSIO AMANCIO DA SILVA AP 53",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SANTA CRUZ",
+  "endereco": "ESTRADA DO CURTUME S/N",
+  "lat": -22.88502,
+  "lon": -43.64306
+ },
+ {
+  "cnes": "2273578",
+  "nome": "SMS CMS CESARIO DE MELLO AP 53",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SANTA CRUZ",
+  "endereco": "RUA 2 S/N",
+  "lat": -22.93493,
+  "lon": -43.66155
+ },
+ {
+  "cnes": "2273586",
+  "nome": "SMS CMS EMYDIO CABRAL AP 53",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PACIENCIA",
+  "endereco": "RUA IEDA SANTOS DELGADO 03",
+  "lat": -22.92401,
+  "lon": -43.6251
+ },
+ {
+  "cnes": "2273616",
+  "nome": "SMS CMS CYRO DE MELLO MANGUARIBA AP 53",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PACIENCIA",
+  "endereco": "AVENIDA DO CANAL S/N",
+  "lat": -22.8736,
+  "lon": -43.62836
+ },
+ {
+  "cnes": "2273640",
+  "nome": "SMS CMS MADRE TERESA DE CALCUTA AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANCARIOS",
+  "endereco": "AV ILHA DAS ENXADAS 100",
+  "lat": -22.7867407,
+  "lon": -43.1859683
+ },
+ {
+  "cnes": "2277298",
+  "nome": "SMS CF FERNANDO A BRAGA LOPES AP 10",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CAJU",
+  "endereco": "RUA CARLOS SEIDL 785",
+  "lat": -22.87595,
+  "lon": -43.22247
+ },
+ {
+  "cnes": "2277328",
+  "nome": "SMS CMS OSWALDO CRUZ AP 10",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CENTRO",
+  "endereco": "AV HENRIQUE VALADARES 151",
+  "lat": -22.91251,
+  "lon": -43.19034
+ },
+ {
+  "cnes": "2280205",
+  "nome": "SMS CF RODOLPHO PERISSE VIDIGAL AP 21",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "VIDIGAL",
+  "endereco": "AV PRESIDENTE JOAO GOULART 735",
+  "lat": -22.99507519,
+  "lon": -43.23921378
+ },
+ {
+  "cnes": "2280272",
+  "nome": "SMS CMS MARIA AUGUSTA ESTRELLA AP 22",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "VILA ISABEL",
+  "endereco": "RUA VISCONDE DE SANTA ISABEL 56",
+  "lat": -22.9163762642,
+  "lon": -43.2532244659
+ },
+ {
+  "cnes": "2280280",
+  "nome": "SMS CMS NICOLA ALBANO AP 22",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "ALTO DA BOA VISTA",
+  "endereco": "RUA BOA VISTA 190",
+  "lat": -22.9660146781,
+  "lon": -43.2777173265
+ },
+ {
+  "cnes": "2280310",
+  "nome": "SMS CF ERNANI DE PAIVA FERREIRA BRAGA AP 53",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SANTA CRUZ",
+  "endereco": "AVENIDA JOAO XXIII S/N",
+  "lat": -22.90479,
+  "lon": -43.101
+ },
+ {
+  "cnes": "2280736",
+  "nome": "SMS CMS RENATO ROCCO AP 32",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "JACAREZINHO",
+  "endereco": "RUA AIRES DE CASAL S/N",
+  "lat": -22.8922,
+  "lon": -43.262982
+ },
+ {
+  "cnes": "2280744",
+  "nome": "SMS CMS CARLOS GENTILLE DE MELLO AP 32",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "ENGENHO NOVO",
+  "endereco": "RUA BICUIBA 181",
+  "lat": -22.913033,
+  "lon": -43.274204
+ },
+ {
+  "cnes": "2280760",
+  "nome": "SMS CMS MARIA APARECIDA DE ALMEIDA AP 53",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PACIENCIA",
+  "endereco": "PRACA ANTONIO MATTOS AREAS S/N",
+  "lat": -22.92245,
+  "lon": -43.6391
+ },
+ {
+  "cnes": "2280779",
+  "nome": "SMS CMS NECKER PINTO AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "ZUMBI",
+  "endereco": "ESTRADA RIO JEQUIA 428",
+  "lat": -22.8208592,
+  "lon": -43.1775131
+ },
+ {
+  "cnes": "2280787",
+  "nome": "SMS CMS NILZA ROSA AP 22",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "TIJUCA",
+  "endereco": "RUA CASTELNUOVO 150",
+  "lat": -22.9422519897,
+  "lon": -43.2431828698
+ },
+ {
+  "cnes": "2280795",
+  "nome": "SMS CMS JOAO BARROS BARRETO AP 21",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "COPACABANA",
+  "endereco": "RUA TENREIRO ARANHA S/N",
+  "lat": -22.967126060847374,
+  "lon": -43.18726658821106
+ },
+ {
+  "cnes": "2288346",
+  "nome": "SMS CMS MARCOLINO CANDAU AP 10",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CIDADE NOVA",
+  "endereco": "RUA LAURA DE ARAUJO 36",
+  "lat": -22.90991,
+  "lon": -43.20089
+ },
+ {
+  "cnes": "2288370",
+  "nome": "SMS CMS PINDARO DE CARVALHO RODRIGUES AP 21",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "GAVEA",
+  "endereco": "AV PADRE LEONEL FRANCA S/N",
+  "lat": -22.97971206,
+  "lon": -43.22954461
+ },
+ {
+  "cnes": "2291274",
+  "nome": "SMS CMS JOSE MESSIAS DO CARMO AP 10",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SANTO CRISTO",
+  "endereco": "RUA WALDEMAR DUTRA 55",
+  "lat": -22.9007,
+  "lon": -43.20036
+ },
+ {
+  "cnes": "2295032",
+  "nome": "SMS CMS MARIA CRISTINA ROMA PAUGARTTEN AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "RAMOS",
+  "endereco": "RUA JOAQUIM GOMES S/N",
+  "lat": -22.851928,
+  "lon": -43.251818
+ },
+ {
+  "cnes": "2295237",
+  "nome": "SMS CF JOAO BATISTA CHAGAS AP 53",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PACIENCIA",
+  "endereco": "RUA PITOMBEIRAS S/N",
+  "lat": -22.92681,
+  "lon": -43.63507
+ },
+ {
+  "cnes": "2295253",
+  "nome": "SMS CF WALDEMAR BERARDINELLI AP 53",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SEPETIBA",
+  "endereco": "RUA FREDERICO TROTA S/N",
+  "lat": -22.97624,
+  "lon": -43.69357
+ },
+ {
+  "cnes": "2296535",
+  "nome": "SMS CMS NAGIB JORGE FARAH AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "JARDIM AMERICA",
+  "endereco": "PRACA SOLDADO MICHEL CHEIB S/N",
+  "lat": -22.807804,
+  "lon": -43.324005
+ },
+ {
+  "cnes": "2296543",
+  "nome": "SMS CMS JORGE SALDANHA BANDEIRA DE MELLO AP 40",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "TANQUE",
+  "endereco": "AVENIDA GEREMARIO DANTAS 135",
+  "lat": -22.9198094,
+  "lon": -43.3597123
+ },
+ {
+  "cnes": "2296551",
+  "nome": "SMS CMS AMERICO VELOSO AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "RAMOS",
+  "endereco": "RUA GERSON FERREIRA 100",
+  "lat": -22.8415311,
+  "lon": -43.2489384
+ },
+ {
+  "cnes": "2296586",
+  "nome": "SMS CMS NASCIMENTO GURGEL AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PAVUNA",
+  "endereco": "RUA MERCURIO S/N",
+  "lat": -22.80515,
+  "lon": -43.35392
+ },
+ {
+  "cnes": "2708167",
+  "nome": "SMS CMS CESAR PERNETTA AP 32",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "MEIER",
+  "endereco": "RUA ANA BARBOSA 21",
+  "lat": -22.901543,
+  "lon": -43.281001
+ },
+ {
+  "cnes": "2708183",
+  "nome": "SMS CMS DECIO AMARAL FILHO AP 53",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SANTA CRUZ",
+  "endereco": "RUA CILON CUNHA BRUM S/N",
+  "lat": -22.9151548,
+  "lon": -43.6528849
+ },
+ {
+  "cnes": "2708205",
+  "nome": "SMS CMS MARIO OLINTO DE OLIVEIRA AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CASCADURA",
+  "endereco": "RUA FERRAZ 2",
+  "lat": -22.88471,
+  "lon": -43.32774
+ },
+ {
+  "cnes": "2708213",
+  "nome": "SMS CMS HARVEY RIBEIRO DE SOUZA FILHO AP 40",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "RECREIO DOS BANDEIRA",
+  "endereco": "AVENIDA GUIOMAR NOVAES 133",
+  "lat": -23.02026625,
+  "lon": -43.48254913
+ },
+ {
+  "cnes": "2708426",
+  "nome": "SMS CMS ERNANI AGRICOLA AP 10",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SANTA TERESA",
+  "endereco": "RUA CONSTANTE JARDIM 08",
+  "lat": -22.9213,
+  "lon": -43.18926
+ },
+ {
+  "cnes": "2708434",
+  "nome": "SMS CMS MANOEL JOSE FERREIRA AP 21",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CATETE",
+  "endereco": "RUA SILVEIRA MARTINS 161",
+  "lat": -22.9263757,
+  "lon": -43.178416
+ },
+ {
+  "cnes": "2778696",
+  "nome": "SMS CMS CARLOS FIGUEIREDO FILHO BOREL AP 22",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "TIJUCA",
+  "endereco": "RUA SAO MIGUEL S/N",
+  "lat": -22.9402288101,
+  "lon": -43.2529666699
+ },
+ {
+  "cnes": "2806320",
+  "nome": "SMS CMS SAVIO ANTUNES ANTARES AP 53",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PACIENCIA",
+  "endereco": "AVENIDA HERMINIA AURELIO SAMPAIO 105",
+  "lat": -22.91985,
+  "lon": -43.6391
+ },
+ {
+  "cnes": "3069680",
+  "nome": "SEAP CGSP RJ AMB CADEIA PUBLICA PEDROLINO WERLING OLIVEIRA",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "RUA EMILIO MAURELL FILHO 77",
+  "lat": -22.903,
+  "lon": -43.208
+ },
+ {
+  "cnes": "3069699",
+  "nome": "SEAP CGSP RJ AMBULATORIO INST PENAL OSCAR STEVENSON",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BENFICA",
+  "endereco": "RUA CELIO NASCIMENTO 1",
+  "lat": -22.8903925,
+  "lon": -43.237592
+ },
+ {
+  "cnes": "3069729",
+  "nome": "SEAP CGSP RJ AMB CADEIA PUBLICA PAULO ROBERTO ROCHA",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "ESTRADA GENERAL EMILIO MAURELL FILHO S/N",
+  "lat": -22.903,
+  "lon": -43.208
+ },
+ {
+  "cnes": "3069796",
+  "nome": "SEAP CGSP RJ AMB PRESIDIO ELIZABETH SA REGO",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "ESTRADA GENERAL EMILIO MAURELL FILHO 1905",
+  "lat": -22.903,
+  "lon": -43.208
+ },
+ {
+  "cnes": "3416321",
+  "nome": "SMS CF ANTONIO GONCALVES DA SILVA AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "REALENGO",
+  "endereco": "ESTRADA DO ENGENHO NOVO S/N",
+  "lat": -22.866117,
+  "lon": -43.425547
+ },
+ {
+  "cnes": "3416356",
+  "nome": "SMS CMS BUA BOANERGES BORGES DA FONSECA AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "MAGALHAES BASTOS",
+  "endereco": "RUA LARANJEIRAS DO SUL S/N",
+  "lat": -22.876831,
+  "lon": -43.411092
+ },
+ {
+  "cnes": "3416372",
+  "nome": "SMS CF ROSINO BACCARINI AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "RUA ARAQUEM S/N",
+  "lat": -22.854969,
+  "lon": -43.463397
+ },
+ {
+  "cnes": "3567508",
+  "nome": "SMS CMS RAPHAEL DE PAULA SOUZA AP 40",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "JACAREPAGUA",
+  "endereco": "ESTRADA DE CURICICA 2000",
+  "lat": -22.9540972,
+  "lon": -43.3922857
+ },
+ {
+  "cnes": "3567540",
+  "nome": "SMS CF ANA GONZAGA AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "INHOAIBA",
+  "endereco": "PRACA JOAO WESLEY 07",
+  "lat": -22.912705,
+  "lon": -43.595099
+ },
+ {
+  "cnes": "3567559",
+  "nome": "SMS CF VALDECIR SALUSTIANO CARDOZO AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "COSMOS",
+  "endereco": "PRACA MANOEL MARIZ S/N",
+  "lat": -22.91513059,
+  "lon": -43.61059924
+ },
+ {
+  "cnes": "3567567",
+  "nome": "SMS CF ALKINDAR SOARES PEREIRA FILHO AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "GUARATIBA",
+  "endereco": "ESTRADA DA PEDRA S/N",
+  "lat": -22.97575646,
+  "lon": -43.64846671
+ },
+ {
+  "cnes": "3784959",
+  "nome": "SMS CMS JOAO CANDIDO AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PENHA CIRCULAR",
+  "endereco": "AV LOBO JR 83",
+  "lat": -22.821794,
+  "lon": -43.271385
+ },
+ {
+  "cnes": "3784975",
+  "nome": "SMS CF ZILDA ARNS AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "COMPLEXO DO ALEMAO",
+  "endereco": "ESTRADA ITARARE 951",
+  "lat": -22.8636262,
+  "lon": -43.2685351
+ },
+ {
+  "cnes": "3785009",
+  "nome": "SMS CF VALERIA GOMES ESTEVES AP 53",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SEPETIBA",
+  "endereco": "RUA VITORIA REGIA 4",
+  "lat": -22.96142,
+  "lon": -43.70527
+ },
+ {
+  "cnes": "3785025",
+  "nome": "SMS CF RECANTO DO TROVADOR AP 22",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "VILA ISABEL",
+  "endereco": "RUA VISCONDE DE SANTA ISABEL 272",
+  "lat": -22.915215,
+  "lon": -43.260968
+ },
+ {
+  "cnes": "3796310",
+  "nome": "SMS CMS VILA CANOAS AP 21",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SAO CONRADO",
+  "endereco": "ESTRADA DAS CANOAS 610",
+  "lat": -22.99536389,
+  "lon": -43.26980653
+ },
+ {
+  "cnes": "3820599",
+  "nome": "SMS CF ARMANDO PALHARES AGUINAGA AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "REALENGO",
+  "endereco": "AV SANTA CRUZ S/N",
+  "lat": -22.878972,
+  "lon": -43.429867
+ },
+ {
+  "cnes": "4030990",
+  "nome": "SMS CF SAO SEBASTIAO AP 10",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CAJU",
+  "endereco": "RUA MONSENHOR MANOEL GOMES 630",
+  "lat": -22.8797251,
+  "lon": -43.2161542
+ },
+ {
+  "cnes": "4046307",
+  "nome": "SMS CMS HAMILTON LAND AP 40",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CIDADE DE DEUS",
+  "endereco": "AV EDGARD WERNECK 1601",
+  "lat": -22.9492295,
+  "lon": -43.3590259
+ },
+ {
+  "cnes": "4056167",
+  "nome": "SMS UNIDADES PRISIONAIS DE ATENCAO PRIMARIA AP 10",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SAO CRISTOVAO",
+  "endereco": "RUA BARTOLOMEU DE GUSMAO 100",
+  "lat": -22.905,
+  "lon": -43.23
+ },
+ {
+  "cnes": "4056221",
+  "nome": "SMS UNIDADES PRISIONAIS DE ATENCAO PRIMARIA AP 32",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "AGUA SANTA",
+  "endereco": "RUA MONTEIRO DA LUZ S/N",
+  "lat": -22.90534,
+  "lon": -43.30822
+ },
+ {
+  "cnes": "4056310",
+  "nome": "SMS UNIDADES PRISIONAIS DE ATENCAO PRIMARIA AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "GERICINO",
+  "endereco": "ESTRADA GUANDU DO SENA 1902",
+  "lat": -22.848936,
+  "lon": -43.486265
+ },
+ {
+  "cnes": "4178602",
+  "nome": "SMS CMS ELIZA ABRANTES AP 32",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "LINS DE VASCONCELOS",
+  "endereco": "RUA AQUIDABA 1037",
+  "lat": -22.910319,
+  "lon": -43.29048
+ },
+ {
+  "cnes": "4351754",
+  "nome": "SEPPEN CGSP RJ INSTITUTO PENAL CANDIDO MENDES",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CENTRO",
+  "endereco": "RUA CAMERINO 41",
+  "lat": -22.66558,
+  "lon": -43.28592
+ },
+ {
+  "cnes": "4558154",
+  "nome": "SMS CF MARACANA AP 22",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SAO CRISTOVAO",
+  "endereco": "AVENIDA BARTOLOMEU DE GUSMAO 1001",
+  "lat": -22.908314,
+  "lon": -43.23137
+ },
+ {
+  "cnes": "4589432",
+  "nome": "SMS CMS ANTONIO RIBEIRO NETTO AP 10",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CENTRO",
+  "endereco": "RUA TREZE DE MAIO 23",
+  "lat": -22.90926,
+  "lon": -43.17686
+ },
+ {
+  "cnes": "4723066",
+  "nome": "SEAP CGSP RJ AMB INSTITUTO PENAL SANTO EXPEDITO",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "ESTRADA DO GUANDU DO SENA 1902",
+  "lat": -22.85813,
+  "lon": -43.52999
+ },
+ {
+  "cnes": "4723082",
+  "nome": "SEAP CGSP RJ CASA DO ALBERGADO CRISPIM VENTINO",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BENFICA",
+  "endereco": "RUA CELIO NASCIMENTO S/N",
+  "lat": -22.87665,
+  "lon": -43.22787
+ },
+ {
+  "cnes": "5044685",
+  "nome": "SMS CF ENFERMEIRA EDMA VALADAO AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "ACARI",
+  "endereco": "AV BRASIL 18476",
+  "lat": -22.82503,
+  "lon": -43.33788
+ },
+ {
+  "cnes": "5154197",
+  "nome": "SMS CF DAVID CAPISTRANO FILHO AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "INHOAIBA",
+  "endereco": "AVENIDA CESARIO DE MELO S/N",
+  "lat": -22.91137083,
+  "lon": -43.53474826
+ },
+ {
+  "cnes": "5179726",
+  "nome": "SMS CF ALOYSIO AUGUSTO NOVIS AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PENHA CIRCULAR",
+  "endereco": "AVENIDA BRAS DE PINA 651",
+  "lat": -22.83765657,
+  "lon": -43.290104
+ },
+ {
+  "cnes": "5315026",
+  "nome": "SMS CMS FAZENDA BOTAFOGO AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "COELHO NETO",
+  "endereco": "RUA ARNALDO GUINLE S/N",
+  "lat": -22.82642,
+  "lon": -43.35647
+ },
+ {
+  "cnes": "5315050",
+  "nome": "SMS CMS PORTUS E QUITANDA AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PAVUNA",
+  "endereco": "RUA JORGE NOGUEIRA S/N",
+  "lat": -22.8173,
+  "lon": -43.36651
+ },
+ {
+  "cnes": "5358612",
+  "nome": "SMS CMS CASA BRANCA AP 22",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "TIJUCA",
+  "endereco": "ESTRADA DA CASA BRANCA 200",
+  "lat": -22.9363826399,
+  "lon": -43.2488167699
+ },
+ {
+  "cnes": "5417708",
+  "nome": "SMS CF SOUZA MARQUES AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "MADUREIRA",
+  "endereco": "PRACA PATRIARCA S/N",
+  "lat": -22.87726,
+  "lon": -43.34169
+ },
+ {
+  "cnes": "5447798",
+  "nome": "SMS CF HONORIO JOSE DE ANDRADE AP 32",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PIEDADE",
+  "endereco": "RUA DA CAPELA 96",
+  "lat": -22.8918801,
+  "lon": -43.3099739
+ },
+ {
+  "cnes": "5456932",
+  "nome": "SMS FIOCRUZ ENSP CSE GERMANO SINVAL FARIA AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "MANGUINHOS",
+  "endereco": "RUA LEOPOLDO BULHOES 1480",
+  "lat": -22.877722183976363,
+  "lon": -43.25023412704468
+ },
+ {
+  "cnes": "5457009",
+  "nome": "SMS CMS IRACI LOPES AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "VIGARIO GERAL",
+  "endereco": "RUA ANTONIO MENDES 02",
+  "lat": -22.807289,
+  "lon": -43.303859
+ },
+ {
+  "cnes": "5465877",
+  "nome": "SMS CMS NOVO PALMARES AP 40",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "VARGEM PEQUENA",
+  "endereco": "RUA JACARANDA 16",
+  "lat": -22.98954223735578,
+  "lon": -43.461136657670565
+ },
+ {
+  "cnes": "5465885",
+  "nome": "SMS CMS SANTA MARIA AP 40",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "JACAREPAGUA",
+  "endereco": "ESTRADA DO RIO PEQUENO S/N",
+  "lat": -22.9158391,
+  "lon": -43.4209125
+ },
+ {
+  "cnes": "5467136",
+  "nome": "SMS CMS PARQUE ROYAL AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PORTUGUESA ILHA DO",
+  "endereco": "RUA JORNALISTA ALAIDE PIRES 25",
+  "lat": -22.7948159,
+  "lon": -43.2097175
+ },
+ {
+  "cnes": "5476607",
+  "nome": "SMS CF ADIB JATENE AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "MARE",
+  "endereco": "AVENIDA BENTO RIBEIRO DANTAS S/N",
+  "lat": -22.86544956373263,
+  "lon": -43.239301443099976
+ },
+ {
+  "cnes": "5476844",
+  "nome": "SMS CMS VILA DO JOAO AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "MARE",
+  "endereco": "RUA 17 S/N",
+  "lat": -22.87356,
+  "lon": -43.23981
+ },
+ {
+  "cnes": "5511607",
+  "nome": "SEAP CGSP RJ AMB INSTITUTO PENAL BENJAMIM DE MORAES",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "ESTRADA GENERAL EMILIO MAURELL FILHO S/N",
+  "lat": -22.903,
+  "lon": -43.208
+ },
+ {
+  "cnes": "5511690",
+  "nome": "SEAP CGSP RJ AMB PENITENCIARIA GABRIEL FERREIRA CASTILHO",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "ESTRADA GENERAL EMILIO MAURELL FILHO S/N",
+  "lat": -22.903,
+  "lon": -43.208
+ },
+ {
+  "cnes": "5546583",
+  "nome": "SMS CMS CATIRI AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "RUA TRES MARIAS S/N",
+  "lat": -22.847722,
+  "lon": -43.471519
+ },
+ {
+  "cnes": "5546591",
+  "nome": "SMS CF MARIA JOSE DE SOUSA BARBOSA AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "ESTRADA DO TAQUARAL 100",
+  "lat": -22.864247,
+  "lon": -43.474733
+ },
+ {
+  "cnes": "5598435",
+  "nome": "SMS CMS TIA ALICE AP 32",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SAO FRANCISCO XAVIER",
+  "endereco": "R SANTOS MELLO 73",
+  "lat": -22.90040395,
+  "lon": -43.2426096
+ },
+ {
+  "cnes": "5620287",
+  "nome": "SMS CF AGENOR DE MIRANDA ARAUJO NETO AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CAMPO GRANDE",
+  "endereco": "ESTRADA DO MATO ALTO S/N",
+  "lat": -22.9466948754,
+  "lon": -43.5764273078
+ },
+ {
+  "cnes": "5621801",
+  "nome": "SMS CSE LAPA AP 10",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CENTRO",
+  "endereco": "RUA DO RIACHUELO 43",
+  "lat": -22.9144,
+  "lon": -43.1813
+ },
+ {
+  "cnes": "5670357",
+  "nome": "SMS CMS VILA DO CEU AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "COSMOS",
+  "endereco": "RUA GUARUJA 69",
+  "lat": -22.90296,
+  "lon": -43.208005
+ },
+ {
+  "cnes": "5879655",
+  "nome": "SMS CMS ALICE TOLEDO TIBIRICA AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "IRAJA",
+  "endereco": "RUA JURITI S/N",
+  "lat": -22.8302,
+  "lon": -43.32794
+ },
+ {
+  "cnes": "6023320",
+  "nome": "SMS CF AUGUSTO BOAL AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "MARE",
+  "endereco": "AV GUILHERME MAXWEL 901",
+  "lat": -22.8656068097,
+  "lon": -43.2419682697
+ },
+ {
+  "cnes": "6023916",
+  "nome": "SMS CF FIORELLO RAYMUNDO AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "RUA ACAFRAO S/N",
+  "lat": -22.867869,
+  "lon": -43.456908
+ },
+ {
+  "cnes": "6023975",
+  "nome": "SMS CF DONA ZICA AP 10",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SAO FRANCISCO XAVIER",
+  "endereco": "RUA JOAO RODRIGUES 43",
+  "lat": -22.9014,
+  "lon": -43.243
+ },
+ {
+  "cnes": "6023983",
+  "nome": "SMS CSE SAO FRANCISCO DE ASSIS AP 10",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CIDADE NOVA",
+  "endereco": "RUA AFONSO CAVALCANTI 20",
+  "lat": -22.90925,
+  "lon": -43.20189
+ },
+ {
+  "cnes": "6026737",
+  "nome": "SMS CMS ADELINO SIMOES NOVA SEPETIBA AP 53",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SEPETIBA",
+  "endereco": "AVENIDA SETE S/N",
+  "lat": -22.95601,
+  "lon": -43.68591
+ },
+ {
+  "cnes": "6028233",
+  "nome": "SMS CF ESTACIO DE SA AP 10",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "RIO COMPRIDO",
+  "endereco": "RUA DO BISPO 159",
+  "lat": -22.92559,
+  "lon": -43.21485
+ },
+ {
+  "cnes": "6029825",
+  "nome": "SMS CMS CARLOS ALBERTO NASCIMENTO AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CAMPO GRANDE",
+  "endereco": "PRACA MAJOR VIEIRA DE MELO 0",
+  "lat": -22.9184611274,
+  "lon": -43.5583563369
+ },
+ {
+  "cnes": "6029841",
+  "nome": "SMS CF ROGERIO ROCCO AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "COSMOS",
+  "endereco": "ESTRADA DO ENCANAMENTO S/N",
+  "lat": -22.8916633503,
+  "lon": -43.6091138996
+ },
+ {
+  "cnes": "6029922",
+  "nome": "SMS CMS AGUIAR TORRES AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "INHOAIBA",
+  "endereco": "ESTRADA DE INHOAIBA 849",
+  "lat": -22.89,
+  "lon": -43.59
+ },
+ {
+  "cnes": "6029965",
+  "nome": "SMS CF MARCOS VALADAO AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "ACARI",
+  "endereco": "AV PASTOR MARTIN LUTHER KING JR 10976",
+  "lat": -22.82537,
+  "lon": -43.34757
+ },
+ {
+  "cnes": "6033121",
+  "nome": "SMS CMS ANTENOR NASCENTES AP 32",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "LINS DE VASCONCELOS",
+  "endereco": "RUA PROFESSOR ANTENOR NASCENTES 125",
+  "lat": -22.906407,
+  "lon": -43.274171
+ },
+ {
+  "cnes": "6272053",
+  "nome": "SMS CF SANTA MARTA AP 21",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BOTAFOGO",
+  "endereco": "RUA SAO CLEMENTE 312",
+  "lat": -22.95001,
+  "lon": -43.19259
+ },
+ {
+  "cnes": "6387152",
+  "nome": "SMS CF OLIMPIA ESTEVES AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PADRE MIGUEL",
+  "endereco": "RUA OLIMPIA ESTEVES S/N",
+  "lat": -22.888497,
+  "lon": -43.446811
+ },
+ {
+  "cnes": "6496989",
+  "nome": "SMS CF CANTAGALO PAVAO PAVAOZINHO AP 21",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "COPACABANA",
+  "endereco": "LADEIRA SAINT ROMAN 172",
+  "lat": -22.981562,
+  "lon": -43.196405
+ },
+ {
+  "cnes": "6503772",
+  "nome": "SMS CF MARIA DO SOCORRO ROCINHA AP 21",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "ROCINHA",
+  "endereco": "ESTRADA DA GAVEA 522",
+  "lat": -22.98940176,
+  "lon": -43.25240008
+ },
+ {
+  "cnes": "6506232",
+  "nome": "SMS CF RINALDO DE LAMARE AP 21",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SAO CONRADO",
+  "endereco": "AV NIEMEYER 776",
+  "lat": -22.9933412,
+  "lon": -43.2526851
+ },
+ {
+  "cnes": "6514022",
+  "nome": "SMS CF VICTOR VALLA AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "MANGUINHOS",
+  "endereco": "AVENIDA DOM HELDER CAMARA 1390",
+  "lat": -22.890109,
+  "lon": -43.2458976
+ },
+ {
+  "cnes": "6524486",
+  "nome": "SMS CF RODRIGO Y AGUILAR ROIG AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "COMPLEXO DO ALEMAO",
+  "endereco": "ESTRADA DO ITARARE 650",
+  "lat": -22.86042,
+  "lon": -43.26795
+ },
+ {
+  "cnes": "6559727",
+  "nome": "SMS CF ILZO MOTTA DE MELLO AP 53",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PACIENCIA",
+  "endereco": "AVENIDA CESARIO DE MELO 11485",
+  "lat": -22.92141,
+  "lon": -43.644471
+ },
+ {
+  "cnes": "6559735",
+  "nome": "SMS CF LENICE MARIA MONTEIRO COELHO AP 53",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SANTA CRUZ",
+  "endereco": "RUA JOSE CARLOS MATTA MACHADO S/N",
+  "lat": -22.9092,
+  "lon": -43.66418
+ },
+ {
+  "cnes": "6568491",
+  "nome": "SMS CF MARIA SEBASTIANA DE OLIVEIRA AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "TAUA",
+  "endereco": "AVENIDA DOS MAGISTERIOS S/N",
+  "lat": -22.7966,
+  "lon": -43.191
+ },
+ {
+  "cnes": "6571956",
+  "nome": "SMS CF JOSUETE SANTANNA DE OLIVEIRA AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "GUADALUPE",
+  "endereco": "RUA LUIZ COUTINHO CAVALCANTI S/N",
+  "lat": -22.84876,
+  "lon": -43.37138
+ },
+ {
+  "cnes": "6572014",
+  "nome": "SMS CF LOURENCO DE MELLO AP 53",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PACIENCIA",
+  "endereco": "RUA CORONEL TITO PORTO CARRERO S/N",
+  "lat": -22.91783,
+  "lon": -43.64275
+ },
+ {
+  "cnes": "6581994",
+  "nome": "SMS CF JOSE ANTONIO CIRAUDO AP 53",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SANTA CRUZ",
+  "endereco": "AVENIDA AREIA BRANCA 1428",
+  "lat": -22.9381,
+  "lon": -43.68643
+ },
+ {
+  "cnes": "6618855",
+  "nome": "SMS CF SERGIO AROUCA AP 53",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SANTA CRUZ",
+  "endereco": "RUA DO IMPERIO S/N",
+  "lat": -22.9187,
+  "lon": -43.69421
+ },
+ {
+  "cnes": "6618863",
+  "nome": "SMS CF HELANDE DE MELLO GONCALVES AP 53",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PACIENCIA",
+  "endereco": "ESTRADA DE PACIENCIA S/N",
+  "lat": -22.91816,
+  "lon": -43.62898
+ },
+ {
+  "cnes": "6618871",
+  "nome": "SMS CF JAMIL HADDAD AP 53",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PACIENCIA",
+  "endereco": "RUA SOLDADO JOAO ROTELO S/N",
+  "lat": -22.88345,
+  "lon": -43.63999
+ },
+ {
+  "cnes": "6632831",
+  "nome": "SMS CF CHAPEU MANGUEIRA E BABILONIA AP 21",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "LEME",
+  "endereco": "LADEIRA ARI BARROSO S/N",
+  "lat": -22.96057728,
+  "lon": -43.16926526
+ },
+ {
+  "cnes": "6635709",
+  "nome": "SMS CF JOSE DE PAULA LOPES PONTES AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "GUARATIBA",
+  "endereco": "RUA JABURU S/N",
+  "lat": -22.95768,
+  "lon": -43.60797
+ },
+ {
+  "cnes": "6648371",
+  "nome": "SMS CF HANS JURGEN FERNANDO DOHMANN AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "GUARATIBA",
+  "endereco": "ESTRADA DO PIAI S/N",
+  "lat": -22.9845685004,
+  "lon": -43.6603680598
+ },
+ {
+  "cnes": "6660185",
+  "nome": "SMS CF DEOLINDO COUTO AP 53",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SANTA CRUZ",
+  "endereco": "RUA SANTO AUGURIO 40",
+  "lat": -22.91983,
+  "lon": -43.67527
+ },
+ {
+  "cnes": "6664040",
+  "nome": "SMS CF HEITOR DOS PRAZERES AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BRAS DE PINA",
+  "endereco": "RUA IGUAPERIBA 00",
+  "lat": -22.82309314,
+  "lon": -43.28213743
+ },
+ {
+  "cnes": "6664075",
+  "nome": "SMS CF FELIPPE CARDOSO AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PENHA",
+  "endereco": "AVENIDA NOSSA SENHORA DA PENHA 42",
+  "lat": -22.84261,
+  "lon": -43.27896
+ },
+ {
+  "cnes": "6664164",
+  "nome": "SMS CMS SAO GODOFREDO AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PENHA",
+  "endereco": "RUA SAO GODOFREDO 45",
+  "lat": -22.8369444,
+  "lon": -43.2777778
+ },
+ {
+  "cnes": "6671020",
+  "nome": "SMS CF EDSON ABDALLA SAAD AP 53",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SANTA CRUZ",
+  "endereco": "AVENIDA CESARIO DE MELO 25",
+  "lat": -22.9315,
+  "lon": -43.65571
+ },
+ {
+  "cnes": "6677711",
+  "nome": "SMS CF DALMIR DE ABREU SALGADO AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "GUARATIBA",
+  "endereco": "ESTRADA DO MAGARCA 1831",
+  "lat": -22.941959934,
+  "lon": -43.5909703012
+ },
+ {
+  "cnes": "6681379",
+  "nome": "SMS CF HERBERT JOSE DE SOUZA AP 32",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "TOMAS COELHO",
+  "endereco": "AVENIDA PASTOR MARTIN LUTHER KING JUNIOR 4776",
+  "lat": -22.8633847,
+  "lon": -43.306754
+ },
+ {
+  "cnes": "6683851",
+  "nome": "SMS CF SAMUEL PENHA VALLE AP 53",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SANTA CRUZ",
+  "endereco": "AV CESARIO DE MELO 12574",
+  "lat": -22.92753,
+  "lon": -43.65236
+ },
+ {
+  "cnes": "6688152",
+  "nome": "SMS CF IZABEL DOS SANTOS AP 32",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "ENGENHO NOVO",
+  "endereco": "RUA DOIS DE MAIO 220",
+  "lat": -22.898669,
+  "lon": -43.263744
+ },
+ {
+  "cnes": "6713564",
+  "nome": "SMS CF ANNA NERY AP 32",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "ROCHA",
+  "endereco": "RUA ANA NERI COM RUA GENERAL BELFORD S/N",
+  "lat": -22.900553,
+  "lon": -43.252266
+ },
+ {
+  "cnes": "6716598",
+  "nome": "SMS CF MAURY ALVES DE PINHO AP 40",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "VARGEM PEQUENA",
+  "endereco": "ESTRADA DOS BANDEIRANTES 11227",
+  "lat": -22.9918671,
+  "lon": -43.4324385
+ },
+ {
+  "cnes": "6742130",
+  "nome": "SMS CF EMYGDIO ALVES COSTA FILHO AP 32",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PILARES",
+  "endereco": "RUA DO LAZER 153",
+  "lat": -22.881505,
+  "lon": -43.287658
+ },
+ {
+  "cnes": "6761704",
+  "nome": "SMS CF MARIA DE AZEVEDO RODRIGUES PEREIRA AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PARQUE ANCHIETA",
+  "endereco": "PRACA PROFESSORA SANTINHA S/N",
+  "lat": -22.83389,
+  "lon": -43.40683
+ },
+ {
+  "cnes": "6762042",
+  "nome": "SMS CF EDNEY CANAZARO DE OLIVEIRA AP 32",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SAMPAIO",
+  "endereco": "AVENIDA MARECHAL RONDOM C RUA ANTUNES GARCIA S/N",
+  "lat": -22.9038569,
+  "lon": -43.2626617
+ },
+ {
+  "cnes": "6784720",
+  "nome": "SMS CMS ITANHANGA AP 40",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "ITANHANGA",
+  "endereco": "ESTRADA DO ITANHANGA 270",
+  "lat": -22.9964754,
+  "lon": -43.3143559
+ },
+ {
+  "cnes": "6793231",
+  "nome": "SMS CF EPITACIO SOARES REIS AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PAVUNA",
+  "endereco": "AV CHISOSTOMO PIMENTEL DE OLIVEIRA S/N",
+  "lat": -22.81331,
+  "lon": -43.37301
+ },
+ {
+  "cnes": "6804209",
+  "nome": "SMS CF ASSIS VALENTE AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "GALEAO",
+  "endereco": "EST DAS CANARIAS COM AV BRAS CRISPIN PRACA S/N",
+  "lat": -22.81104531,
+  "lon": -43.22718071
+ },
+ {
+  "cnes": "6808077",
+  "nome": "SMS CF ANTHIDIO DIAS DA SILVEIRA AP 32",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "JACAREZINHO",
+  "endereco": "AVENIDA DOM HELDER CAMARA S/N",
+  "lat": -22.883676,
+  "lon": -43.254109
+ },
+ {
+  "cnes": "6820018",
+  "nome": "SMS CF BARBARA STARFIELD AP 32",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "DEL CASTILHO",
+  "endereco": "RUA VOLTA GRANDE S/N",
+  "lat": -22.877967,
+  "lon": -43.268802
+ },
+ {
+  "cnes": "6852203",
+  "nome": "SMS CF KELLY CRISTINA DE SA LACERDA SILVA AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SENADOR CAMARA",
+  "endereco": "AVENIDA CARLOS SAMPAIO CORREA S/N",
+  "lat": -22.887414,
+  "lon": -43.481981
+ },
+ {
+  "cnes": "6855709",
+  "nome": "SMS CF PADRE JOHN CRIBBIN PADRE JOAO AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "REALENGO",
+  "endereco": "ESTRADA MANOEL NOGUEIRA DE SA S/N",
+  "lat": -22.893536,
+  "lon": -43.419136
+ },
+ {
+  "cnes": "6864708",
+  "nome": "SMS CF MARIO DIAS ALENCAR AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "RUA MUCURIPE S/N",
+  "lat": -22.894142,
+  "lon": -43.488472
+ },
+ {
+  "cnes": "6869009",
+  "nome": "SMS CF ANA MARIA CONCEICAO DOS SANTOS CORREIA AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "VILA KOSMOS",
+  "endereco": "AVENIDA VICENTE DE CARVALHO 1086",
+  "lat": -22.84965,
+  "lon": -43.30613
+ },
+ {
+  "cnes": "6873960",
+  "nome": "SMS CF SERGIO VIEIRA DE MELLO AP 10",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CATUMBI",
+  "endereco": "AVENIDA TRINTA E UM DE MARCO S/N",
+  "lat": -22.3228,
+  "lon": -43.1229
+ },
+ {
+  "cnes": "6901042",
+  "nome": "SMS CF NILDO EYMAR DE ALMEIDA AGUIAR AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "REALENGO",
+  "endereco": "ESTRADA GENERAL AMERICANO FREIRE S/N",
+  "lat": -22.863,
+  "lon": -43.444836
+ },
+ {
+  "cnes": "6914152",
+  "nome": "SMS CF BIBI VOGEL AP 32",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "ENGENHO DA RAINHA",
+  "endereco": "ESTRADA ADHEMAR BEBIANO 3686",
+  "lat": -22.8653441,
+  "lon": -43.2913272
+ },
+ {
+  "cnes": "6919626",
+  "nome": "SMS CF SERGIO NICOLAU AMIN AP 32",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "DEL CASTILHO",
+  "endereco": "PRACA DA CONFEDERACAO SUICA S/N",
+  "lat": -22.877618,
+  "lon": -43.27519
+ },
+ {
+  "cnes": "6922031",
+  "nome": "SMS CMS MANOEL GUILHERME DA SILVEIRA FILHO AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "AV RIBEIRO DANTAS 571",
+  "lat": -22.870583,
+  "lon": -43.457264
+ },
+ {
+  "cnes": "6926797",
+  "nome": "SMS CMS RODOLPHO ROCCO AP 32",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "INHAUMA",
+  "endereco": "ESTRADA ADHEMAR BEBIANO 339",
+  "lat": -22.8724351,
+  "lon": -43.2752249
+ },
+ {
+  "cnes": "6927254",
+  "nome": "SMS CMS NEWTON BETHLEM AP 40",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PRACA SECA",
+  "endereco": "RUA BARAO 260",
+  "lat": -22.8937443,
+  "lon": -43.3588734
+ },
+ {
+  "cnes": "6927289",
+  "nome": "SMS CF OTTO ALVES DE CARVALHO AP 40",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "JACAREPAGUA",
+  "endereco": "AVENIDA ENGENHEIRO SOUZA FILHO S/N",
+  "lat": -22.9688461,
+  "lon": -43.3361689
+ },
+ {
+  "cnes": "6927319",
+  "nome": "SMS CF PADRE JOSE DE AZEVEDO TIUBA AP 40",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "GARDENIA AZUL",
+  "endereco": "RUA ACAPORI S/N",
+  "lat": -22.960428,
+  "lon": -43.3530601
+ },
+ {
+  "cnes": "6932916",
+  "nome": "SMS CF JOAOSINHO TRINTA AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "VIGARIO GERAL",
+  "endereco": "RUA ANAMA PRACA JOSE DA MATTA S/N",
+  "lat": -22.8158263,
+  "lon": -43.3038729
+ },
+ {
+  "cnes": "6974708",
+  "nome": "SMS CF MAESTRO CELESTINO AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "MARECHAL HERMES",
+  "endereco": "RUA LOURENCO MARQUES 70",
+  "lat": -22.84831,
+  "lon": -43.36145
+ },
+ {
+  "cnes": "6996892",
+  "nome": "SEAP CGSP RJ AMB PENITENCIARIA BANDEIRA STAMPA",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "ESTRADA GENERAL EMILIO MAUREL FILHO S/N",
+  "lat": -22.903,
+  "lon": -43.208
+ },
+ {
+  "cnes": "6996914",
+  "nome": "SEPPEN RJ AMBULATORIO CAD PUBLICA JOSE FREDERICO MARQUES",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BENFICA",
+  "endereco": "RUA CELIO NASCIMENTO S/N",
+  "lat": -22.888891,
+  "lon": -43.235739
+ },
+ {
+  "cnes": "6996922",
+  "nome": "SEAP CGSP RJ AMB CADEIA PUBLICA JOAQUIM FERREIRA DE SOUZA",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "ESTRADA GENERAL EMILIO MAUREL FILHO S/N",
+  "lat": -22.87665,
+  "lon": -43.22787
+ },
+ {
+  "cnes": "7021771",
+  "nome": "SMS CF RAIMUNDO ALVES NASCIMENTO AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "GUADALUPE",
+  "endereco": "RUA MARCOS DE MACEDO S/N",
+  "lat": -22.84192,
+  "lon": -43.3762
+ },
+ {
+  "cnes": "7036884",
+  "nome": "SMS CF SONIA MARIA FERREIRA MACHADO AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SANTISSIMO",
+  "endereco": "ESTRADA DA POSSE S/N",
+  "lat": -22.87385,
+  "lon": -43.51849
+ },
+ {
+  "cnes": "7036914",
+  "nome": "SMS CF ANTONIO GONCALVES VILLA SOBRINHO AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CAMPO GRANDE",
+  "endereco": "ESTRADA DO CAMPINHO 2899",
+  "lat": -22.8922289798,
+  "lon": -43.5904461197
+ },
+ {
+  "cnes": "7052049",
+  "nome": "SMS CF CARIOCA AP 32",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "ROCHA",
+  "endereco": "RUA BERGAMO 320",
+  "lat": -22.895056,
+  "lon": -43.246296
+ },
+ {
+  "cnes": "7088574",
+  "nome": "SMS CF MANOEL FERNANDES DE ARAUJO AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PAVUNA",
+  "endereco": "RUA LAUDO DE CAMARGO S/N",
+  "lat": -22.81637,
+  "lon": -43.38184
+ },
+ {
+  "cnes": "7108265",
+  "nome": "SMS CF DANTE ROMANO JUNIOR AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "MARECHAL HERMES",
+  "endereco": "RUA CAROLINA MACHADO S/N",
+  "lat": -22.86003,
+  "lon": -43.37054
+ },
+ {
+  "cnes": "7119798",
+  "nome": "SMS CF CARLOS NERY DA COSTA FILHO AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "QUINTINO BOCAIUVA",
+  "endereco": "RUA CLARIMUNDO DE MELO 847",
+  "lat": -22.89129,
+  "lon": -43.32441
+ },
+ {
+  "cnes": "7414226",
+  "nome": "SMS CMS HELIO PELLEGRINO AP 22",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PRACA DA BANDEIRA",
+  "endereco": "RUA DO MATOSO 96",
+  "lat": -22.914218,
+  "lon": -43.213089
+ },
+ {
+  "cnes": "7523246",
+  "nome": "SMS CF NELIO DE OLIVEIRA AP 10",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "GAMBOA",
+  "endereco": "RUA RIVADAVIA CORREA 188",
+  "lat": -22.89725,
+  "lon": -43.19661
+ },
+ {
+  "cnes": "7638086",
+  "nome": "SMS RIO AMB ATENCAO PRIMARIA PRISIONAL AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "GEN EMILIO MAURELL FILHO 1100",
+  "lat": -22.8626399,
+  "lon": -42.5933108
+ },
+ {
+  "cnes": "7692390",
+  "nome": "SEPPEN CGSP RJ AMB UNIDADE MATERNO INFANTIL",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "ESTRADA GUANDU DO SENA 1902",
+  "lat": -22.90839,
+  "lon": -43.20744
+ },
+ {
+  "cnes": "7717024",
+  "nome": "SEAP CGSP RJ AMB PENITENCIARIA LAERCIO DA COSTA PELEGRINO",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "ESTR GENERAL EMILIO MAURELL FILHO S/N",
+  "lat": -22.903,
+  "lon": -43.208
+ },
+ {
+  "cnes": "7722494",
+  "nome": "SMS CF FAIM PEDRO AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "REALENGO",
+  "endereco": "RUA MARECHAL AGRICOLA S/N",
+  "lat": -22.872742,
+  "lon": -43.432256
+ },
+ {
+  "cnes": "7723296",
+  "nome": "SMS CF EVERTON DE SOUZA SANTOS AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SENADOR VASCONCELOS",
+  "endereco": "ESTRADA DE MORICABA S/N",
+  "lat": -22.89912,
+  "lon": -43.53475
+ },
+ {
+  "cnes": "7810172",
+  "nome": "SMS CF SANDRA REGINA SAMPAIO DE SOUZA AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SENADOR CAMARA",
+  "endereco": "AVENIDA SANTA CRUZ S/N",
+  "lat": -22.882425,
+  "lon": -43.487383
+ },
+ {
+  "cnes": "7856954",
+  "nome": "SMS CMS NEWTON ALVES CARDOZO AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "JARDIM CARIOCA",
+  "endereco": "RUA DR ANTONIO MONTEIRO 191",
+  "lat": -22.80913,
+  "lon": -43.18928
+ },
+ {
+  "cnes": "7873565",
+  "nome": "SMS CF JOSE DE SOUZA HERDY AP 40",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BARRA DA TIJUCA",
+  "endereco": "AVENIDA AYRTON SENNA 2200",
+  "lat": -22.992491281200927,
+  "lon": -43.36446940898895
+ },
+ {
+  "cnes": "7874162",
+  "nome": "SMS CF WILSON MELLO SANTOS ZICO AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "VILA KENNEDY",
+  "endereco": "ESTRADA SARGENTO MIGUEL FILHO S/N",
+  "lat": -22.860081,
+  "lon": -43.487703
+ },
+ {
+  "cnes": "7892802",
+  "nome": "SMS CF ADOLFO FERREIRA DE CARVALHO AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BARROS FILHO",
+  "endereco": "ESTRADA JOAO PAULO 1007",
+  "lat": -22.84109,
+  "lon": -43.36183
+ },
+ {
+  "cnes": "7892810",
+  "nome": "SMS CF BARBARA MOSLEY DE SOUZA AP 40",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "ANIL",
+  "endereco": "AVENIDA OTAVIO MALTA S/N",
+  "lat": -22.9542626,
+  "lon": -43.3423479
+ },
+ {
+  "cnes": "7892829",
+  "nome": "SMS CF HELENA BESSERMAN VIANNA AP 40",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "JACAREPAGUA",
+  "endereco": "VIA LIGHT S/N",
+  "lat": -22.973981461421044,
+  "lon": -43.33016395568848
+ },
+ {
+  "cnes": "7894554",
+  "nome": "SMS CF ISABELA SEVERO DA SILVA AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CAMPO GRANDE",
+  "endereco": "RUA VOTORANTIM 664",
+  "lat": -22.95767678,
+  "lon": -43.53765
+ },
+ {
+  "cnes": "7896204",
+  "nome": "SMS CF ALICE DE JESUS REGO AP 53",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SANTA CRUZ",
+  "endereco": "ESTRADA DOS PALMARES S/N",
+  "lat": -22.88444,
+  "lon": -43.66632
+ },
+ {
+  "cnes": "7908237",
+  "nome": "SMS CF LECY RANQUINE AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "INHOAIBA",
+  "endereco": "ESTRADA DO CAMPINHO S/N",
+  "lat": -22.884885,
+  "lon": -43.208
+ },
+ {
+  "cnes": "7985657",
+  "nome": "SMS CF EIDIMIR THIAGO DE SOUZA AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CORDOVIL",
+  "endereco": "RUA CORDOVIL 1242",
+  "lat": -22.8232239,
+  "lon": -43.3094967891522
+ },
+ {
+  "cnes": "7986505",
+  "nome": "SMS CF LUIZ CELIO PEREIRA AP 32",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "ABOLICAO",
+  "endereco": "RUA DA ABOLICAO 303",
+  "lat": -22.888298,
+  "lon": -43.296109
+ },
+ {
+  "cnes": "7990286",
+  "nome": "SMS CF LUIZ DE MORAES JUNIOR AP 21",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BOTAFOGO",
+  "endereco": "RUA GENERAL SEVERIANO 91",
+  "lat": -22.95326459,
+  "lon": -43.17674975
+ },
+ {
+  "cnes": "7995520",
+  "nome": "SMS CF MAICON SIQUEIRA AP 40",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CURICICA",
+  "endereco": "AVENIDA SALVADOR ALLENDE S/N",
+  "lat": -22.9624745,
+  "lon": -43.3932348
+ },
+ {
+  "cnes": "7996675",
+  "nome": "SMS CF GERSON BERGHER AP 40",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CAMPINHO",
+  "endereco": "RUA CANDIDO BENICIO S/N",
+  "lat": -22.9158965,
+  "lon": -43.3607955
+ },
+ {
+  "cnes": "7998678",
+  "nome": "SMS CF IVANIR DE MELLO AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "VILA MILITAR",
+  "endereco": "ESTRADA MARECHAL ALENCASTRO S/N",
+  "lat": -22.84736,
+  "lon": -43.3966
+ },
+ {
+  "cnes": "8062900",
+  "nome": "SMS CF DYMAS JOSEPH PELLEGRIN AP 40",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "ITANHANGA",
+  "endereco": "RUA SERGIO DE CARVALHO 75",
+  "lat": -22.9891325,
+  "lon": -43.2979826
+ },
+ {
+  "cnes": "8078106",
+  "nome": "SMS CF ANDARAI AP 22",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "ANDARAI",
+  "endereco": "RUA PAULO BRITO 409",
+  "lat": -22.9278056,
+  "lon": -43.2537669
+ },
+ {
+  "cnes": "8419485",
+  "nome": "SMS CF HERCULANO PINHEIRO AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "MADUREIRA",
+  "endereco": "AV MIN EDGARD ROMERO 276",
+  "lat": -22.8704,
+  "lon": -43.33415
+ },
+ {
+  "cnes": "8428492",
+  "nome": "SMS CF AZAURY ALENCASTRO JUNIOR AP 40",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "TAQUARA",
+  "endereco": "ESTRADA DO ENGENHO VELHO 1359",
+  "lat": -22.912273832887433,
+  "lon": -43.388174346191086
+ },
+ {
+  "cnes": "8428514",
+  "nome": "SMS CF HESIO DE ALBUQUERQUE CORDEIRO AP 40",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "JACAREPAGUA",
+  "endereco": "ESTRADA DO CAMORIM 205",
+  "lat": -22.969006171361617,
+  "lon": -43.41647396008268
+ },
+ {
+  "cnes": "9016805",
+  "nome": "SMS CF NILDA CAMPOS DE LIMA AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CORDOVIL",
+  "endereco": "RUA OLIVEIRA MELO S/N",
+  "lat": -22.827522,
+  "lon": -43.302427
+ },
+ {
+  "cnes": "9023089",
+  "nome": "SMS CF ROGERIO PINTO DA MOTA AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "REALENGO",
+  "endereco": "RUA MAGALHAES GANDAVO PRACA DO BOM CONSELHO 204",
+  "lat": -22.884858,
+  "lon": -43.415344
+ },
+ {
+  "cnes": "9045023",
+  "nome": "SMS CF OLGA PEREIRA PACHECO AP 32",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PIEDADE",
+  "endereco": "RUA ANA QUINTAO 348",
+  "lat": -22.8788771,
+  "lon": -43.3090978
+ },
+ {
+  "cnes": "9057706",
+  "nome": "SMS CF ESTIVADORES AP 10",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "SAO CRISTOVAO",
+  "endereco": "AVENIDA DO EXERCITO 99",
+  "lat": -22.90158,
+  "lon": -43.22438
+ },
+ {
+  "cnes": "9057722",
+  "nome": "SMS CF ADERSON FERNANDES AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "HONORIO GURGEL",
+  "endereco": "RUA URURAI S/N",
+  "lat": -22.83946,
+  "lon": -43.35589
+ },
+ {
+  "cnes": "9061398",
+  "nome": "SMS CF MEDALHISTA OLIMPICO BRUNO SCHMIDT AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CAMPO GRANDE",
+  "endereco": "RUA MANOEL JULIAO DE MEDEIROS S/N",
+  "lat": -22.8725500004,
+  "lon": -43.5783230004
+ },
+ {
+  "cnes": "9061401",
+  "nome": "SMS CF MEDALHISTA OLIMPICO ARTHUR ZANETTI AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CAMPO GRANDE",
+  "endereco": "AVENIDA MARECHAL DANTAS BARRETO S/N",
+  "lat": -22.8835313854,
+  "lon": -43.5580058819
+ },
+ {
+  "cnes": "9067078",
+  "nome": "SMS CF ODALEA FIRMO DUTRA AP 22",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "GRAJAU",
+  "endereco": "RUA BOTUCATU 633",
+  "lat": -22.9156235298,
+  "lon": -43.26099061
+ },
+ {
+  "cnes": "9071385",
+  "nome": "SMS CF ARTHUR BISPO DO ROSARIO AP 40",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "JACAREPAGUA",
+  "endereco": "RUA SAMPAIO CORREA S/N",
+  "lat": -22.937538693344173,
+  "lon": -43.38994149966739
+ },
+ {
+  "cnes": "9072640",
+  "nome": "SMS CF MESTRE MOLEQUINHO DO IMPERIO AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "ENGENHEIRO LEAL",
+  "endereco": "RUA IGUACU S/N",
+  "lat": -22.87459,
+  "lon": -43.32941
+ },
+ {
+  "cnes": "9072659",
+  "nome": "SMS CF WILMA COSTA AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "COCOTA",
+  "endereco": "PARQUE POETA MANUEL BANDEIRA S/N",
+  "lat": -22.9115715,
+  "lon": -43.17392843
+ },
+ {
+  "cnes": "9075143",
+  "nome": "SMS CF KLEBEL DE OLIVEIRA ROCHA AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "OLARIA",
+  "endereco": "PRACA CLOMIR TELES CERBINO S/N",
+  "lat": -22.850621,
+  "lon": -43.2733690001
+ },
+ {
+  "cnes": "9078983",
+  "nome": "SMS CF CYPRIANO DAS CHAGAS MEDEIROS AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "COELHO NETO",
+  "endereco": "RUA JUMIRIM 87",
+  "lat": -22.83622,
+  "lon": -43.34821
+ },
+ {
+  "cnes": "9079939",
+  "nome": "SMS CF MEDALHISTA OLIMPICO MAURICIO SILVA AP 10",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BENFICA",
+  "endereco": "AVENIDA CARLOS MATOSO CORREIA 0",
+  "lat": -22.876590361676566,
+  "lon": -43.227810859680176
+ },
+ {
+  "cnes": "9080163",
+  "nome": "SMS CF MEDALHISTA OLIMPICO RICARDO LUCARELLI SOUZA AP 10",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "ESTACIO",
+  "endereco": "RUA FREI CANECA S/N",
+  "lat": -22.91455,
+  "lon": -43.20121
+ },
+ {
+  "cnes": "9101764",
+  "nome": "SMS CF AMELIA DOS SANTOS FERREIRA AP 32",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "AGUA SANTA",
+  "endereco": "RUA POMPILIO DE ALBUQUERQUE 386",
+  "lat": -22.9028079,
+  "lon": -43.3043631
+ },
+ {
+  "cnes": "9107835",
+  "nome": "SMS CF VALTER FELISBINO DE SOUZA AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "RAMOS",
+  "endereco": "RUA DIOMEDES TROTA 259",
+  "lat": -22.8545398,
+  "lon": -43.264916
+ },
+ {
+  "cnes": "9111344",
+  "nome": "SMS CF CANDIDO RIBEIRO DA SILVA FILHO AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "VISTA ALEGRE",
+  "endereco": "AVENIDA SAO FELIX 601",
+  "lat": -22.83269,
+  "lon": -43.31226
+ },
+ {
+  "cnes": "9127100",
+  "nome": "SMS CF JOSE NEVES AP 40",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "JACAREPAGUA",
+  "endereco": "RUA QUINTANILHA S/N",
+  "lat": -22.9424251,
+  "lon": -43.351841
+ },
+ {
+  "cnes": "9128867",
+  "nome": "SMS CF AMAURY BOTTANY AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "IRAJA",
+  "endereco": "AV MONSENHOR FELIX 512",
+  "lat": -22.8463,
+  "lon": -43.32244
+ },
+ {
+  "cnes": "9131795",
+  "nome": "SMS CF ERIVALDO FERNANDES NOBREGA AP 32",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "MEIER",
+  "endereco": "RUA RIO GRANDE DO SUL 26",
+  "lat": -22.8983773,
+  "lon": -43.2785987
+ },
+ {
+  "cnes": "9131884",
+  "nome": "SMS CF DEPUTADO PEDRO FERNANDES FILHO AP 33",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "IRAJA",
+  "endereco": "PRACA NOSSA SENHORA DA APRESENTACAO S/N",
+  "lat": -22.83018,
+  "lon": -43.32822
+ },
+ {
+  "cnes": "9307265",
+  "nome": "SMS CF MARIA JOSE PAPERA DE AZEVEDO AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CAMPO GRANDE",
+  "endereco": "ESTRADA DA POSSE S/N",
+  "lat": -22.9029806181798,
+  "lon": -43.20798397064209
+ },
+ {
+  "cnes": "9311661",
+  "nome": "SMS CF ROMULO CARLOS TEIXEIRA AP 51",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "REALENGO",
+  "endereco": "PRACA MAROBA S/N",
+  "lat": -22.887553,
+  "lon": -43.431542
+ },
+ {
+  "cnes": "9345515",
+  "nome": "SMS CF DINIZ BATISTA DOS SANTOS AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "MARE",
+  "endereco": "AVENIDA BRIGADEIRO TROMPOWSKY S/N",
+  "lat": -22.846,
+  "lon": -43.245
+ },
+ {
+  "cnes": "9391983",
+  "nome": "SMS CMS JOSE PARANHOS FONTENELLE AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "PENHA",
+  "endereco": "RUA LEOPOLDINA REGO 700",
+  "lat": -22.84128,
+  "lon": -43.26928
+ },
+ {
+  "cnes": "9442251",
+  "nome": "SMS CF JEREMIAS MORAES DA SILVA AP 31",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "MARE",
+  "endereco": "RUA TEIXEIRA RIBEIRO S/N",
+  "lat": -22.854731,
+  "lon": -43.239575
+ },
+ {
+  "cnes": "9592148",
+  "nome": "SEAP CGSP RJ AMB CADEIA PUBLICA JOSE ANTONIO DA COSTA BARROS",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "BANGU",
+  "endereco": "ESTRADA GENERAL EMILIO MAURELL FILHO S/N",
+  "lat": -22.903,
+  "lon": -43.208
+ },
+ {
+  "cnes": "9715444",
+  "nome": "SMS CF DR MYRTES AMORELLI GONZAGA AP 52",
+  "tipo": "Centro de saúde / Clínica da Família",
+  "bairro": "CAMPO GRANDE",
+  "endereco": "ESTRADA DO LAMEIRAO PEQUENO S/N",
+  "lat": -22.94196,
+  "lon": -43.59097
+ },
+ {
+  "cnes": "2269368",
+  "nome": "SMS POLICLINICA HELIO PELLEGRINO AP 22",
+  "tipo": "Policlínica",
+  "bairro": "PRACA DA BANDEIRA",
+  "endereco": "DO MATOSO 96",
+  "lat": -22.9142922,
+  "lon": -43.2128345
+ },
+ {
+  "cnes": "2269740",
+  "nome": "SES RJ PAM COELHO NETO",
+  "tipo": "Policlínica",
+  "bairro": "COELHO NETO",
+  "endereco": "OUSELEY 355",
+  "lat": -22.8290193,
+  "lon": -43.3518601
+ },
+ {
+  "cnes": "2270048",
+  "nome": "SMS POLICLINICA MANOEL GUILHERME PAM BANGU AP 51",
+  "tipo": "Policlínica",
+  "bairro": "BANGU",
+  "endereco": "AV RIBEIRO DANTAS 571",
+  "lat": -22.870742,
+  "lon": -43.457089
+ },
+ {
+  "cnes": "2270064",
+  "nome": "SMS POLICLINICA NEWTON ALVES CARDOZO AP 31",
+  "tipo": "Policlínica",
+  "bairro": "ILHA DO GOVERNADOR",
+  "endereco": "RUA DR ANTONIO MONTEIRO 191",
+  "lat": -22.809131069542122,
+  "lon": -43.18923532962799
+ },
+ {
+  "cnes": "2270331",
+  "nome": "SMS POLICLINICA CARLOS ALBERTO NASCIMENTO AP 52",
+  "tipo": "Policlínica",
+  "bairro": "CAMPO GRANDE",
+  "endereco": "PRACA MAJOR VIEIRA DE MELO S/N",
+  "lat": -22.918188029,
+  "lon": -43.559347687
+ },
+ {
+  "cnes": "2270412",
+  "nome": "SES RJ PAM CAVALCANTI",
+  "tipo": "Policlínica",
+  "bairro": "CAVALCANTI",
+  "endereco": "GRACA MELO 640",
+  "lat": -22.8732074,
+  "lon": -43.3311125
+ },
+ {
+  "cnes": "2270471",
+  "nome": "SMS POLICLINICA RODOLPHO ROCCO AP 32",
+  "tipo": "Policlínica",
+  "bairro": "INHAUMA",
+  "endereco": "ESTRADA ADHEMAR BEBIANO 339",
+  "lat": -22.8724351,
+  "lon": -43.2752249
+ },
+ {
+  "cnes": "2280191",
+  "nome": "SMS POLICLINICA LINCOLN DE FREITAS FILHO AP 53",
+  "tipo": "Policlínica",
+  "bairro": "SANTA CRUZ",
+  "endereco": "RUA ALVARO ALBERTO 601",
+  "lat": -22.803,
+  "lon": -43.208
+ },
+ {
+  "cnes": "2280299",
+  "nome": "SMS POLICLINICA ANTONIO RIBEIRO NETTO AP 10",
+  "tipo": "Policlínica",
+  "bairro": "CENTRO",
+  "endereco": "AV TREZE DE MAIO 23",
+  "lat": -22.909261,
+  "lon": -43.176861
+ },
+ {
+  "cnes": "2296527",
+  "nome": "SMS POLICLINICA JOSE PARANHOS FONTENELLE AP 31",
+  "tipo": "Policlínica",
+  "bairro": "PENHA",
+  "endereco": "RUA LEOPOLDINA REGO 700",
+  "lat": -22.84161,
+  "lon": -43.2696
+ },
+ {
+  "cnes": "2708175",
+  "nome": "SMS POLICLINICA NEWTON BETHLEM AP 40",
+  "tipo": "Policlínica",
+  "bairro": "JACAREPAGUA",
+  "endereco": "RUA BARAO 259",
+  "lat": -22.899812,
+  "lon": -43.3507997
+ },
+ {
+  "cnes": "2980150",
+  "nome": "1 POLICLINICA DO CBMERJ",
+  "tipo": "Policlínica",
+  "bairro": "MADUREIRA",
+  "endereco": "RUA MARIA LOPES 735",
+  "lat": -22.879465002910436,
+  "lon": -43.340672529393686
+ },
+ {
+  "cnes": "3836134",
+  "nome": "POLICLINICA DE AERONAUTICA DE SANTA CRUZ",
+  "tipo": "Policlínica",
+  "bairro": "SANTA CRUZ",
+  "endereco": "RUA DO IMPERIO S/N",
+  "lat": -22.92687,
+  "lon": -43.71254
+ },
+ {
+  "cnes": "3988724",
+  "nome": "AMBULATORIO IASERJ MARACANA",
+  "tipo": "Policlínica",
+  "bairro": "MARACANA",
+  "endereco": "RUA JACEGUAI S/N",
+  "lat": -22.91632699331604,
+  "lon": -43.232448399066925
+ },
+ {
+  "cnes": "4269535",
+  "nome": "SES RJ AME JORNALISTA SUSANA NASPOLINI PAVAO PAVAOZINHO",
+  "tipo": "Policlínica",
+  "bairro": "IPANEMA",
+  "endereco": "RUA BARAO DA TORRE S/N",
+  "lat": -22.983372499376838,
+  "lon": -43.19841653108597
+ },
+ {
+  "cnes": "5380340",
+  "nome": "POLICLINICA NAVAL NOSSA DA GLORIA",
+  "tipo": "Policlínica",
+  "bairro": "TIJUCA",
+  "endereco": "RUA CONDE DE BONFIM 54",
+  "lat": -22.923076,
+  "lon": -43.223754
+ },
+ {
+  "cnes": "6344097",
+  "nome": "HOSPITAL CENTRAL DA MARINHA",
+  "tipo": "Policlínica",
+  "bairro": "CENTRO",
+  "endereco": "ILHA DAS COBRAS S/N",
+  "lat": -22.8961759,
+  "lon": -43.1740271
+ },
+ {
+  "cnes": "7544243",
+  "nome": "POLICLINICA NAVAL DE CAMPO GRANDE",
+  "tipo": "Policlínica",
+  "bairro": "CAMPO GRANDE",
+  "endereco": "BRASIL 44878",
+  "lat": -22.45903,
+  "lon": -43.208
+ },
+ {
+  "cnes": "8530076",
+  "nome": "POLICLINICA MILITAR DA PRAIA VERMELHA",
+  "tipo": "Policlínica",
+  "bairro": "URCA",
+  "endereco": "PRACA GENERAL TIBURCIO 83",
+  "lat": -22.954384,
+  "lon": -43.16693812
+ },
+ {
+  "cnes": "9035125",
+  "nome": "POLICLINICA MILITAR DO RIO DE JANEIRO",
+  "tipo": "Policlínica",
+  "bairro": "CENTRO",
+  "endereco": "MONCORVO FILHO 34",
+  "lat": -22.907684858864418,
+  "lon": -43.190860748291016
+ },
+ {
+  "cnes": "9242112",
+  "nome": "AMBULATORIO NAVAL DA PENHA",
+  "tipo": "Policlínica",
+  "bairro": "PENHA",
+  "endereco": "AV BRASIL 10946",
+  "lat": -22.903,
+  "lon": -43.208
+ },
+ {
+  "cnes": "9264612",
+  "nome": "SMS POLICLINICA ROCHA MAIA AP 21",
+  "tipo": "Policlínica",
+  "bairro": "BOTAFOGO",
+  "endereco": "RUA GENERAL SEVERIANO 91",
+  "lat": -22.953219,
+  "lon": -43.177577
+ },
+ {
+  "cnes": "9844392",
+  "nome": "POLICLINICA DA POLICIA CIVIL",
+  "tipo": "Policlínica",
+  "bairro": "CENTRO",
+  "endereco": "DA RELACAO 42",
+  "lat": -22.91448,
+  "lon": -43.20709
+ },
+ {
+  "cnes": "9931112",
+  "nome": "SES RJ IASERJ AMBULATORIO ALMIR DUTTON CAMPO GRANDE",
+  "tipo": "Policlínica",
+  "bairro": "SENADOR VASCONCELLOS",
+  "endereco": "RUA MARIO MENDES 256",
+  "lat": -22.8985487,
+  "lon": -43.5447177
+ },
+ {
+  "cnes": "0119016",
+  "nome": "SMS HOSPITAL MUN DE CAMPANHA RIOCENTRO COVID 19",
+  "tipo": "Hospital geral",
+  "bairro": "BARRA DA TIJUCA",
+  "endereco": "AVENIDA SALVADOR ALLENDE 6555",
+  "lat": -22.976995,
+  "lon": -43.411448
+ },
+ {
+  "cnes": "0135879",
+  "nome": "HOSPITAL DE CAMPANHA COVID 19 MARACANA",
+  "tipo": "Hospital geral",
+  "bairro": "MARACANA",
+  "endereco": "RUA PROFESSOR EURICO RABELO S/N",
+  "lat": -22.903,
+  "lon": -43.208
+ },
+ {
+  "cnes": "0136069",
+  "nome": "HOSPITAL DE CAMPANHA COVID 19 PARQUE DOS ATLETAS",
+  "tipo": "Hospital geral",
+  "bairro": "RECREIO DOS BANDEIRA",
+  "endereco": "AVENIDA SALVADOR ALENDE 6500",
+  "lat": -22.903,
+  "lon": -43.208
+ },
+ {
+  "cnes": "0471755",
+  "nome": "HOSPITAL DE FORCA AEREA DO GALEAO",
+  "tipo": "Hospital geral",
+  "bairro": "ILHA DO GOVERNADOR",
+  "endereco": "ESTRADA DO GALEAO 4101",
+  "lat": -22.813783,
+  "lon": -43.214967
+ },
+ {
+  "cnes": "0697524",
+  "nome": "HOSPITAL DE AERONAUTICA DOS AFONSOS",
+  "tipo": "Hospital geral",
+  "bairro": "CAMPO DOS AFONSOS",
+  "endereco": "AVENIDA MARECHAL FONTENELLE 1628",
+  "lat": -22.88408,
+  "lon": -43.38643
+ },
+ {
+  "cnes": "2269384",
+  "nome": "HOSPITAL FEDERAL DO ANDARAI",
+  "tipo": "Hospital geral",
+  "bairro": "ANDARAI",
+  "endereco": "RUA GASTAO PENALVA 119",
+  "lat": -22.9276592,
+  "lon": -43.2526117526346
+ },
+ {
+  "cnes": "2269392",
+  "nome": "POLICLINICA PIQUET CARNEIRO",
+  "tipo": "Hospital geral",
+  "bairro": "SAO FRANCISCO XAVIER",
+  "endereco": "AV MARECHAL RONDOM 381",
+  "lat": -22.905505,
+  "lon": -43.244131
+ },
+ {
+  "cnes": "2269481",
+  "nome": "SMS HOSPITAL MUNICIPAL DA PIEDADE AP 32",
+  "tipo": "Hospital geral",
+  "bairro": "PIEDADE",
+  "endereco": "RUA DA CAPELA 96",
+  "lat": -22.891816,
+  "lon": -43.309627
+ },
+ {
+  "cnes": "2269775",
+  "nome": "MS HOSPITAL DE IPANEMA",
+  "tipo": "Hospital geral",
+  "bairro": "IPANEMA",
+  "endereco": "RUA ANTONIO PARREIRAS 67",
+  "lat": -22.98397500490382,
+  "lon": -43.19577991962433
+ },
+ {
+  "cnes": "2269783",
+  "nome": "UERJ HOSPITAL UNIV PEDRO ERNESTO",
+  "tipo": "Hospital geral",
+  "bairro": "VILA ISABEL",
+  "endereco": "BOULEVARD 28 DE SETEMBRO 77",
+  "lat": -22.914147982202447,
+  "lon": -43.23744535446167
+ },
+ {
+  "cnes": "2270196",
+  "nome": "SEPPEN CGSP RJ SANATORIO PENAL",
+  "tipo": "Hospital geral",
+  "bairro": "BANGU",
+  "endereco": "GUANDU DO SENA 1902",
+  "lat": -22.84027,
+  "lon": -43.52906
+ },
+ {
+  "cnes": "2270234",
+  "nome": "SES RJ HOSPITAL ESTADUAL GETULIO VARGAS",
+  "tipo": "Hospital geral",
+  "bairro": "PENHA",
+  "endereco": "LOBO JUNIOR 2293",
+  "lat": -22.838923473698692,
+  "lon": -43.285017013549805
+ },
+ {
+  "cnes": "2270269",
+  "nome": "SMS HOSPITAL MUNICIPAL MIGUEL COUTO AP 21",
+  "tipo": "Hospital geral",
+  "bairro": "GAVEA",
+  "endereco": "MARIO RIBEIRO 117",
+  "lat": -22.90378,
+  "lon": -43.20888
+ },
+ {
+  "cnes": "2270609",
+  "nome": "SMS HOSPITAL MUNICIPAL LOURENCO JORGE AP 40",
+  "tipo": "Hospital geral",
+  "bairro": "BARRA DA TIJUCA",
+  "endereco": "AV AYRTON SENNA 2000",
+  "lat": -22.9952485,
+  "lon": -43.3643149
+ },
+ {
+  "cnes": "2270617",
+  "nome": "INSTITUTO ESTADUAL DE DERMATOLOGIA SANITARIA",
+  "tipo": "Hospital geral",
+  "bairro": "TANQUE JACAREPAGUA",
+  "endereco": "RUA GODOFREDO VIANA 64",
+  "lat": -22.913839,
+  "lon": -43.366891
+ },
+ {
+  "cnes": "2270692",
+  "nome": "CBMERJ HOSP ARISTARCHO PESSOA HOSP DO CORPO DE BOMBEIROS",
+  "tipo": "Hospital geral",
+  "bairro": "RIO COMPRIDO",
+  "endereco": "PAULO DE FRONTIN 876",
+  "lat": -22.93137,
+  "lon": -43.209657
+ },
+ {
+  "cnes": "2273349",
+  "nome": "SMS HOSPITAL MUNICIPAL RAPHAEL DE PAULA SOUZA AP 40",
+  "tipo": "Hospital geral",
+  "bairro": "JACAREPAGUA",
+  "endereco": "ESTRADA DE CURICICA 2000",
+  "lat": -22.955721,
+  "lon": -43.3969139
+ },
+ {
+  "cnes": "2273365",
+  "nome": "SES RJ INSTITUTO ESTADUAL DE INFECTOLOGIA SAO SEBASTIAO",
+  "tipo": "Hospital geral",
+  "bairro": "SAUDE",
+  "endereco": "RUA SACADURA CABRAL 178",
+  "lat": -22.89417,
+  "lon": -43.18788
+ },
+ {
+  "cnes": "2273411",
+  "nome": "SES RJ HOSPITAL ESTADUAL CARLOS CHAGAS",
+  "tipo": "Hospital geral",
+  "bairro": "MARECHAL HERMES",
+  "endereco": "AVENIDA GENERAL OSVALDO CORDEIRO DE FARIAS 466",
+  "lat": -22.865494049658444,
+  "lon": -43.37406098842621
+ },
+ {
+  "cnes": "2273438",
+  "nome": "HOSPITAL CENTRAL DA POLICIA MILITAR DO ESTADO DO RIO DE JANE",
+  "tipo": "Hospital geral",
+  "bairro": "ESTACIO",
+  "endereco": "ESTACIO DE SA 20",
+  "lat": -22.912685,
+  "lon": -43.203847
+ },
+ {
+  "cnes": "2273489",
+  "nome": "SMS HOSPITAL MUNICIPAL ROCHA MAIA AP 21",
+  "tipo": "Hospital geral",
+  "bairro": "BOTAFOGO",
+  "endereco": "GENERAL SEVERIANO 91",
+  "lat": -22.90300055,
+  "lon": -43.20800055
+ },
+ {
+  "cnes": "2273659",
+  "nome": "MS HOSPITAL FEDERAL DA LAGOA",
+  "tipo": "Hospital geral",
+  "bairro": "JARDIM BOTANICO",
+  "endereco": "RUA JARDIM BOTANICO 501",
+  "lat": -22.96335247875973,
+  "lon": -43.21575164794922
+ },
+ {
+  "cnes": "2280167",
+  "nome": "HOSPITAL UNIVERSITARIO CLEMENTINO FRAGA FILHO",
+  "tipo": "Hospital geral",
+  "bairro": "ILHA DO FUNDAO",
+  "endereco": "RUA PROFESSOR RODOLPHO PAULO ROCCO 255",
+  "lat": -22.842443446478057,
+  "lon": -43.23738098144531
+ },
+ {
+  "cnes": "2280183",
+  "nome": "SMS HOSPITAL MUNICIPAL SOUZA AGUIAR AP 10",
+  "tipo": "Hospital geral",
+  "bairro": "CENTRO",
+  "endereco": "PRACA DA REPUBLICA 111",
+  "lat": -22.90822,
+  "lon": -43.18969
+ },
+ {
+  "cnes": "2288338",
+  "nome": "INI FIOCRUZ",
+  "tipo": "Hospital geral",
+  "bairro": "MANGUINHOS",
+  "endereco": "BRASIL 4365",
+  "lat": -22.879388,
+  "lon": -43.243377
+ },
+ {
+  "cnes": "2291266",
+  "nome": "SMS HOSPITAL MUNICIPAL FRANCISCO DA SILVA TELLES AP 33",
+  "tipo": "Hospital geral",
+  "bairro": "IRAJA",
+  "endereco": "UBIRAJARA 25",
+  "lat": -22.90347,
+  "lon": -43.208575
+ },
+ {
+  "cnes": "2295407",
+  "nome": "SMS HOSPITAL MUNICIPAL ROCHA FARIA AP 52",
+  "tipo": "Hospital geral",
+  "bairro": "CAMPO GRANDE",
+  "endereco": "AV CESARIO DE MELO 3215",
+  "lat": -22.908061044663658,
+  "lon": -43.56238079119834
+ },
+ {
+  "cnes": "2295415",
+  "nome": "HOSPITAL UNIVERSITARIO GAFFREE E GUINLE",
+  "tipo": "Hospital geral",
+  "bairro": "TIJUCA",
+  "endereco": "MARIZ E BARROS 775",
+  "lat": -22.916223,
+  "lon": -43.221008
+ },
+ {
+  "cnes": "2295423",
+  "nome": "HOSPITAL FEDERAL CARDOSO FONTES",
+  "tipo": "Hospital geral",
+  "bairro": "JACAREPAGUA",
+  "endereco": "LOC AV MENEZES CORTES 3245",
+  "lat": -22.925833,
+  "lon": -43.316111
+ },
+ {
+  "cnes": "2296306",
+  "nome": "SMS HOSPITAL MUNICIPAL SALGADO FILHO AP 32",
+  "tipo": "Hospital geral",
+  "bairro": "MEIER",
+  "endereco": "ARQUIAS CORDEIRO 370",
+  "lat": -22.90399,
+  "lon": -43.20899
+ },
+ {
+  "cnes": "2298120",
+  "nome": "SMS HOSPITAL MUNICIPAL ALBERT SCHWEITZER AP 51",
+  "tipo": "Hospital geral",
+  "bairro": "REALENGO",
+  "endereco": "RUA NILOPOLIS 329",
+  "lat": -22.86607,
+  "lon": -43.43868
+ },
+ {
+  "cnes": "2298724",
+  "nome": "SES RJ HOSPITAL ESTADUAL ANCHIETA",
+  "tipo": "Hospital geral",
+  "bairro": "CAJU",
+  "endereco": "RUA CARLOS SEIDL 785",
+  "lat": -22.8754893,
+  "lon": -43.2218484
+ },
+ {
+  "cnes": "5158044",
+  "nome": "HOSPITAL NAVAL MARCILIO DIAS",
+  "tipo": "Hospital geral",
+  "bairro": "LINS DE VASCONCELOS",
+  "endereco": "CESAR ZAMA 185",
+  "lat": -22.908,
+  "lon": -43.207
+ },
+ {
+  "cnes": "6043941",
+  "nome": "HOSPITAL CENTRAL DA AERONAUTICA HCA",
+  "tipo": "Hospital geral",
+  "bairro": "RIO COMPRIDO",
+  "endereco": "RUA BARAO DE ITAPAGIPE 167",
+  "lat": -22.900014,
+  "lon": -43.20841026
+ },
+ {
+  "cnes": "6753469",
+  "nome": "HOSPITAL CENTRAL DO EXERCITO",
+  "tipo": "Hospital geral",
+  "bairro": "BENFICA",
+  "endereco": "FRANCISCO MANUEL 126",
+  "lat": -22.89400653007362,
+  "lon": -43.243560791015625
+ },
+ {
+  "cnes": "6995462",
+  "nome": "SMS HOSPITAL MUNICIPAL PEDRO II AP 53",
+  "tipo": "Hospital geral",
+  "bairro": "SANTA CRUZ",
+  "endereco": "RUA DO PRADO 325",
+  "lat": -22.912682,
+  "lon": -43.687744
+ },
+ {
+  "cnes": "7166494",
+  "nome": "SMS HOSPITAL MUNICIPAL EVANDRO FREIRE AP 31",
+  "tipo": "Hospital geral",
+  "bairro": "PORTUGUESA ILHA DO G",
+  "endereco": "ESTRADA DO GALEAO 2920",
+  "lat": -22.80518743242434,
+  "lon": -43.21065545082092
+ },
+ {
+  "cnes": "7516800",
+  "nome": "SES RJ HOSPITAL ESTADUAL EDUARDO RABELLO",
+  "tipo": "Hospital geral",
+  "bairro": "SENADOR VASCONCELOS",
+  "endereco": "DO PRE S/N",
+  "lat": -22.8979063,
+  "lon": -43.5415483
+ },
+ {
+  "cnes": "9110089",
+  "nome": "HOSPITAL GERAL DO RIO DE JANEIRO",
+  "tipo": "Hospital geral",
+  "bairro": "DEODORO",
+  "endereco": "AV DUQUE DE CAXIAS 1551",
+  "lat": -22.748369876652,
+  "lon": -43.227875
+ },
+ {
+  "cnes": "2269341",
+  "nome": "SMS HOSPITAL MUNICIPAL JESUS AP 22",
+  "tipo": "Hospital especializado",
+  "bairro": "VILA ISABEL",
+  "endereco": "OITO DE DEZEMBRO 717",
+  "lat": -22.911417,
+  "lon": -43.243555
+ },
+ {
+  "cnes": "2269430",
+  "nome": "INSTITUTO DE PSIQUIATRIA DA UFRJ IPUB",
+  "tipo": "Hospital especializado",
+  "bairro": "BOTAFOGO",
+  "endereco": "AVENIDA VENCESLAU BRAS 71",
+  "lat": -22.9530494,
+  "lon": -43.1762942
+ },
+ {
+  "cnes": "2269678",
+  "nome": "SES RJ IECAC INST EST DE CARDIOLOGIA ALOYSIO DE CASTRO",
+  "tipo": "Hospital especializado",
+  "bairro": "HUMAITA",
+  "endereco": "RUA DAVID CAMPISTA 326",
+  "lat": -22.953098077277144,
+  "lon": -43.199615478515625
+ },
+ {
+  "cnes": "2269724",
+  "nome": "SMS HOSPITAL MUNICIPAL NOSSA SENHORA DO LORETO AP 31",
+  "tipo": "Hospital especializado",
+  "bairro": "GALEAO",
+  "endereco": "RUA TAIFEIRO OSMAR DE MORAES 26",
+  "lat": -22.8124486,
+  "lon": -43.2250092
+ },
+ {
+  "cnes": "2269821",
+  "nome": "MS INCA II HOSPITAL DO CANCER II",
+  "tipo": "Hospital especializado",
+  "bairro": "SANTO CRISTO",
+  "endereco": "RUA DO EQUADOR 831",
+  "lat": -22.89910641508628,
+  "lon": -43.20605278015137
+ },
+ {
+  "cnes": "2269945",
+  "nome": "SMS HOSPITAL MATERNIDADE ALEXANDER FLEMING AP 33",
+  "tipo": "Hospital especializado",
+  "bairro": "MARECHAL HERMES",
+  "endereco": "RUA JORGE SCHMIDT 331",
+  "lat": -22.864668586218098,
+  "lon": -43.37084770202637
+ },
+ {
+  "cnes": "2269996",
+  "nome": "SMS IMAS JULIANO MOREIRA AP 40",
+  "tipo": "Hospital especializado",
+  "bairro": "JACAREPAGUA",
+  "endereco": "ESTRADA RODRIGUES CALDAS 3400",
+  "lat": -22.903198044665533,
+  "lon": -43.20800542831421
+ },
+ {
+  "cnes": "2270021",
+  "nome": "MATERNIDADE ESCOLA DA UFRJ",
+  "tipo": "Hospital especializado",
+  "bairro": "LARANJEIRAS",
+  "endereco": "RUA DAS LARANJEIRAS 180",
+  "lat": -22.932716900000003,
+  "lon": -43.18528288921737
+ },
+ {
+  "cnes": "2270056",
+  "nome": "SMS HOSPITAL MATERNIDADE PAULINO WERNECK AP 31",
+  "tipo": "Hospital especializado",
+  "bairro": "ILHA DO GOVERNADOR",
+  "endereco": "ESTRADA DA CACUIA 745",
+  "lat": -22.8108157,
+  "lon": -43.18478246957751
+ },
+ {
+  "cnes": "2270188",
+  "nome": "SEAP RJ CENTRO TRAT EM DEPENDENCIA QUIMICA ROBERTO MEDEIROS",
+  "tipo": "Hospital especializado",
+  "bairro": "BANGU",
+  "endereco": "GEN EMILIO MOUREL FILHO 1100",
+  "lat": -22.90835,
+  "lon": -43.20727
+ },
+ {
+  "cnes": "2270242",
+  "nome": "SMS HOSPITAL MUNICIPAL BARATA RIBEIRO AP 10",
+  "tipo": "Hospital especializado",
+  "bairro": "MANGUEIRA",
+  "endereco": "RUA VISCONDE DE NITEROI 1450",
+  "lat": -22.9686606,
+  "lon": -43.428177
+ },
+ {
+  "cnes": "2270390",
+  "nome": "SMS HOSPITAL MATERNIDADE HERCULANO PINHEIRO AP 33",
+  "tipo": "Hospital especializado",
+  "bairro": "MADUREIRA",
+  "endereco": "AV MIN EDGARD ROMERO 276",
+  "lat": -22.8704,
+  "lon": -43.33415
+ },
+ {
+  "cnes": "2270714",
+  "nome": "SMS HOSPITAL MATERNIDADE FERNANDO MAGALHAES AP 10",
+  "tipo": "Hospital especializado",
+  "bairro": "SAO CRISTOVAO",
+  "endereco": "GENERAL JOSE CRISTINO 87",
+  "lat": -22.89522,
+  "lon": -43.22645
+ },
+ {
+  "cnes": "2270803",
+  "nome": "SES RJ I INST EST DIABET ENDOCRINOLOGIA IEDE",
+  "tipo": "Hospital especializado",
+  "bairro": "CENTRO",
+  "endereco": "RUA MONCORVO FILHO 90",
+  "lat": -22.908549,
+  "lon": -43.1915154
+ },
+ {
+  "cnes": "2273187",
+  "nome": "SMS HOSPITAL MUNICIPAL ALVARO RAMOS AP 40",
+  "tipo": "Hospital especializado",
+  "bairro": "JACAREPAGUA",
+  "endereco": "RUA ADAUTO BOTELHO 0",
+  "lat": -22.9457408,
+  "lon": -43.3975314
+ },
+ {
+  "cnes": "2273209",
+  "nome": "SES RJ HOSPITAL ESTADUAL SANTA MARIA",
+  "tipo": "Hospital especializado",
+  "bairro": "JACAREPAGUA",
+  "endereco": "ESTRADA DO RIO PEQUENO 656",
+  "lat": -22.9161638,
+  "lon": -43.4240039
+ },
+ {
+  "cnes": "2273276",
+  "nome": "MS INST NACIONAL DE TRAUMATO ORTOPEDIA",
+  "tipo": "Hospital especializado",
+  "bairro": "SAO CRISTOVAO",
+  "endereco": "AVENIDA BRASIL 500",
+  "lat": -22.89287995,
+  "lon": -43.2149895406331
+ },
+ {
+  "cnes": "2273381",
+  "nome": "SMS HOSPITAL MUNICIPAL JURANDYR MANFREDINI AP 40",
+  "tipo": "Hospital especializado",
+  "bairro": "JACAREPAGUA",
+  "endereco": "RUA SAMPAIO CORREIA S/N",
+  "lat": -22.90355,
+  "lon": -43.208555
+ },
+ {
+  "cnes": "2273454",
+  "nome": "MS INCA HOSPITAL DO CANCER I",
+  "tipo": "Hospital especializado",
+  "bairro": "CENTRO",
+  "endereco": "PRACA CRUZ VERMELHA 23",
+  "lat": -22.9121815,
+  "lon": -43.1880098
+ },
+ {
+  "cnes": "2273462",
+  "nome": "MS INCA HOSPITAL DO CANCER III",
+  "tipo": "Hospital especializado",
+  "bairro": "VILA ISABEL",
+  "endereco": "RUA VISCONDE DE SANTA ISABEL 274",
+  "lat": -22.9169815,
+  "lon": -43.2565462
+ },
+ {
+  "cnes": "2280132",
+  "nome": "MS INC INSTITUTO NACIONAL DE CARDIOLOGIA",
+  "tipo": "Hospital especializado",
+  "bairro": "LARANJEIRAS",
+  "endereco": "RUA DAS LARANJEIRAS 374",
+  "lat": -22.9368299,
+  "lon": -43.1903956
+ },
+ {
+  "cnes": "2280248",
+  "nome": "SMS HOSPITAL MATERNIDADE CARMELA DUTRA AP 32",
+  "tipo": "Hospital especializado",
+  "bairro": "LINS DE VASCONCELOS",
+  "endereco": "RUA AQUIDABA 1037",
+  "lat": -22.910813397531953,
+  "lon": -43.29022512942116
+ },
+ {
+  "cnes": "2280728",
+  "nome": "SMS INSTITUTO NISE DA SILVEIRA AP 32",
+  "tipo": "Hospital especializado",
+  "bairro": "ENGENHO DE DENTRO",
+  "endereco": "RAMIRO MAGALHAES 521",
+  "lat": -22.9016439,
+  "lon": -43.3056352
+ },
+ {
+  "cnes": "2288362",
+  "nome": "SMS INSTITUTO MUNICIPAL PHILIPPE PINEL AP 21",
+  "tipo": "Hospital especializado",
+  "bairro": "BOTAFOGO",
+  "endereco": "AV VENCESLAU BRAS 65",
+  "lat": -22.876652,
+  "lon": -43.227875
+ },
+ {
+  "cnes": "2291304",
+  "nome": "SES RJ CENTRO PSIQUIATRICO RIO DE JANEIRO",
+  "tipo": "Hospital especializado",
+  "bairro": "GAMBOA",
+  "endereco": "CORONEL ASSUNCAO S/N",
+  "lat": -22.894737920707595,
+  "lon": -43.191096782684326
+ },
+ {
+  "cnes": "2295067",
+  "nome": "INSTITUTO ESTADUAL DE HEMATOLOGIA ARTHUR SIQUEIRA CAVALCANTI",
+  "tipo": "Hospital especializado",
+  "bairro": "CENTRO",
+  "endereco": "RUA FREI CANECA 8",
+  "lat": -22.9092281,
+  "lon": -43.1900317
+ },
+ {
+  "cnes": "2296594",
+  "nome": "UFRJ INSTITUTO DE GINECOLOGIA",
+  "tipo": "Hospital especializado",
+  "bairro": "CENTRO",
+  "endereco": "MONCORVO FILHO 90",
+  "lat": -22.9092082,
+  "lon": -43.1922933
+ },
+ {
+  "cnes": "2296616",
+  "nome": "UFRJ IPPMG INST DE PUER PED MARTAGAO GESTEIRA",
+  "tipo": "Hospital especializado",
+  "bairro": "CIDADE UNIVERSITARIA",
+  "endereco": "BRUNO LOBO 50",
+  "lat": -22.949461,
+  "lon": -43.3841506
+ },
+ {
+  "cnes": "2708353",
+  "nome": "IFF FIOCRUZ",
+  "tipo": "Hospital especializado",
+  "bairro": "FLAMENGO",
+  "endereco": "AV RUI BARBOSA 716",
+  "lat": -22.94237,
+  "lon": -43.174152
+ },
+ {
+  "cnes": "2708361",
+  "nome": "UFRJ INSTITUTO DE NEUROLOGIA DEOLINDO COUTO",
+  "tipo": "Hospital especializado",
+  "bairro": "BOTAFOGO",
+  "endereco": "AVENIDA VENCESLAU BRAS 95",
+  "lat": -22.9539,
+  "lon": -43.1764
+ },
+ {
+  "cnes": "4575474",
+  "nome": "SMS MATERNIDADE DA ROCINHA AP 21",
+  "tipo": "Hospital especializado",
+  "bairro": "SAO CONRADO",
+  "endereco": "AV NIEMEYER 776",
+  "lat": -22.820409,
+  "lon": -43.364785
+ },
+ {
+  "cnes": "5358833",
+  "nome": "UFRJ INSTITUTO DE DOENCAS DO TORAX",
+  "tipo": "Hospital especializado",
+  "bairro": "ILHA DO FUNDAO",
+  "endereco": "RUA PROFESSOR RODOLPHO PAULO ROCCO 255",
+  "lat": -22.842216035258627,
+  "lon": -43.23737025260925
+ },
+ {
+  "cnes": "6257100",
+  "nome": "UNIDADE INTEGRADA DE SAUDE MENTAL",
+  "tipo": "Hospital especializado",
+  "bairro": "JACAREPAGUA",
+  "endereco": "MARECHAL SEREJO 539",
+  "lat": -22.924688,
+  "lon": -43.342728
+ },
+ {
+  "cnes": "7002017",
+  "nome": "MS INCA HOSPITAL DO CANCER IV CUIDADOS PALIATIVOS",
+  "tipo": "Hospital especializado",
+  "bairro": "VILA ISABEL",
+  "endereco": "RUA VISCONDE SANTA ISABEL 274",
+  "lat": -22.925686,
+  "lon": -43.2618207
+ },
+ {
+  "cnes": "7027397",
+  "nome": "SMS HOSPITAL MATERNIDADE MARIA AMELIA B DE HOLLANDA AP 10",
+  "tipo": "Hospital especializado",
+  "bairro": "CENTRO",
+  "endereco": "RUA MONCORVO FILHO 67",
+  "lat": -22.9088002,
+  "lon": -43.1915072
+ },
+ {
+  "cnes": "7041624",
+  "nome": "SMS MATERNIDADE DA MULHER MARISKA RIBEIRO AP 51",
+  "tipo": "Hospital especializado",
+  "bairro": "BANGU",
+  "endereco": "PRACA 1 DE MAIO S/N",
+  "lat": -22.8766711,
+  "lon": -43.4727696
+ },
+ {
+  "cnes": "7185081",
+  "nome": "SES RJ HOSPITAL ESTADUAL TRANSPLANTE CANCER E CIR INFANTIL",
+  "tipo": "Hospital especializado",
+  "bairro": "VILA VALQUEIRE",
+  "endereco": "RUA LUIZ BELTRAO 147",
+  "lat": -22.8851061,
+  "lon": -43.3686044
+ },
+ {
+  "cnes": "7267975",
+  "nome": "SES RJ INSTITUTO ESTADUAL DO CEREBRO PAULO NIEMEYER",
+  "tipo": "Hospital especializado",
+  "bairro": "CENTRO",
+  "endereco": "RUA DO REZENDE 156",
+  "lat": -22.4627,
+  "lon": -44.4556
+ },
+ {
+  "cnes": "2270161",
+  "nome": "SEAP CGSP RJ HOSPITAL DR HAMILTON AGOSTINHO VIEIRA CASTRO",
+  "tipo": "Pronto-socorro geral",
+  "bairro": "BANGU",
+  "endereco": "GEN EMILIO MOUREL FILHO 1100",
+  "lat": -22.8411113,
+  "lon": -43.4885068
+ },
+ {
+  "cnes": "6716849",
+  "nome": "SMS CENTRO DE EMERGENCIA REGIONAL CER LEBLON AP 21",
+  "tipo": "Pronto-socorro geral",
+  "bairro": "LEBLON",
+  "endereco": "RUA MARIO RIBEIRO 1080",
+  "lat": -22.9766497,
+  "lon": -43.2190085
+ },
+ {
+  "cnes": "6716911",
+  "nome": "SMS CENTRO DE EMERGENCIA REGIONAL CER CENTRO AP 10",
+  "tipo": "Pronto-socorro geral",
+  "bairro": "CENTRO",
+  "endereco": "RUA FREI CANECA 50",
+  "lat": -22.9030055,
+  "lon": -43.20822
+ },
+ {
+  "cnes": "6716938",
+  "nome": "SMS CENTRO DE EMERGENCIA REGIONAL CER BARRA AP 40",
+  "tipo": "Pronto-socorro geral",
+  "bairro": "BARRA DA TIJUCA",
+  "endereco": "AVENIDA AYRTON SENNA 2000",
+  "lat": -22.594,
+  "lon": -43.2715093
+ },
+ {
+  "cnes": "6995446",
+  "nome": "SMS CENTRO DE EMERGENCIA REGIONAL CER SANTA CRUZ AP 53",
+  "tipo": "Pronto-socorro geral",
+  "bairro": "SANTA CRUZ",
+  "endereco": "RUA DO PRADO 325",
+  "lat": -22.90355,
+  "lon": -43.20885
+ },
+ {
+  "cnes": "7107366",
+  "nome": "SMS RIO COORD DE EMERGENCIA REGIONAL CER ILHA DO GOV AP 31",
+  "tipo": "Pronto-socorro geral",
+  "bairro": "PORTUGUESA",
+  "endereco": "ESTRADA DO GALEAO 2920",
+  "lat": -22.8052174,
+  "lon": -43.2110472
+ },
+ {
+  "cnes": "9654151",
+  "nome": "SMS CENTRO DE EMERGENCIA REGIONAL CER REALENGO AP 51",
+  "tipo": "Pronto-socorro geral",
+  "bairro": "REALENGO",
+  "endereco": "RUA NILOPOLIS 329",
+  "lat": -22.86607,
+  "lon": -43.43868
+ },
+ {
+  "cnes": "0931756",
+  "nome": "SMS PRONTO ATENDIMENTO CESAR PERNETTA AP 32",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "MEIER",
+  "endereco": "RUA ANA BARBOSA 21",
+  "lat": -22.90168,
+  "lon": -43.28105
+ },
+ {
+  "cnes": "0932280",
+  "nome": "SMS UPA 24H DEL CASTILHO AP 32",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "INHAUMA",
+  "endereco": "RUA LAGO VERDE S/N",
+  "lat": -22.872884419228335,
+  "lon": -43.271459308523966
+ },
+ {
+  "cnes": "5955211",
+  "nome": "SES RJ UPA 24H MARE",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "MARE",
+  "endereco": "RUA NOVO HORIZONTE 4880",
+  "lat": -22.870075,
+  "lon": -43.243508
+ },
+ {
+  "cnes": "5955629",
+  "nome": "SES RJ UPA 24H IRAJA",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "IRAJA",
+  "endereco": "MONSENHOR FELIX 380",
+  "lat": -22.8493786,
+  "lon": -43.32506407628851
+ },
+ {
+  "cnes": "5955637",
+  "nome": "SES RJ UPA 24H SANTA CRUZ",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "SANTA CRUZ",
+  "endereco": "AVENIDA CESARIO DE MELO 13655",
+  "lat": -22.931792021274713,
+  "lon": -43.660766177882756
+ },
+ {
+  "cnes": "5955645",
+  "nome": "SES RJ UPA 24H BANGU",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "BANGU",
+  "endereco": "FIGUEIREDO CAMARGO S/N",
+  "lat": -22.871453,
+  "lon": -43.451021
+ },
+ {
+  "cnes": "5955653",
+  "nome": "SES RJ UPA 24H CAMPO GRANDE",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "CAMPO GRANDE",
+  "endereco": "ESTRADA DO MENDANHA S/N",
+  "lat": -22.882021454946173,
+  "lon": -43.55640115308438
+ },
+ {
+  "cnes": "5955661",
+  "nome": "SES RJ UPA 24H TIJUCA",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "TIJUCA",
+  "endereco": "RUA CONDE DE BONFIM S/N",
+  "lat": -22.922923105919104,
+  "lon": -43.2306432723999
+ },
+ {
+  "cnes": "5955688",
+  "nome": "SES RJ UPA 24H RICARDO DE ALBUQUERQUE",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "RICARDO DE ALBUQUERQ",
+  "endereco": "ESTR MAL ALENCASTRO S/N",
+  "lat": -22.8362,
+  "lon": -43.39669
+ },
+ {
+  "cnes": "6037526",
+  "nome": "SES RJ UPA 24H JACAREPAGUA",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "TAQUARA JACAREPAGU",
+  "endereco": "ANDRE ROCHA 20",
+  "lat": -22.9294573,
+  "lon": -43.37341975
+ },
+ {
+  "cnes": "6037550",
+  "nome": "SES RJ UPA 24H ILHA DO GOVERNADOR",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "COCOTA ILHA DO GOVER",
+  "endereco": "PARQUE POETA MANUEL BANDEIRA S/N",
+  "lat": -22.908333,
+  "lon": -43.196388
+ },
+ {
+  "cnes": "6037569",
+  "nome": "SES RJ UPA 24H MARECHAL HERMES",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "MAL HERMES",
+  "endereco": "RUA XAVIER CURADO S/N",
+  "lat": -22.8593527,
+  "lon": -43.3747342
+ },
+ {
+  "cnes": "6038883",
+  "nome": "SES RJ UPA 24H REALENGO",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "REALENGO",
+  "endereco": "RUA MARECHAL JOAQUIM INACIO S/N",
+  "lat": -22.8737118,
+  "lon": -43.4316587
+ },
+ {
+  "cnes": "6038891",
+  "nome": "SES RJ UPA 24H ENGENHO NOVO",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "ENGENHO NOVO",
+  "endereco": "SOUZA BARROS 70",
+  "lat": -22.9009595,
+  "lon": -43.2673882
+ },
+ {
+  "cnes": "6038905",
+  "nome": "SES RJ UPA 24H CAMPO GRANDE II",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "CAMPO GRANDE",
+  "endereco": "AVENIDA CESARIO DE MELO S/N",
+  "lat": -22.906612588657886,
+  "lon": -43.57450614634033
+ },
+ {
+  "cnes": "6038913",
+  "nome": "SES RJ UPA 24H PENHA",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "PENHA",
+  "endereco": "LOBO JUNIOR COM AV BRAZ DE PINA S/N",
+  "lat": -22.838389537287703,
+  "lon": -43.286025524139404
+ },
+ {
+  "cnes": "6220584",
+  "nome": "SES RJ UPA 24 H BOTAFOGO",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "BOTAFOGO",
+  "endereco": "SAO CLEMENTE S/N",
+  "lat": -22.9493252,
+  "lon": -43.1860085
+ },
+ {
+  "cnes": "6421482",
+  "nome": "SMS UPA 24H MANGUINHOS AP 31",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "BENFICA",
+  "endereco": "AV DOM HELDER CAMARA 1390",
+  "lat": -22.88349685,
+  "lon": -43.32355672509527
+ },
+ {
+  "cnes": "6487815",
+  "nome": "SMS UPA 24H VILA KENNEDY AP 51",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "VILA KENNEDY",
+  "endereco": "PRACA DOLOMITAS S/N",
+  "lat": -22.85476016217078,
+  "lon": -43.49258780479431
+ },
+ {
+  "cnes": "6507409",
+  "nome": "SMS UPA 24H ROCINHA AP 21",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "ROCINHA",
+  "endereco": "ESTRADA DA GAVEA 522",
+  "lat": -22.98933076582788,
+  "lon": -43.251800537109375
+ },
+ {
+  "cnes": "6512925",
+  "nome": "SMS UPA 24H COMPLEXO DO ALEMAO AP 31",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "RAMOS",
+  "endereco": "ESTRADA DO ITARARE 951",
+  "lat": -22.8655623,
+  "lon": -43.2685842
+ },
+ {
+  "cnes": "6575900",
+  "nome": "SMS UPA 24H CIDADE DE DEUS AP 40",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "CIDADES DE DEUS",
+  "endereco": "RUA EDGAR WERNECK S/N",
+  "lat": -22.95728,
+  "lon": -43.35958
+ },
+ {
+  "cnes": "6598544",
+  "nome": "SMS UPA 24H JOAO XXIII AP 53",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "SANTA CRUZ",
+  "endereco": "AV JOAO XXIII S/N",
+  "lat": -22.8962961,
+  "lon": -43.736719
+ },
+ {
+  "cnes": "6631169",
+  "nome": "SMS UPA 24H ENGENHO DE DENTRO AP 32",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "ENGENHO DE DENTRO",
+  "endereco": "RUA BERNARDO S/N",
+  "lat": -22.876652,
+  "lon": -43.2278
+ },
+ {
+  "cnes": "6661904",
+  "nome": "SMS UPA 24H MADUREIRA AP 33",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "MADUREIRA",
+  "endereco": "PRACA DOS LAVRADORES S/N",
+  "lat": -22.88262004857943,
+  "lon": -43.34477663040161
+ },
+ {
+  "cnes": "6680704",
+  "nome": "SMS UPA 24H COSTA BARROS AP 33",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "COSTA BARROS",
+  "endereco": "EST DE BOTAFOGO S/N",
+  "lat": -22.821782080206773,
+  "lon": -43.36872339248657
+ },
+ {
+  "cnes": "6742831",
+  "nome": "SMS UPA 24H SENADOR CAMARA AP 51",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "SENADOR CAMARA",
+  "endereco": "AVENIDA SANTA CRUZ 6486",
+  "lat": -22.88253108793212,
+  "lon": -43.483275175094604
+ },
+ {
+  "cnes": "6858317",
+  "nome": "SES RJ UPA 24H COPACABANA",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "COPACABANA",
+  "endereco": "RUA SIQUEIRA CAMPOS 129",
+  "lat": -22.966844,
+  "lon": -43.186807
+ },
+ {
+  "cnes": "6926177",
+  "nome": "SMS UPA 24H SEPETIBA AP 53",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "SEPETIBA",
+  "endereco": "RUA JOSE FERNANDES S/N",
+  "lat": -22.97471242021949,
+  "lon": -43.69395732879639
+ },
+ {
+  "cnes": "6938124",
+  "nome": "SMS UPA 24H PACIENCIA AP 53",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "PACIENCIA",
+  "endereco": "ESTRADA SANTA EUGENIA S/N",
+  "lat": -22.927330217184508,
+  "lon": -43.63499164581299
+ },
+ {
+  "cnes": "7101856",
+  "nome": "SMS UPA 24H MAGALHAES BASTOS AP 51",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "MAGALHAES BASTOS",
+  "endereco": "ESTRADA MANUEL NOGUEIRA DE SA S/N",
+  "lat": -22.90355,
+  "lon": -43.20877
+ },
+ {
+  "cnes": "7110162",
+  "nome": "SMS UPA 24H ROCHA MIRANDA AP 33",
+  "tipo": "UPA / pronto atendimento",
+  "bairro": "ROCHA MIRANDA",
+  "endereco": "ESTRADA DO BARRO VERMELHO S/N",
+  "lat": -22.8514,
+  "lon": -43.34656
+ }
+]

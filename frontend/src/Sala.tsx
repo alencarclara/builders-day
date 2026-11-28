@@ -14,7 +14,10 @@ import {
   type Pendencia,
   type StatusExecucao,
 } from './api'
-import { Mapa } from './Mapa'
+import { MapaComando } from './comando/Comando'
+import type { RiscoUnidade, RotaMapa, TiroteioMapa, UnidadeMapa } from './comando/dados'
+import { useTema } from './comando/tema'
+import './sala.css'
 import { distanciaM, gravarGerente, hora, ir, lerGerente, NIVEL_EFEITO, NIVEL_ROTULO, nomeCurto, ROTULO_ORIGEM, temCoordenada } from './util'
 
 type Aba = 'decisoes' | 'pendencias' | 'relato' | 'avisos'
@@ -26,7 +29,14 @@ interface ExecucaoAoVivo {
   resumo?: string
 }
 
+/** Minutos desde a meia-noite de um ISO com fuso, na hora local do Rio. */
+function minutoDe(iso: string): number {
+  const [h, m] = hora(iso).split(':').map(Number)
+  return (h || 0) * 60 + (m || 0)
+}
+
 export function Sala() {
+  const { tema, alternar } = useTema()
   const [painel, setPainel] = useState<Painel | null>(null)
   const [pendencias, setPendencias] = useState<Pendencia[]>([])
   const [avisos, setAvisos] = useState<Aviso[]>([])
@@ -101,7 +111,8 @@ export function Sala() {
   const decisoes = useMemo(() => painel?.decisoes ?? [], [painel])
   const pendentesAprov = decisoes.filter((d) => d.status === 'pendente_aprovacao' || d.status === 'revisao_manual')
 
-  const decisaoSel = decisoes.find((d) => d.unidade_id === selecionada && (d.status === 'pendente_aprovacao' || d.status === 'revisao_manual')) ??
+  const decisaoSel =
+    decisoes.find((d) => d.unidade_id === selecionada && (d.status === 'pendente_aprovacao' || d.status === 'revisao_manual')) ??
     decisoes.find((d) => d.unidade_id === selecionada)
   const unidadeSel = selecionada ? porId.get(selecionada) : undefined
   const evidencias = useMemo(() => {
@@ -109,13 +120,6 @@ export function Sala() {
     const ids = new Set(decisaoSel.ids_tiroteios)
     return (painel?.tiroteios ?? []).filter((t) => ids.has(t.id))
   }, [decisaoSel, painel])
-
-  const trajeto = useMemo(() => {
-    if (!celular?.unidade_destino_id) return null
-    const de = porId.get(celular.unidade_id)
-    const para = porId.get(celular.unidade_destino_id)
-    return de && para && temCoordenada(de) && temCoordenada(para) ? { de, para } : null
-  }, [celular, porId])
 
   const contagem = useMemo(() => {
     const c: Record<Nivel, number> = { baixo: 0, medio: 0, alto: 0, critico: 0 }
@@ -138,31 +142,78 @@ export function Sala() {
     [recarregar, seguir],
   )
 
+  // ---- o mesmo mapa do comando, alimentado pelo painel
   const centro: [number, number] = useMemo(() => {
     const cs = unidades.filter(temCoordenada)
     return cs.length ? [cs.reduce((s, u) => s + u.lon, 0) / cs.length, cs.reduce((s, u) => s + u.lat, 0) / cs.length] : [-43.33, -22.88]
   }, [unidades])
+  const unidadesMapa = useMemo<UnidadeMapa[]>(
+    () =>
+      unidades.filter(temCoordenada).map((u) => ({
+        id: u.id,
+        nome: u.nome,
+        tipo: 'Clínica da Família',
+        lat: u.lat,
+        lon: u.lon,
+        hora_abertura: u.hora_abertura ?? '07:00',
+        servicos: u.servicos ?? [],
+        gabarito: null,
+      })),
+    [unidades],
+  )
+  const riscoMapa = useMemo<Record<string, RiscoUnidade>>(() => {
+    const r: Record<string, RiscoUnidade> = {}
+    for (const u of unidades) if (u.nivel) r[u.id] = { unidade_id: u.id, nivel: u.nivel, regra_id: '', descricao: '', evidencias: [] }
+    return r
+  }, [unidades])
+  const tirosMapa = useMemo<TiroteioMapa[]>(
+    () => evidencias.map((t) => ({ id: t.id, quando: t.quando, lat: t.lat, lon: t.lon, acao_policial: t.acao_policial, vitimas: t.vitimas })),
+    [evidencias],
+  )
+  const rotaMapa = useMemo<RotaMapa | null>(() => {
+    if (!celular?.unidade_destino_id) return null
+    const de = porId.get(celular.unidade_id)
+    const para = porId.get(celular.unidade_destino_id)
+    if (!de || !para || !temCoordenada(de) || !temCoordenada(para)) return null
+    return {
+      origem_unidade: { id: de.id, nome: de.nome, lat: de.lat, lon: de.lon },
+      destino_unidade: { id: para.id, nome: para.nome, lat: para.lat, lon: para.lon },
+      duracao_min: celular.rota?.duracao_min ?? 0,
+      resumo: celular.rota?.resumo ?? '',
+      linha: null,
+      geometria: [
+        [de.lon, de.lat],
+        [para.lon, para.lat],
+      ],
+      origem: celular.rota?.origem ?? 'simulado',
+    }
+  }, [celular, porId])
+  const camera = useMemo(() => {
+    const u = selecionada ? porId.get(selecionada) : undefined
+    const alvo: [number, number] = u && temCoordenada(u) ? [u.lon, u.lat] : centro
+    return { center: alvo, zoom: u ? 14.6 : 13.2, padding: { left: 0, top: 0, right: 0, bottom: 0 } }
+  }, [selecionada, porId, centro])
 
   return (
-    <div className="sala">
-      <header className="barra">
-        <button className="marca" onClick={() => ir('capa')}>
+    <div className="sl" data-tema={tema}>
+      <header className="sl-topo">
+        <button className="sl-marca" onClick={() => ir('manifesto')}>
           LEPV Rio
+          <b className="ponto" />
         </button>
-        <nav className="abas-topo">
-          <span className="on">Sala do gerente · ao vivo</span>
-          <button className="link" onClick={() => ir('validacao')}>
-            Validação 24/01/2025
-          </button>
+        <nav className="sl-nav">
+          <button onClick={() => ir('comando')}>Comando</button>
+          <button className="ativo">Sala da gerente</button>
+          <button onClick={() => ir('validacao')}>Validação</button>
         </nav>
-        <div className="relogio" title="Relógio do backend">
-          <span className="hora">{hora(relogio)}</span>
-          <span className="data">hoje</span>
-          <span className="sim">ao vivo</span>
+        <div className="sl-relogio" title="Relógio do backend">
+          <i className="vivo" />
+          <span>{hora(relogio)}</span>
+          <small>ao vivo</small>
         </div>
-        <span className="espaco" />
-        <label className="operador">
-          Gerente:
+        <span className="sl-espaco" />
+        <label className="sl-gerente">
+          <span>Gerente</span>
           <input
             value={gerente}
             list="gerentes"
@@ -179,138 +230,151 @@ export function Sala() {
           </datalist>
         </label>
         <button
-          className="btn primario"
+          className="sl-btn primario"
           disabled={exec?.status === 'rodando'}
           onClick={() => void acao(() => api.avaliar(selecionada ? [selecionada] : undefined))}
         >
-          {exec?.status === 'rodando' ? 'Agente investigando…' : selecionada ? 'Avaliar esta unidade' : 'Pedir avaliação'}
+          {exec?.status === 'rodando' ? 'Agente investigando' : selecionada ? 'Avaliar esta unidade' : 'Pedir avaliação'}
         </button>
-        <a className="link" href={api.decisoesCsv()} target="_blank" rel="noreferrer">
+        <a className="sl-link" href={api.decisoesCsv()} target="_blank" rel="noreferrer">
           decisoes.csv
         </a>
+        <button className="sl-tema" onClick={alternar} aria-label="Alternar tema">
+          {tema === 'escuro' ? 'claro' : 'escuro'}
+        </button>
       </header>
 
-      <section className="palco">
-        <Mapa
-          unidades={unidades.filter(temCoordenada)}
-          tiroteios={evidencias}
-          selecionada={selecionada}
-          trajeto={trajeto}
-          centro={centro}
-          zoom={13.4}
-          onSelecionar={(id) => {
-            setSelecionada(id)
-            setAba('decisoes')
+      <section className="sl-palco">
+        <MapaComando
+          tema={tema}
+          unidades={unidadesMapa}
+          tiros={tirosMapa}
+          agenda={[]}
+          risco={riscoMapa}
+          min={minutoDe(relogio)}
+          rota={rotaMapa}
+          tocando={false}
+          selecionado={selecionada}
+          onSelecionar={(s) => {
+            if (s?.tipo === 'unidade') {
+              setSelecionada(s.id)
+              setAba('decisoes')
+            }
           }}
+          camera={camera}
         />
-        <div className="legenda">
+
+        <div className="sl-kpis">
+          <div className={pendentesAprov.length ? 'destaque' : ''}>
+            <b>{pendentesAprov.length}</b>
+            <span>esperando você</span>
+          </div>
+          <div>
+            <b>{contagem.alto + contagem.critico}</b>
+            <span>em alto ou crítico</span>
+          </div>
+          <div>
+            <b>{contagem.medio}</b>
+            <span>em médio</span>
+          </div>
+        </div>
+
+        <ul className="sl-legenda">
           {NIVEIS.map((n) => (
-            <span className="item" key={n}>
-              <i className="dot" style={{ background: `var(--${n})` }} />
-              {NIVEL_ROTULO[n]} · {NIVEL_EFEITO[n].toLowerCase()}
-            </span>
+            <li key={n} title={NIVEL_EFEITO[n]}>
+              <i className={`sl-dot ${n}`} />
+              {NIVEL_ROTULO[n]}
+            </li>
           ))}
-          <span className="item">
-            <i className="dot" style={{ background: '#9aa6a0' }} /> sem decisão hoje
-          </span>
-          <span className="item">
-            <i className="dot anel" /> esperando aprovação do gerente
-          </span>
           {evidencias.length > 0 && (
-            <span className="item">
-              <span className="cross">×</span> tiroteio citado na decisão aberta (hora)
-            </span>
+            <li>
+              <i className="sl-dot tiro" />
+              tiroteio citado
+            </li>
           )}
-        </div>
-        <div className="contadores">
-          <div className="contador">
-            <b>{pendentesAprov.length}</b>esperando você
-          </div>
-          <div className="contador">
-            <b>{contagem.alto + contagem.critico}</b>em alto ou crítico
-          </div>
-          <div className="contador">
-            <b>{contagem.medio}</b>em médio
-          </div>
-        </div>
+        </ul>
+
         <Trilha exec={exec} porId={porId} onFechar={() => setExec(null)} />
         {celular && <Celular aviso={celular} onFechar={() => setCelular(null)} />}
       </section>
 
-      <aside className="painel">
-        <div className="abas" role="tablist">
+      <aside className="sl-painel">
+        <div className="sl-abas" role="tablist">
           <BotaoAba aba="decisoes" atual={aba} setAba={setAba} rotulo="Decisões" n={pendentesAprov.length} />
           <BotaoAba aba="pendencias" atual={aba} setAba={setAba} rotulo="Perguntas" n={pendencias.length} alerta />
           <BotaoAba aba="relato" atual={aba} setAba={setAba} rotulo="Relato" />
           <BotaoAba aba="avisos" atual={aba} setAba={setAba} rotulo="Caixa de saída" n={avisos.length} />
         </div>
-        {erro && (
-          <div className="erro-box" onClick={() => setErro(null)}>
-            {erro}
-          </div>
-        )}
-        {semGerente && aba !== 'avisos' && <div className="nota-gerente">Preencha o nome do gerente no topo: ele vai para o registro de cada decisão.</div>}
 
-        {aba === 'decisoes' && (
-          <>
-            {unidadeSel && !decisaoSel && (
-              <div className="vazio">
-                <b>{unidadeSel.nome}</b> não tem decisão hoje. Mande um relato da equipe ou peça a avaliação desta unidade.
-              </div>
-            )}
-            {decisoes.length === 0 && <div className="vazio">Nenhuma decisão hoje. Mande um relato da equipe ou peça a avaliação.</div>}
-            {decisoes.map((d) => (
-              <CartaoDecisao
-                key={d.id}
-                d={d}
-                unidade={porId.get(d.unidade_id)}
-                tiroteios={painel?.tiroteios ?? []}
-                ativo={d.unidade_id === selecionada}
-                semGerente={semGerente}
-                onFocar={() => setSelecionada(d.unidade_id)}
-                onAprovar={() => void acao(() => api.aprovar(d.id, gerente.trim()))}
-                onMudar={(n, motivo) => void acao(() => api.mudar(d.id, n, motivo, gerente.trim()))}
-                onDescartar={(motivo) => void acao(() => api.descartar(d.id, motivo, gerente.trim()))}
-                onVerTrilha={() => seguir(d.execucao_id)}
-              />
-            ))}
-          </>
-        )}
+        <div className="sl-lista">
+          {erro && (
+            <button className="sl-erro" onClick={() => setErro(null)}>
+              {erro}
+            </button>
+          )}
+          {semGerente && aba !== 'avisos' && <p className="sl-nota">Escreva seu nome no topo. Ele vai para o registro de cada decisão</p>}
 
-        {aba === 'pendencias' && (
-          <>
-            <p className="ajuda">Quando o agente não tem certeza (por exemplo, um lugar ambíguo no relato), ele pausa e pergunta. A mesma execução continua com a sua resposta.</p>
-            {pendencias.length === 0 && <div className="vazio">Nenhuma pergunta do agente agora.</div>}
-            {pendencias.map((p) => (
-              <CartaoPendencia
-                key={p.id}
-                p={p}
-                nome={p.unidade_nome ?? porId.get(p.unidade_id)?.nome ?? p.unidade_id}
-                semGerente={semGerente}
-                onResponder={(resposta) =>
-                  void acao(async () => {
-                    const r = await api.responder(p.id, gerente.trim(), resposta)
-                    return { execucao_id: r.execucao_id ?? p.execucao_id }
-                  })
-                }
-              />
-            ))}
-          </>
-        )}
+          {aba === 'decisoes' && (
+            <>
+              {unidadeSel && !decisaoSel && (
+                <p className="sl-vazio">
+                  {nomeCurto(unidadeSel.nome)} não tem decisão hoje. Mande um relato da equipe ou peça a avaliação desta unidade
+                </p>
+              )}
+              {decisoes.length === 0 && <p className="sl-vazio">Nenhuma decisão hoje. Mande um relato da equipe ou peça a avaliação</p>}
+              {decisoes.map((d) => (
+                <CartaoDecisao
+                  key={d.id}
+                  d={d}
+                  unidade={porId.get(d.unidade_id)}
+                  tiroteios={painel?.tiroteios ?? []}
+                  ativo={d.unidade_id === selecionada}
+                  semGerente={semGerente}
+                  onFocar={() => setSelecionada(d.unidade_id)}
+                  onAprovar={() => void acao(() => api.aprovar(d.id, gerente.trim()))}
+                  onMudar={(n, motivo) => void acao(() => api.mudar(d.id, n, motivo, gerente.trim()))}
+                  onDescartar={(motivo) => void acao(() => api.descartar(d.id, motivo, gerente.trim()))}
+                  onVerTrilha={() => seguir(d.execucao_id)}
+                />
+              ))}
+            </>
+          )}
 
-        {aba === 'relato' && (
-          <Relato
-            unidades={unidades}
-            inicial={selecionada}
-            ocupado={exec?.status === 'rodando'}
-            onEnviar={(uid, texto) => {
-              setSelecionada(uid)
-              void acao(() => api.relato(uid, texto, gerente.trim() || undefined))
-            }}
-          />
-        )}
+          {aba === 'pendencias' && (
+            <>
+              <p className="sl-ajuda">Quando o agente não tem certeza, ele pausa e pergunta. A mesma execução continua com a sua resposta</p>
+              {pendencias.length === 0 && <p className="sl-vazio">Nenhuma pergunta do agente agora</p>}
+              {pendencias.map((p) => (
+                <CartaoPendencia
+                  key={p.id}
+                  p={p}
+                  nome={p.unidade_nome ?? porId.get(p.unidade_id)?.nome ?? p.unidade_id}
+                  semGerente={semGerente}
+                  onResponder={(resposta) =>
+                    void acao(async () => {
+                      const r = await api.responder(p.id, gerente.trim(), resposta)
+                      return { execucao_id: r.execucao_id ?? p.execucao_id }
+                    })
+                  }
+                />
+              ))}
+            </>
+          )}
 
-        {aba === 'avisos' && <CaixaSaida avisos={avisos} porId={porId} onAbrir={setCelular} />}
+          {aba === 'relato' && (
+            <Relato
+              unidades={unidades}
+              inicial={selecionada}
+              ocupado={exec?.status === 'rodando'}
+              onEnviar={(uid, texto) => {
+                setSelecionada(uid)
+                void acao(() => api.relato(uid, texto, gerente.trim() || undefined))
+              }}
+            />
+          )}
+
+          {aba === 'avisos' && <CaixaSaida avisos={avisos} porId={porId} onAbrir={setCelular} />}
+        </div>
       </aside>
     </div>
   )
@@ -320,8 +384,18 @@ function BotaoAba(p: { aba: Aba; atual: Aba; setAba: (a: Aba) => void; rotulo: s
   return (
     <button role="tab" aria-selected={p.aba === p.atual} className={p.aba === p.atual ? 'on' : ''} onClick={() => p.setAba(p.aba)}>
       {p.rotulo}
-      {p.n ? <span className={`contagem${p.alerta ? ' alerta' : ''}`}>{p.n}</span> : null}
+      {p.n ? <span className={`n${p.alerta ? ' urgente' : ''}`}>{p.n}</span> : null}
     </button>
+  )
+}
+
+function NivelTag({ n }: { n: Nivel | null | undefined }) {
+  if (!n) return <span className="sl-nivel">sem proposta</span>
+  return (
+    <span className={`sl-nivel ${n}`}>
+      <i className={`sl-dot ${n}`} />
+      {NIVEL_ROTULO[n]}
+    </span>
   )
 }
 
@@ -343,36 +417,41 @@ function Trilha({ exec, porId, onFechar }: { exec: ExecucaoAoVivo | null; porId:
   const modelos = [...new Set(exec.passos.map((p) => p.modelo).filter(Boolean))]
   const passos = [...exec.passos].sort((a, b) => a.ordem - b.ordem)
   return (
-    <div className="trilha" aria-live="polite">
-      <h3>
-        Trilha do agente · execução {exec.id}
-        {exec.status === 'rodando' && <span className="pulsa" />}
-        <span className="estado">{ROTULO_STATUS[exec.status] ?? exec.status}</span>
-        {modelos.length > 0 && <span className="chip modelo">modelo {modelos.join(', ')}</span>}
-        <button className="fechar-trilha" onClick={onFechar} aria-label="Fechar trilha">
+    <div className="sl-trilha" aria-live="polite">
+      <header>
+        <strong>Trilha do agente</strong>
+        <span className={`estado ${exec.status}`}>
+          {exec.status === 'rodando' && <i className="vivo" />}
+          {ROTULO_STATUS[exec.status] ?? exec.status}
+        </span>
+        {modelos.length > 0 && <span className="meta">{modelos.join(', ')}</span>}
+        <button className="fechar" onClick={onFechar} aria-label="Fechar trilha">
           ×
         </button>
-      </h3>
-      {passos.length === 0 && <div className="sutil">Esperando o primeiro passo…</div>}
+      </header>
+      {passos.length === 0 && <p className="meta">Esperando o primeiro passo</p>}
       <ol>
         {passos.map((p) => {
           const uid = typeof p.entrada.unidade_id === 'string' ? porId.get(p.entrada.unidade_id)?.nome : undefined
           return (
             <li key={p.ordem} className={p.erro ? 'erro' : ''}>
               <span className="ord">{p.fase ? `${p.fase}${p.ordem}` : p.ordem}</span>
-              <span className="chip" title={JSON.stringify(p.entrada)}>
-                {p.ferramenta}
+              <div>
+                <div className="linha1">
+                  <code title={JSON.stringify(p.entrada)}>{p.ferramenta}</code>
+                  <span className="meta">{uid ? nomeCurto(uid) : resumoEntrada(p.entrada)}</span>
+                </div>
+                <div className="saida">{p.saida.slice(0, 160)}</div>
+              </div>
+              <span className="meta direita">
+                {p.origem ? `${ROTULO_ORIGEM[p.origem] ?? p.origem} · ` : ''}
+                {p.duracao_ms} ms
               </span>
-              <span className="sutil">{uid ? nomeCurto(uid) : resumoEntrada(p.entrada)}</span>
-              <span className="seta">→</span>
-              <span>{p.saida.slice(0, 140)}</span>
-              {p.origem && <span className={`chip origem ${p.origem}`}>{ROTULO_ORIGEM[p.origem] ?? p.origem}</span>}
-              <span className="sutil">{p.duracao_ms} ms</span>
             </li>
           )
         })}
       </ol>
-      {exec.resumo && <div className="sutil">{exec.resumo}</div>}
+      {exec.resumo && <p className="resumo">{exec.resumo}</p>}
       <div ref={fim} />
     </div>
   )
@@ -417,71 +496,75 @@ function CartaoDecisao(props: {
   const evid = props.tiroteios.filter((t) => d.ids_tiroteios?.includes(t.id))
 
   return (
-    <article className={`alerta${props.ativo ? ' ativo' : ''}${aberta ? ' aberta' : ''}`} onClick={props.onFocar}>
-      <div className="topo">
+    <article className={`sl-cartao${props.ativo ? ' ativo' : ''}${aberta ? ' aberta' : ''}`} onClick={props.onFocar}>
+      <header>
         <div>
-          <div className="nome">{nome}</div>
-          <div className="tipo">
-            {ROTULO_DECISAO[d.status] ?? d.status} · registrada às {hora(d.criada_em)}
+          <h3>{nomeCurto(nome)}</h3>
+          <p className="meta">
+            {ROTULO_DECISAO[d.status] ?? d.status} · {hora(d.criada_em)}
             {d.motivo_pendencia ? ` · ${d.motivo_pendencia}` : ''}
-          </div>
+          </p>
         </div>
-        <span className={`tag ${d.nivel}`}>{NIVEL_ROTULO[d.nivel]}</span>
-      </div>
-      <div className="niveis">
-        regra-guarda <span className={`tag ${d.nivel_regra}`}>{NIVEL_ROTULO[d.nivel_regra]}</span>
-        <span>→ agente</span>
-        {d.nivel_agente ? <span className={`tag ${d.nivel_agente}`}>{NIVEL_ROTULO[d.nivel_agente]}</span> : <span>sem proposta</span>}
+        <NivelTag n={d.nivel} />
+      </header>
+
+      <div className="sl-cadeia">
+        <span>regra</span>
+        <NivelTag n={d.nivel_regra} />
+        <span className="seta">→</span>
+        <span>agente</span>
+        <NivelTag n={d.nivel_agente} />
         {d.nivel_agente && d.nivel !== d.nivel_agente && (
           <>
-            <span>→ gerente</span>
-            <span className={`tag ${d.nivel}`}>{NIVEL_ROTULO[d.nivel]}</span>
+            <span className="seta">→</span>
+            <span>gerente</span>
+            <NivelTag n={d.nivel} />
           </>
         )}
         {d.diverge_da_regra && <span className="diverge">diverge da regra</span>}
       </div>
-      <p className="justificativa">{d.justificativa}</p>
-      {d.divergencia_da_regra && <p className="justificativa sutil">Por que diverge: {d.divergencia_da_regra}</p>}
+
+      <p className="sl-texto">{d.justificativa}</p>
+      {d.divergencia_da_regra && <p className="sl-texto mudo">Por que diverge: {d.divergencia_da_regra}</p>}
       {d.acoes.length > 0 && (
-        <ul className="acoes-lista">
+        <ul className="sl-acoes">
           {d.acoes.map((a, i) => (
             <li key={i}>{a}</li>
           ))}
         </ul>
       )}
       {evid.length > 0 && (
-        <div className="evidencias">
-          Evidência:{' '}
+        <ul className="sl-evid">
           {evid.map((t) => (
-            <span key={t.id} className="evid">
-              tiroteio às {hora(t.quando)}
-              {unidade && temCoordenada(unidade) ? `, a ${Math.round(distanciaM(unidade, t) / 10) * 10} m` : ''}
-              {t.acao_policial ? ', ação policial' : ''}
-              {t.vitimas ? `, ${t.vitimas} vítima(s)` : ''}
-            </span>
+            <li key={t.id}>
+              <b>{hora(t.quando)}</b>
+              {unidade && temCoordenada(unidade) ? ` · ${Math.round(distanciaM(unidade, t) / 10) * 10} m` : ''}
+              {t.acao_policial ? ' · ação policial' : ''}
+              {t.vitimas ? ` · ${t.vitimas} vítima${t.vitimas > 1 ? 's' : ''}` : ''}
+            </li>
           ))}
-        </div>
+        </ul>
       )}
-      {d.reavaliar_em && <div className="tipo">Próxima avaliação às {hora(d.reavaliar_em)}</div>}
+      {d.reavaliar_em && <p className="meta">Próxima avaliação às {hora(d.reavaliar_em)}</p>}
 
       {aberta && (
         <div onClick={(e) => e.stopPropagation()}>
           {modo === 'nada' && (
-            <div className="acoes-alerta">
-              <button className="btn ok pequeno" disabled={props.semGerente} title={props.semGerente ? 'Preencha o nome do gerente' : ''} onClick={props.onAprovar}>
-                Aprovar {NIVEL_ROTULO[d.nivel]}
+            <div className="sl-botoes">
+              <button className="sl-btn primario" disabled={props.semGerente} title={props.semGerente ? 'Escreva seu nome no topo' : ''} onClick={props.onAprovar}>
+                Aprovar {NIVEL_ROTULO[d.nivel].toLowerCase()}
               </button>
-              <button className="btn pequeno" disabled={props.semGerente} onClick={() => setModo('mudar')}>
+              <button className="sl-btn" disabled={props.semGerente} onClick={() => setModo('mudar')}>
                 Mudar nível
               </button>
-              <button className="btn pequeno" disabled={props.semGerente} onClick={() => setModo('descartar')}>
+              <button className="sl-btn quieto" disabled={props.semGerente} onClick={() => setModo('descartar')}>
                 Descartar
               </button>
             </div>
           )}
           {modo !== 'nada' && (
             <form
-              className="ajuste"
+              className="sl-form"
               onSubmit={(e) => {
                 e.preventDefault()
                 if (!motivo.trim()) return
@@ -491,26 +574,28 @@ function CartaoDecisao(props: {
               }}
             >
               {modo === 'mudar' && (
-                <select value={nivel} onChange={(e) => setNivel(e.target.value as Nivel)} aria-label="Novo nível">
+                <div className="sl-escolha" role="radiogroup" aria-label="Novo nível">
                   {NIVEIS.map((n) => (
-                    <option key={n} value={n}>
-                      {NIVEL_ROTULO[n]} · {NIVEL_EFEITO[n]}
-                    </option>
+                    <button type="button" key={n} role="radio" aria-checked={nivel === n} className={nivel === n ? 'on' : ''} onClick={() => setNivel(n)}>
+                      <i className={`sl-dot ${n}`} />
+                      {NIVEL_ROTULO[n]}
+                    </button>
                   ))}
-                </select>
+                </div>
               )}
+              {modo === 'mudar' && <p className="meta">{NIVEL_EFEITO[nivel]}</p>}
               <textarea
                 rows={2}
                 required
                 value={motivo}
-                placeholder={modo === 'mudar' ? 'Motivo da mudança (vai para o registro)' : 'Por que descartar (vai para o registro)'}
+                placeholder={modo === 'mudar' ? 'Motivo da mudança, vai para o registro' : 'Por que descartar, vai para o registro'}
                 onChange={(e) => setMotivo(e.target.value)}
               />
-              <div className="acoes-alerta">
-                <button className="btn ok pequeno" disabled={!motivo.trim()}>
-                  {modo === 'mudar' ? `Valer ${NIVEL_ROTULO[nivel]}` : 'Descartar decisão'}
+              <div className="sl-botoes">
+                <button className="sl-btn primario" disabled={!motivo.trim()}>
+                  {modo === 'mudar' ? `Valer ${NIVEL_ROTULO[nivel].toLowerCase()}` : 'Descartar decisão'}
                 </button>
-                <button type="button" className="btn pequeno" onClick={() => setModo('nada')}>
+                <button type="button" className="sl-btn quieto" onClick={() => setModo('nada')}>
                   Cancelar
                 </button>
               </div>
@@ -519,18 +604,19 @@ function CartaoDecisao(props: {
         </div>
       )}
       {!aberta && d.gerente && (
-        <div className="decidido">
-          {d.status === 'descartada' ? 'Descartada' : `Vale ${NIVEL_ROTULO[d.nivel]}`} por {d.gerente}
-          {d.decidida_em ? ` às ${hora(d.decidida_em)}` : ''} · registrado em decisoes.csv
-        </div>
+        <p className="sl-decidido">
+          {d.status === 'descartada' ? 'Descartada' : `Vale ${NIVEL_ROTULO[d.nivel].toLowerCase()}`} por {d.gerente}
+          {d.decidida_em ? ` às ${hora(d.decidida_em)}` : ''}
+        </p>
       )}
-      {!aberta && !d.gerente && d.status === 'vigente' && <div className="decidido">Médio: o agente executou sozinho, como manda a regra.</div>}
-      <div className="rodape-cartao" onClick={(e) => e.stopPropagation()}>
-        <button className="link" onClick={props.onVerTrilha}>
-          ver a trilha
+      {!aberta && !d.gerente && d.status === 'vigente' && <p className="sl-decidido">Médio: o agente executou sozinho, como manda a regra</p>}
+
+      <footer onClick={(e) => e.stopPropagation()}>
+        <button className="sl-link" onClick={props.onVerTrilha}>
+          Ver a trilha
         </button>
         <button
-          className="link"
+          className="sl-link"
           onClick={() =>
             detalhe
               ? setDetalhe(null)
@@ -540,24 +626,24 @@ function CartaoDecisao(props: {
                   .catch(() => {})
           }
         >
-          {detalhe ? 'fechar o registro' : 'o registro completo'}
+          {detalhe ? 'Fechar o registro' : 'Registro completo'}
         </button>
-        {d.modelo && <span className="sutil">{d.modelo}</span>}
-      </div>
+        {d.modelo && <span className="meta direita">{d.modelo}</span>}
+      </footer>
       {detalhe && (
-        <div className="registro">
+        <ol className="sl-registro">
           {(detalhe.eventos ?? []).map((e, i) => (
-            <div key={i}>
-              {hora(e.criado_em)} · {ROTULO_DECISAO[e.status] ?? e.status}
-              {e.nivel ? ` em ${NIVEL_ROTULO[e.nivel]}` : ''}
+            <li key={i}>
+              <b>{hora(e.criado_em)}</b> {ROTULO_DECISAO[e.status] ?? e.status}
+              {e.nivel ? ` em ${NIVEL_ROTULO[e.nivel].toLowerCase()}` : ''}
               {e.gerente ? ` · ${e.gerente}` : ''}
               {e.motivo ? ` · ${e.motivo}` : ''}
-            </div>
+            </li>
           ))}
-          <div>
+          <li className="meta">
             {(detalhe.passos ?? []).length} passos do agente · {(detalhe.avisos ?? []).length} avisos
-          </div>
-        </div>
+          </li>
+        </ol>
       )}
     </article>
   )
@@ -569,28 +655,30 @@ function CartaoPendencia(props: { p: Pendencia; nome: string; semGerente: boolea
   const [resposta, setResposta] = useState('')
   const { p } = props
   return (
-    <article className="alerta aberta">
-      <div className="topo">
+    <article className="sl-cartao aberta">
+      <header>
         <div>
-          <div className="nome">{props.nome}</div>
-          <div className="tipo">
-            {p.motivo} · perguntado às {hora(p.criada_em)}
-          </div>
+          <h3>{nomeCurto(props.nome)}</h3>
+          <p className="meta">
+            {p.motivo} · {hora(p.criada_em)}
+          </p>
         </div>
-        <span className="tag pergunta">pergunta</span>
-      </div>
-      <p className="justificativa">{p.pergunta}</p>
+        <span className="sl-nivel pergunta">pergunta</span>
+      </header>
+      <p className="sl-texto">{p.pergunta}</p>
       <form
-        className="ajuste"
+        className="sl-form"
         onSubmit={(e) => {
           e.preventDefault()
           if (resposta.trim()) props.onResponder(resposta.trim())
         }}
       >
         <textarea rows={2} value={resposta} placeholder="Sua resposta ao agente" onChange={(e) => setResposta(e.target.value)} />
-        <button className="btn ok pequeno" disabled={props.semGerente || !resposta.trim()}>
-          Responder e retomar o agente
-        </button>
+        <div className="sl-botoes">
+          <button className="sl-btn primario" disabled={props.semGerente || !resposta.trim()}>
+            Responder e retomar
+          </button>
+        </div>
       </form>
     </article>
   )
@@ -604,7 +692,7 @@ function Relato(props: { unidades: PainelUnidade[]; inicial?: string; ocupado: b
   const ordenadas = useMemo(() => [...props.unidades].sort((a, b) => a.nome.localeCompare(b.nome)), [props.unidades])
   return (
     <form
-      className="relato"
+      className="sl-cartao sl-form"
       onSubmit={(e) => {
         e.preventDefault()
         if (uid && texto.trim()) {
@@ -613,26 +701,34 @@ function Relato(props: { unidades: PainelUnidade[]; inicial?: string; ocupado: b
         }
       }}
     >
-      <strong>Relato da equipe</strong>
-      <p className="ajuda">O relato dispara o agente na hora, mesmo sem tiroteio confirmado. Ele localiza o lugar citado e pergunta se ficar em dúvida.</p>
-      <select value={uid} onChange={(e) => setUid(e.target.value)} aria-label="Unidade de quem escreve">
-        <option value="">Unidade de quem escreve…</option>
-        {ordenadas.map((u) => (
-          <option key={u.id} value={u.id}>
-            {u.nome}
-          </option>
-        ))}
-      </select>
-      <textarea
-        rows={3}
-        placeholder="Ex.: ouvimos tiros na rua de trás da unidade às 6h20, a equipe da visita voltou"
-        value={texto}
-        maxLength={500}
-        onChange={(e) => setTexto(e.target.value)}
-      />
-      <button className="btn primario" disabled={props.ocupado || !uid || !texto.trim()}>
-        {props.ocupado ? 'Agente investigando…' : 'Enviar relato ao agente'}
-      </button>
+      <h3>Relato da equipe</h3>
+      <p className="sl-ajuda">O relato dispara o agente na hora, mesmo sem tiroteio confirmado. Ele localiza o lugar citado e pergunta se ficar em dúvida</p>
+      <label className="sl-campo">
+        <span>Unidade</span>
+        <select value={uid} onChange={(e) => setUid(e.target.value)}>
+          <option value="">Escolha a unidade de quem escreve</option>
+          {ordenadas.map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.nome}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="sl-campo">
+        <span>Relato</span>
+        <textarea
+          rows={4}
+          placeholder="Ouvimos tiros na rua de trás da unidade às 6h20, a equipe da visita voltou"
+          value={texto}
+          maxLength={500}
+          onChange={(e) => setTexto(e.target.value)}
+        />
+      </label>
+      <div className="sl-botoes">
+        <button className="sl-btn primario" disabled={props.ocupado || !uid || !texto.trim()}>
+          {props.ocupado ? 'Agente investigando' : 'Enviar ao agente'}
+        </button>
+      </div>
     </form>
   )
 }
@@ -643,25 +739,31 @@ const PUBLICO: Record<string, string> = { paciente: 'Paciente', equipe: 'Equipe'
 const ENVIO: Record<string, string> = { caixa_de_saida: 'na caixa de saída', enviado: 'enviado', nao_enviado: 'não enviado' }
 
 function CaixaSaida(props: { avisos: Aviso[]; porId: Map<string, PainelUnidade>; onAbrir: (a: Aviso) => void }) {
-  if (props.avisos.length === 0) return <div className="vazio">Nenhum aviso ainda. Eles aparecem quando uma decisão passa a valer.</div>
+  if (props.avisos.length === 0) return <p className="sl-vazio">Nenhum aviso ainda. Eles aparecem quando uma decisão passa a valer</p>
   return (
     <>
-      <p className="ajuda">Pacientes e agenda são fictícios ("Paciente 12"). Nada sai em alto ou crítico antes da aprovação do gerente.</p>
+      <p className="sl-ajuda">Pacientes e agenda são fictícios. Nada sai em alto ou crítico antes da aprovação da gerente</p>
       {props.avisos.map((a) => (
-        <article key={a.id} className={`aviso ${a.publico}`} onClick={() => a.publico === 'paciente' && props.onAbrir(a)}>
-          <div className="topo">
-            <span className="publico">
-              {PUBLICO[a.publico] ?? a.publico}
-              {a.paciente ? ` · ${a.paciente} (fictício)` : ''}
-            </span>
-            <span className="sutil">
+        <article key={a.id} className={`sl-cartao sl-aviso ${a.publico}`} onClick={() => a.publico === 'paciente' && props.onAbrir(a)}>
+          <header>
+            <div>
+              <h3>
+                {PUBLICO[a.publico] ?? a.publico}
+                {a.paciente ? ` · ${a.paciente}` : ''}
+              </h3>
+              <p className="meta">{nomeCurto(a.unidade_nome ?? props.porId.get(a.unidade_id)?.nome ?? a.unidade_id)}</p>
+            </div>
+            <span className="meta">
               {hora(a.criado_em)} · {ENVIO[a.envio] ?? a.envio}
               {a.canal ? ` · ${a.canal}` : ''}
             </span>
-          </div>
-          <div className="tipo">{a.unidade_nome ?? props.porId.get(a.unidade_id)?.nome ?? a.unidade_id}</div>
-          <p>{a.texto}</p>
-          {a.publico === 'paciente' && <button className="link">ver no celular do paciente</button>}
+          </header>
+          <p className="sl-texto">{a.texto}</p>
+          {a.publico === 'paciente' && (
+            <footer>
+              <button className="sl-link">Ver no celular do paciente</button>
+            </footer>
+          )}
         </article>
       ))}
     </>
@@ -676,7 +778,7 @@ function Celular({ aviso: a, onFechar }: { aviso: Aviso; onFechar: () => void })
     ref.current?.focus()
   }, [a.id])
   return (
-    <div className="celular" ref={ref} tabIndex={-1} aria-label="Mensagem que o paciente recebe">
+    <div className="sl-celular" ref={ref} tabIndex={-1} aria-label="Mensagem que o paciente recebe">
       <button className="fechar" onClick={onFechar} aria-label="Fechar">
         ×
       </button>
@@ -694,37 +796,29 @@ function Celular({ aviso: a, onFechar }: { aviso: Aviso; onFechar: () => void })
             <span className="meta">{ENVIO[a.envio] ?? a.envio}</span>
           </div>
           {a.unidade_destino_nome && (
-            <div className="rota-card">
-              <span className="linha">Unidade aberta: {nomeCurto(a.unidade_destino_nome)}</span>
+            <dl className="rota">
+              <dt>unidade aberta</dt>
+              <dd>{nomeCurto(a.unidade_destino_nome)}</dd>
               {a.servico && (
-                <div className="rota-passo">
-                  <span>serviço</span>
-                  <span>
+                <>
+                  <dt>serviço</dt>
+                  <dd>
                     {a.servico}
                     {a.hora ? `, era às ${a.hora}` : ''}
-                  </span>
-                </div>
-              )}
-              {a.rota ? (
-                <>
-                  <div className="rota-passo">
-                    <span>trajeto</span>
-                    <span>{a.rota.resumo}</span>
-                  </div>
-                  <div className="rota-passo">
-                    <span>tempo</span>
-                    <span>
-                      cerca de {a.rota.duracao_min} min ({ROTULO_ORIGEM[a.rota.origem] ?? a.rota.origem}, horário de agora)
-                    </span>
-                  </div>
+                  </dd>
                 </>
-              ) : (
-                <div className="rota-passo">
-                  <span>trajeto</span>
-                  <span>sem rota calculada: a unidade aberta mais próxima em linha reta</span>
-                </div>
               )}
-            </div>
+              <dt>trajeto</dt>
+              <dd>{a.rota ? a.rota.resumo : 'a unidade aberta mais próxima em linha reta'}</dd>
+              {a.rota && (
+                <>
+                  <dt>tempo</dt>
+                  <dd>
+                    cerca de {a.rota.duracao_min} min ({ROTULO_ORIGEM[a.rota.origem] ?? a.rota.origem})
+                  </dd>
+                </>
+              )}
+            </dl>
           )}
         </div>
       </div>

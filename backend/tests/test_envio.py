@@ -86,6 +86,8 @@ def test_so_sai_o_aviso_mais_recente_de_cada_publico_e_atendimento(p):
                for para, assunto, texto in enviados)
     estados = {a["texto"][:18]: a["envio"] for a in p.listar_avisos(eid)}
     assert estados["Paciente 1: versão"] == "caixa_de_saida" and estados["Paciente 2: escolh"] == f"enviado:{PARA}"
+    origens = {a["texto"][:18]: a["origem"] for a in cliente.get("/avisos").json()}
+    assert origens["Paciente 1: versão"] == "simulado" and origens["Paciente 2: escolh"] == "ao_vivo"
     # pedir de novo não manda duas vezes ao mesmo endereço
     r2 = envio.enviar_avisos(p, eid, PARA, lambda *a: pytest.fail("não deveria enviar de novo"))
     assert r2["enviados"] == 0 and "já enviado" in r2["motivo"]

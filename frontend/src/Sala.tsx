@@ -1237,7 +1237,7 @@ function CaixaSaida(props: { avisos: Aviso[]; porId: Map<string, PainelUnidade>;
               <p className="meta">{nomeCurto(a.unidade_nome ?? props.porId.get(a.unidade_id)?.nome ?? a.unidade_id)}</p>
             </div>
             <span className="meta">
-              {hora(a.criado_em)} · {ENVIO[a.envio] ?? a.envio}
+              {hora(a.criado_em)} · {ENVIO[(a.envio ?? '').split(':')[0]] ?? a.envio}
               {a.canal ? ` · ${a.canal}` : ''}
             </span>
           </header>
@@ -1276,7 +1276,7 @@ function Celular({ aviso: a, onFechar }: { aviso: Aviso; onFechar: () => void })
         <div className="msgs">
           <div className="bolha">
             {a.texto}
-            <span className="meta">{ENVIO[a.envio] ?? a.envio}</span>
+            <span className="meta">{ENVIO[(a.envio ?? '').split(':')[0]] ?? a.envio}</span>
           </div>
           {a.unidade_destino_nome && (
             <dl className="rota">

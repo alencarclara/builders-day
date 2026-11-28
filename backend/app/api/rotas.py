@@ -259,12 +259,12 @@ def responder(pendencia_id: str, r: Resposta, request: Request) -> dict[str, Any
 # ------------------------------------------------------------------ caixa de saída
 @router.get("/avisos")
 def avisos() -> list[dict[str, Any]]:
-    """Caixa de saída: avisos redigidos pelo agente. Pacientes são fictícios; envio simulado."""
+    """Caixa de saída: avisos redigidos pelo agente. Pacientes são fictícios; origem "ao_vivo" só no aviso que saiu por e-mail."""
     p = servicos.plataforma()
     nomes = {u.id: u.nome for u in p.listar_unidades()}
     return _local([{**a, "unidade_nome": nomes.get(a.get("unidade_id"), a.get("unidade_id")),
                     "unidade_destino_nome": nomes.get(a.get("unidade_destino_id")) if a.get("unidade_destino_id")
-                    else None, "origem": "simulado"}
+                    else None, "origem": "ao_vivo" if str(a.get("envio") or "").startswith("enviado") else "simulado"}
                    for a in p.listar_todos_avisos()])
 
 

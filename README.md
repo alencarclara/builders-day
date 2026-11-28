@@ -31,3 +31,10 @@ FastAPI, SQLite, React, Docker, Railway. Detalhes em [`docs/`](docs/).
 
 ## O que veio pronto
 Só bibliotecas, serviços e dados públicos de terceiros (Fogo Cruzado, CNES, GTFS da SMTR, OpenStreetMap); código, prompts e dados tratados são do evento. Pacientes e agenda são fictícios. Lista completa: [`docs/TERCEIROS.md`](docs/TERCEIROS.md).
+
+## Limites
+
+- A ligação ao paciente é simulada no navegador (`/ligacao`), com voz sintetizada. A ligação telefônica real pelo Twilio está pronta no código, sem chaves no deploy.
+- Pacientes e agenda são fictícios. Os avisos ficam na caixa de saída; o e-mail só sai para o endereço que a pessoa que está testando informa.
+- O acerto do agente foi medido contra um único dia (24/01/2025), com gabarito tirado da imprensa.
+- Os limites da regra-guarda e do encaminhamento (distâncias, janelas, tempo de viagem para gestante) são proposta do time, para a SMS calibrar.

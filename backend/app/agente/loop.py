@@ -111,11 +111,19 @@ def _mensagem_fase_b(decisao: dict[str, Any], p: Plataforma) -> str:
 
 
 def _revisao_manual(execucao_id: str, unidade_id: str, fase: Fase, p: Plataforma, motivo: str,
-                    metricas: dict[str, Any] | None = None) -> None:
-    """O agente falhou. Na fase A a unidade fica com o nível da regra; em ambas, alguém precisa olhar."""
+                    metricas: dict[str, Any] | None = None,
+                    ja_decididas: list[str] | None = None) -> None:
+    """O agente falhou. Na fase A a unidade fica com o nível da regra; em ambas, alguém precisa olhar.
+
+    Se a unidade já recebeu decisão nesta execução (o modelo falhou depois de registrar), a decisão
+    registrada continua sendo a única: uma segunda, em revisão manual, deixaria o painel com dois
+    estados para a mesma unidade.
+    """
     log.warning("execucao %s (fase %s) em revisao manual: %s", execucao_id, fase.nome, motivo)
     u = p.obter_unidade(unidade_id)
-    if fase.nome == "A" and u is not None:
+    if u is not None and u.id in (ja_decididas or []):
+        motivo = f"{motivo}. A decisão já registrada para a unidade nesta execução foi mantida"
+    elif fase.nome == "A" and u is not None:
         res, origem = Ferramentas(p, execucao_id)._regra(u)
         p.salvar_decisao({
             "execucao_id": execucao_id, "unidade_id": u.id, "nivel_agente": None,
@@ -152,7 +160,7 @@ def _rodar(execucao_id: str, unidade_id: str, fase: Fase, mensagens: list[dict[s
         try:
             resp = chamar(fase.prompt, mensagens, fase.definicoes)
         except ErroModelo as e:
-            _revisao_manual(execucao_id, unidade_id, fase, p, str(e), metricas())
+            _revisao_manual(execucao_id, unidade_id, fase, p, str(e), metricas(), getattr(ferr, "unidades_decididas", None))
             return execucao_id
         m["chamadas_modelo"] += 1
         if getattr(resp, "modelo", "") and hasattr(p, "modelo_que_respondeu"):
@@ -169,7 +177,7 @@ def _rodar(execucao_id: str, unidade_id: str, fase: Fase, mensagens: list[dict[s
 
         if resp.stop_reason in ("refusal", "max_tokens"):
             _revisao_manual(execucao_id, unidade_id, fase, p, f"o modelo parou com '{resp.stop_reason}'",
-                            metricas())
+                            metricas(), getattr(ferr, "unidades_decididas", None))
             return execucao_id
 
         usos = [b for b in conteudo if b.get("type") == "tool_use"]
@@ -182,7 +190,7 @@ def _rodar(execucao_id: str, unidade_id: str, fase: Fase, mensagens: list[dict[s
                 continue
             if bloqueio:
                 _revisao_manual(execucao_id, unidade_id, fase, p, "o agente encerrou com trabalho faltando",
-                                metricas())
+                                metricas(), getattr(ferr, "unidades_decididas", None))
                 return execucao_id
             resumo = "\n".join(b["text"] for b in conteudo if b.get("type") == "text").strip()
             salvar()
@@ -234,7 +242,7 @@ def _rodar(execucao_id: str, unidade_id: str, fase: Fase, mensagens: list[dict[s
         salvar()
 
     _revisao_manual(execucao_id, unidade_id, fase, p, f"o agente passou de {fase.max_iteracoes} rodadas",
-                    metricas())
+                    metricas(), getattr(ferr, "unidades_decididas", None))
     return execucao_id
 
 
@@ -334,7 +342,8 @@ def expirar_pendencia(pendencia_id: str, plataforma: Plataforma) -> str:
     plataforma.salvar_conversa(execucao_id, {**conversa, "pendencia_id": None, "expirada": pendencia_id})
     _revisao_manual(execucao_id, pend.get("unidade_id") or conversa["unidade_id"], fase,
                     _PlataformaCarimbada(plataforma, fase),
-                    "o gerente não respondeu à pergunta do agente no prazo", conversa.get("metricas"))
+                    "o gerente não respondeu à pergunta do agente no prazo", conversa.get("metricas"),
+                    (conversa.get("estado") or {}).get("unidades_decididas"))
     return execucao_id
 
 

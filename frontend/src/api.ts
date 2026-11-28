@@ -242,6 +242,7 @@ export interface Placar {
 export interface AgendaUnidade {
   unidade_id: string
   nome: string
+  nivel?: Nivel
   atendimentos: {
     id: string
     paciente: string
@@ -251,6 +252,12 @@ export interface AgendaUnidade {
     prioridade: string
     microarea?: string | null
     situacao: string
+    /** perde o atendimento com o nível que vale (médio: visitas; alto e crítico: todos) */
+    afetado?: boolean
+    /** encaminhado hoje a outra unidade (nome) */
+    encaminhado_para?: string | null
+    /** o paciente não pôde nenhum horário: o caso foi para a equipe da unidade */
+    com_a_equipe?: boolean
     remarcacao: {
       oferta_id: string
       estado: string

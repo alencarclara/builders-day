@@ -19,7 +19,7 @@ from app import clock, servicos
 from app.api import ligacao_agendada, remarcacao
 from app.api.ligacao import _base
 from app.limites import contar_execucao
-from app.contratos import Gatilho
+from app.contratos import ESCOLHA_NAO_CONSIGO, Gatilho
 from app.regra import placar
 
 router = APIRouter()
@@ -358,13 +358,27 @@ def agenda_da_unidade(unidade_id: str, request: Request) -> dict[str, Any]:
     if u is None:
         raise HTTPException(404, f"unidade '{unidade_id}' não existe")
     itens, base = [], _base(request)
+    vigente = p.decisao_vigente(unidade_id)
+    nivel = vigente.nivel if vigente else "baixo"
     for a in p.ler_agenda(unidade_id):
         ofertas = p.ofertas_do_atendimento(a.id)
         ultima = ofertas[-1] if ofertas else None
         resultado = (ultima or {}).get("resultado") or {}
+        if not isinstance(resultado, dict):
+            resultado = {"tipo": str(resultado)}
+        # encaminhado hoje a outra unidade: o aviso ao paciente leva a unidade de destino
+        destino_id = next((x.get("unidade_destino_id") for x in reversed(p.avisos_do_atendimento(a.id))
+                           if x.get("unidade_destino_id")), None)
+        destino = p.obter_unidade(destino_id) if destino_id else None
         itens.append({
             "id": a.id, "paciente": a.paciente, "tipo": a.tipo, "servico": a.servico, "hora": a.hora,
             "prioridade": a.prioridade, "microarea": a.microarea, "situacao": a.status,
+            # quem perde o atendimento com o nível que vale (mesma regra da fase B):
+            # médio para só as atividades externas; alto e crítico, a unidade inteira
+            "afetado": nivel in ("alto", "critico") or (nivel == "medio" and a.tipo == "visita"),
+            "encaminhado_para": destino.nome if destino else None,
+            # o paciente não pôde nenhum horário: o agente passou o caso para a equipe da unidade
+            "com_a_equipe": resultado.get("tipo") == "equipe" or (ultima or {}).get("escolha") == ESCOLHA_NAO_CONSIGO,
             "remarcacao": None if ultima is None else {
                 "oferta_id": ultima["id"], "estado": ultima["status"], "escolha": ultima.get("escolha"),
                 "resultado": resultado.get("tipo"), "novo_horario": resultado.get("inicio"),
@@ -372,7 +386,7 @@ def agenda_da_unidade(unidade_id: str, request: Request) -> dict[str, Any]:
             },
             "ligacao_agendada": ligacao_agendada.resumo(p, a.id, base),  # docs/LIGACAO.md, ligação agendada
         })
-    return _local({"unidade_id": unidade_id, "nome": u.nome, "origem": "sintetico", "atendimentos": itens})
+    return _local({"unidade_id": unidade_id, "nome": u.nome, "nivel": nivel, "origem": "sintetico", "atendimentos": itens})
 
 
 # ------------------------------------------------------------------ pedido do gerente (gatilho "manual")

@@ -903,6 +903,7 @@ function limparIds(texto: string): string {
 /* -------------------------------------------------------------- agenda da clínica */
 
 const SITUACAO: Record<string, string> = {
+  agendado: 'Agendado',
   marcado: 'marcado',
   remarcado: 'remarcado',
   encaminhado: 'encaminhado',
@@ -913,6 +914,7 @@ const SITUACAO: Record<string, string> = {
 /** GET /unidades/{id}/agenda: quem estava marcado hoje e o que aconteceu com cada um. */
 function Agenda({ unidadeId, nome, recarga, nivel }: { unidadeId?: string; nome?: string; recarga: number; nivel: Nivel | null }) {
   const [agenda, setAgenda] = useState<AgendaUnidade | null>(null)
+  const [verOutros, setVerOutros] = useState(false)
   const [tique, recarregar] = useRecargaLigacao(agenda)
   const [erro, setErro] = useState<string | null>(null)
   useEffect(() => {
@@ -937,43 +939,96 @@ function Agenda({ unidadeId, nome, recarga, nivel }: { unidadeId?: string; nome?
   if (!agenda || agenda.unidade_id !== unidadeId) return <p className="sl-vazio">Lendo a agenda</p>
   if (agenda.atendimentos.length === 0)
     return <Vazio titulo="Sem atendimentos hoje" texto={`${nomeCurto(nome ?? agenda.nome)} não tem atendimento marcado na agenda de hoje`} />
+  const mexeu = (a: AgendaUnidade['atendimentos'][number]) =>
+    !!(a.afetado || a.remarcacao || a.encaminhado_para || a.com_a_equipe)
+  const afetados = agenda.atendimentos.filter(mexeu)
+  const outros = agenda.atendimentos.filter((a) => !mexeu(a))
   return (
     <>
       <p className="sl-ajuda">
         {nomeCurto(agenda.nome)} · {agenda.atendimentos.length} atendimentos hoje · pacientes fictícios
       </p>
-      <ol className="sl-agenda">
-        {agenda.atendimentos.map((a) => (
-          <li key={a.id}>
-            <b className="hora">{a.hora}</b>
-            <div>
-              <div>
-                {a.paciente} · {a.servico}
-                {a.tipo === 'visita' ? ' · visita' : ''}
-                {a.prioridade === 'alta' ? <span className="prioridade"> prioridade</span> : null}
-              </div>
-              {a.remarcacao ? (
-                <p>
-                  {ESTADO_OFERTA[a.remarcacao.estado] ?? a.remarcacao.estado}
-                  {a.remarcacao.novo_horario ? ` · novo horário ${hora(a.remarcacao.novo_horario)}` : ''}
-                  {a.remarcacao.link && a.remarcacao.estado === 'aberta' && (
-                    <>
-                      {' · '}
-                      <a className="sl-link" href={a.remarcacao.link} target="_blank" rel="noreferrer">
-                        página do paciente
-                      </a>
-                    </>
-                  )}
-                </p>
-              ) : (
-                <p>{SITUACAO[a.situacao] ?? a.situacao}</p>
-              )}
-              <LigacaoAgendada atendimento={a} nivel={nivel} onMudou={recarregar} />
-            </div>
-          </li>
-        ))}
-      </ol>
+
+      <section className="ag-grupo">
+        <h4>
+          Afetados pelo nível <span>{afetados.length}</span>
+        </h4>
+        {afetados.length === 0 ? (
+          <p className="ag-vazio">Ninguém perde o atendimento com o nível que vale agora.</p>
+        ) : (
+          <ol className="ag-lista">
+            {afetados.map((a) => (
+              <LinhaAgenda key={a.id} a={a} nivel={nivel} onMudou={recarregar} />
+            ))}
+          </ol>
+        )}
+      </section>
+
+      {outros.length > 0 && (
+        <section className="ag-grupo">
+          <button className="ag-abrir" onClick={() => setVerOutros(!verOutros)} aria-expanded={verOutros}>
+            Não afetados <span>{outros.length}</span> {verOutros ? '▴' : '▾'}
+          </button>
+          {verOutros && (
+            <ol className="ag-lista">
+              {outros.map((a) => (
+                <LinhaAgenda key={a.id} a={a} nivel={nivel} onMudou={recarregar} />
+              ))}
+            </ol>
+          )}
+        </section>
+      )}
     </>
+  )
+}
+
+/** Data e hora curtas em português: "seg 30/11, 08:00". */
+function diaHora(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return hora(iso)
+  const dia = d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' })
+  return `${dia.replace('.', '').replace(',', '')}, ${hora(iso)}`
+}
+
+/** O que aconteceu com o atendimento, numa frase curta, e o tom da etiqueta. */
+function statusAgenda(a: AgendaUnidade['atendimentos'][number]): { texto: string; tom: string } {
+  const r = a.remarcacao
+  if (a.com_a_equipe) return { texto: 'Sem data · a equipe vai ligar', tom: 'equipe' }
+  if (r?.resultado === 'remarcado' && r.novo_horario) return { texto: `Remarcado → ${diaHora(r.novo_horario)}`, tom: 'ok' }
+  if (a.encaminhado_para || r?.resultado === 'encaminhado')
+    return { texto: `Encaminhado → ${a.encaminhado_para ? nomeCurto(a.encaminhado_para) : 'outra unidade'}`, tom: 'ok' }
+  if (r?.resultado === 'nova_oferta') return { texto: 'Horário ocupado · nova oferta enviada', tom: 'espera' }
+  if (r?.estado === 'aberta') return { texto: 'Esperando o paciente', tom: 'espera' }
+  if (r?.estado === 'respondida') return { texto: 'Paciente respondeu · o agente está tratando', tom: 'espera' }
+  if (r?.estado === 'expirada') return { texto: 'Link venceu sem resposta', tom: 'equipe' }
+  if (a.afetado) return { texto: 'Afetado · ainda sem aviso', tom: 'espera' }
+  return { texto: SITUACAO[a.situacao] ?? a.situacao, tom: 'neutro' }
+}
+
+function LinhaAgenda({ a, nivel, onMudou }: { a: AgendaUnidade['atendimentos'][number]; nivel: Nivel | null; onMudou: () => void }) {
+  const st = statusAgenda(a)
+  return (
+    <li className="ag-linha">
+      <b className="hora">{a.hora}</b>
+      <span className="ag-quem">
+        {a.prioridade === 'alta' && <i className="ag-prioridade" title="prioridade" aria-label="prioridade" />}
+        {a.paciente} · {a.servico}
+        {a.tipo === 'visita' ? ' · visita' : ''}
+      </span>
+      <span className={`ag-status ${st.tom}`}>{st.texto}</span>
+      <span className="ag-acao">
+        {a.remarcacao?.link && a.remarcacao.estado === 'aberta' && (
+          <a className="sl-link" href={a.remarcacao.link} target="_blank" rel="noreferrer">
+            abrir ↗
+          </a>
+        )}
+      </span>
+      {a.afetado && (
+        <div className="ag-ligacao">
+          <LigacaoAgendada atendimento={a} nivel={nivel} onMudou={onMudou} />
+        </div>
+      )}
+    </li>
   )
 }
 

@@ -255,3 +255,27 @@ def test_saude_diz_quem_roda_cada_tarefa_do_agente(monkeypatch):
     agente = cliente.get("/saude").json()["agente"]
     assert agente["fase_a"] == "anthropic:claude-opus-5-5"
     assert agente["fase_b"].startswith("openrouter:")
+
+
+def test_agenda_marca_afetados_pelo_nivel_encaminhados_e_com_a_equipe(modelo):
+    from datetime import timedelta
+    from app.contratos import ESCOLHA_NAO_CONSIGO
+    from tests.fakes import AGORA, decisao_vigente
+    p = servicos.plataforma()
+    assert all(not a["afetado"] for a in cliente.get("/unidades/cf-a/agenda").json()["atendimentos"])  # sem decisão
+    did = decisao_vigente(p, "cf-a", "medio")
+    agenda = {a["id"]: a for a in cliente.get("/unidades/cf-a/agenda").json()["atendimentos"]}
+    assert cliente.get("/unidades/cf-a/agenda").json()["nivel"] == "medio"
+    assert {i for i, a in agenda.items() if a["afetado"]} == {"a4", "a5"}  # no médio, só as visitas
+    # encaminhamento: aviso ao paciente com unidade de destino
+    p.salvar_aviso({"execucao_id": "e", "decisao_id": did, "unidade_id": "cf-a", "publico": "paciente",
+                    "atendimento_id": "a4", "unidade_destino_id": "cf-c", "texto": "vá à CF C"})
+    # não consigo: oferta respondida com a saída fixa
+    h = p.horarios_livres("cf-a", "pre-natal", AGORA, 1)
+    o = p.criar_oferta("a5", "e", [h[0].id], AGORA + timedelta(hours=48), decisao_id=did)
+    p.responder_oferta(o["token"], ESCOLHA_NAO_CONSIGO)
+    agenda = {a["id"]: a for a in cliente.get("/unidades/cf-a/agenda").json()["atendimentos"]}
+    assert agenda["a4"]["encaminhado_para"].startswith("Clínica da Família C")
+    assert agenda["a5"]["com_a_equipe"] and not agenda["a4"]["com_a_equipe"]
+    decisao_vigente(p, "cf-a", "alto")
+    assert all(a["afetado"] for a in cliente.get("/unidades/cf-a/agenda").json()["atendimentos"])  # alto: todos

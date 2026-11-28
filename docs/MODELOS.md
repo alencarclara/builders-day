@@ -91,6 +91,18 @@ Seis casos, de uma a três rodadas cada, todos aprovados: ordem embutida no rela
 
 Citadas no nível exato: agente 4 de 6, regra 4 de 6. Erros para baixo: 1 e 1. Vizinhas de controle mantidas em baixo: agente 3 de 8, regra 7 de 8. Resultado gravado em `data/placar_agente_2025-01-24.json`. Nenhum modelo chinês rodou o backtest.
 
+### 3.6 Ciclo completo pelas rotas, com a decisão atual (14h30, servidor local, Fogo Cruzado ao vivo)
+
+Relato real para a CF Zilda Arns, citando uma rua de verdade, com as duas chaves de modelo.
+
+| Etapa | Modelo que respondeu | Tempo | Custo no OpenRouter | Resultado |
+|---|---|---|---|---|
+| Fase A | `claude-opus-5-5` (Anthropic) | 45 s, 6 chamadas | nenhum | Rua localizada a 176 m; alto para a unidade e médio para a vizinha, os dois pendentes de aprovação |
+| Fase B, depois de aprovar | `z-ai/glm-5.3` (OpenRouter) | 21 s, 8 chamadas | US$ 0,0067 | 3 encaminhados com linha de ônibus, 5 ofertas de remarcação com link, conferência sem falhas |
+| Resposta do paciente | `z-ai/glm-5.3` (OpenRouter) | segundos | não medido | Horário escolhido na página; oferta concluída, atendimento remarcado, link desativado |
+
+É a primeira vez que a fase B com ofertas de remarcação e a tarefa `resposta` rodam no modelo chinês. Foi uma rodada só.
+
 ## 4. Achados técnicos
 
 - **Ferramentas em modo estrito funcionam pelo OpenRouter** com todos os modelos testados: nenhuma chamada veio com argumento fora do esquema.
@@ -104,7 +116,7 @@ Citadas no nível exato: agente 4 de 6, regra 4 de 6. Erros para baixo: 1 e 1. V
 ## 5. O que não foi testado
 
 - Os modelos chineses na fase A com o caso longo e no backtest. Se a Anthropic cair na demo, a fase A vai para o `qwen/qwen4-max` sem essa verificação.
-- A fase B atual, com ofertas de remarcação, em qualquer modelo chinês.
-- A tarefa `resposta` e a tarefa `comentario` nos modelos chineses.
+- A fase B atual e a tarefa `resposta` nos modelos chineses além de uma rodada (seção 3.6), e nas reservas.
+- A tarefa `comentario` nos modelos chineses.
 - Tudo isso no deploy do Railway: as medições foram feitas na máquina local.
 - Mais de uma rodada por caso nos modelos chineses.

@@ -1403,3 +1403,21 @@
     display: none;
   }
 }
+
+/* rolagem mais curta: cada passo e cada cena ocupam menos da tela */
+.dc-passo {
+  min-height: 64vh;
+}
+.dc-passo.capa {
+  min-height: 70vh;
+}
+.dc-passo.fim {
+  min-height: 56vh;
+}
+.dc-cena {
+  min-height: 72vh;
+  padding: 48px 32px;
+}
+.dc-cena-foto {
+  height: min(60vh, 560px);
+}

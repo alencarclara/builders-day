@@ -90,14 +90,14 @@ const PASSOS: Passo[] = [
   {
     id: 'fim',
     min: minutos('07:20'),
-    rotulo: '06 · validação',
-    frase: 'Isso aconteceu em 24/01/2025',
+    rotulo: '06 · ao vivo',
+    frase: 'Agora, o comando',
     camera: { center: [-43.293, -22.838], zoom: 13.4, pitch: 0, bearing: 0 },
   },
 ]
 
 export function Manifesto() {
-  const { tema, alternar } = useTema()
+  const { tema } = useTema()
   const [ativo, setAtivo] = useState(0)
   const [unidades, setUnidades] = useState<UnidadeMapa[]>([])
   const [tiros, setTiros] = useState<TiroteioMapa[]>([])
@@ -132,6 +132,13 @@ export function Manifesto() {
     secoes.forEach((s) => obs.observe(s))
     return () => obs.disconnect()
   }, [])
+
+  // o fim da rolagem é o comando: chegando no último passo, ele abre sozinho
+  useEffect(() => {
+    if (ativo !== PASSOS.length - 1) return
+    const t = window.setTimeout(() => ir('comando'), 900)
+    return () => clearTimeout(t)
+  }, [ativo])
 
   const hora10 = hhmm(Math.floor(min / 10) * 10)
   useEffect(() => {
@@ -186,12 +193,6 @@ export function Manifesto() {
           LEPV Rio
           <b className="ponto" />
         </span>
-        <nav>
-          <button onClick={() => ir('comando')}>comando</button>
-          <button className="mf-tema" onClick={alternar}>
-            {tema === 'escuro' ? 'claro' : 'escuro'}
-          </button>
-        </nav>
       </header>
 
       <section className="dc-abre">
@@ -346,13 +347,9 @@ export function Manifesto() {
                 )}
 
                 {p.id === 'fim' && (
-                  <div className="dc-botoes grande">
-                    <button className="mf-cta" onClick={() => ir('comando')}>
-                      ver o replay →
-                    </button>
-                    <button onClick={() => ir('sala')}>sala da gerente</button>
-                    <button onClick={() => ir('validacao')}>validação</button>
-                  </div>
+                  <button className="mf-cta" onClick={() => ir('comando')}>
+                    abrir o comando →
+                  </button>
                 )}
               </div>
             </section>

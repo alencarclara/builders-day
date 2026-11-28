@@ -121,7 +121,7 @@ export function Sala() {
       setPainel(p)
       setPendencias(pe.filter((x) => !x.resposta))
       setAvisos(av)
-      return av
+      return { avisos: av, painel: p }
     } catch (e) {
       setErro((e as Error).message)
       return null
@@ -160,10 +160,16 @@ export function Sala() {
             return
           }
           setExec((e) => (e && e.id === id ? { ...e, status: ev.status, resumo: ev.resumo } : e))
-          void recarregar().then((av) => {
-            if (ev.tipo !== 'fim' || !av) return
-            const doPaciente = av.find((a) => a.execucao_id === id && a.publico === 'paciente')
+          void recarregar().then((r) => {
+            if (ev.tipo !== 'fim' || !r) return
+            const doPaciente = r.avisos.find((a) => a.execucao_id === id && a.publico === 'paciente')
             if (doPaciente) setCelular(doPaciente)
+            // a análise terminou com proposta: leva a gerente à decisão, com a que espera aprovação em foco
+            const propostas = r.painel.decisoes.filter((d) => d.execucao_id === id)
+            if (propostas.length === 0 || ev.status === 'aguardando_humano') return
+            const aDecidir = propostas.find((d) => d.status === 'pendente_aprovacao' || d.status === 'revisao_manual')
+            setSelecionada((aDecidir ?? propostas[0]).unidade_id)
+            setAba('decisoes')
           })
           if (ev.status === 'aguardando_humano') setAba('pendencias')
         },

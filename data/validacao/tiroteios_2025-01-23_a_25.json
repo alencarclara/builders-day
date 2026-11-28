@@ -1,0 +1,224 @@
+{
+ "fonte": "Fogo Cruzado, API v2",
+ "origem": "historico",
+ "baixado_em": "2026-11-28T15:39:37+00:00",
+ "nota_fuso": "quando_como_veio é o campo date da API lido como UTC (ele vem com sufixo Z). A documentação diz horário de Brasília; o backtest testa as duas leituras.",
+ "tiroteios": [
+  {
+   "id": "88e36ec4-e19d-48c9-a013-9bfdaffd0435",
+   "quando_como_veio": "2025-01-23T16:00:00+00:00",
+   "lat": -22.71059072743758,
+   "lon": -43.5495615872352,
+   "acao_policial": true,
+   "vitimas": 1
+  },
+  {
+   "id": "d62da035-1b83-4ba1-983c-7537086fc2cf",
+   "quando_como_veio": "2025-01-23T16:00:00+00:00",
+   "lat": -22.7924838,
+   "lon": -43.3210154,
+   "acao_policial": true,
+   "vitimas": 1
+  },
+  {
+   "id": "22e6a93b-dc2a-4be2-a575-32feb02d912c",
+   "quando_como_veio": "2025-01-24T01:00:00+00:00",
+   "lat": -22.793957949662975,
+   "lon": -43.393441289663315,
+   "acao_policial": false,
+   "vitimas": 0
+  },
+  {
+   "id": "6fd47dc4-c35e-4371-8464-f171e60245ca",
+   "quando_como_veio": "2025-01-24T04:30:00+00:00",
+   "lat": -22.848632637937747,
+   "lon": -43.28276462401774,
+   "acao_policial": true,
+   "vitimas": 0
+  },
+  {
+   "id": "71660be4-a7f0-4b26-b07c-2a77e4a40267",
+   "quando_como_veio": "2025-01-24T04:39:00+00:00",
+   "lat": -22.85576903,
+   "lon": -43.27443849,
+   "acao_policial": true,
+   "vitimas": 0
+  },
+  {
+   "id": "52adaeb4-0770-4483-a704-be7719dbca6b",
+   "quando_como_veio": "2025-01-24T05:00:00+00:00",
+   "lat": -22.866856090443562,
+   "lon": -43.27749844177246,
+   "acao_policial": true,
+   "vitimas": 0
+  },
+  {
+   "id": "67d60427-f649-484d-a33b-9bb68f9eab24",
+   "quando_como_veio": "2025-01-24T05:24:00+00:00",
+   "lat": -22.848632637937747,
+   "lon": -43.28276462401774,
+   "acao_policial": true,
+   "vitimas": 0
+  },
+  {
+   "id": "d0e27ca2-315a-4c24-ba3a-f4dacd50f93b",
+   "quando_como_veio": "2025-01-24T05:25:00+00:00",
+   "lat": -22.865975361730047,
+   "lon": -43.2735250890255,
+   "acao_policial": true,
+   "vitimas": 0
+  },
+  {
+   "id": "337f0657-b17e-4af8-ab4d-6082b91ac575",
+   "quando_como_veio": "2025-01-24T06:00:00+00:00",
+   "lat": -22.84802717557607,
+   "lon": -43.286139645473625,
+   "acao_policial": true,
+   "vitimas": 14
+  },
+  {
+   "id": "566e8ab0-2c69-4164-93db-bcb0becd5b19",
+   "quando_como_veio": "2025-01-24T06:26:00+00:00",
+   "lat": -22.848632637937747,
+   "lon": -43.28276462401774,
+   "acao_policial": true,
+   "vitimas": 0
+  },
+  {
+   "id": "4855c39c-f83b-4c48-a838-b5b2f9d76cb3",
+   "quando_como_veio": "2025-01-24T07:29:00+00:00",
+   "lat": -22.86396978,
+   "lon": -43.2730245,
+   "acao_policial": true,
+   "vitimas": 0
+  },
+  {
+   "id": "78f847b9-aec4-4c07-afcc-1e376e7743b4",
+   "quando_como_veio": "2025-01-24T07:40:00+00:00",
+   "lat": -22.86058085,
+   "lon": -43.27385042,
+   "acao_policial": true,
+   "vitimas": 0
+  },
+  {
+   "id": "22ab894a-db36-4952-b0f0-13dadcaaa32b",
+   "quando_como_veio": "2025-01-24T09:18:00+00:00",
+   "lat": -22.86396978,
+   "lon": -43.2730245,
+   "acao_policial": true,
+   "vitimas": 0
+  },
+  {
+   "id": "673f28b9-0a60-48ec-938d-05cf4116d1e5",
+   "quando_como_veio": "2025-01-24T10:30:00+00:00",
+   "lat": -22.86027516,
+   "lon": -43.2743799,
+   "acao_policial": true,
+   "vitimas": 0
+  },
+  {
+   "id": "e43aa9cf-64f5-4461-99aa-1363bc2c00b2",
+   "quando_como_veio": "2025-01-24T12:00:00+00:00",
+   "lat": -22.9358757,
+   "lon": -43.3388144,
+   "acao_policial": false,
+   "vitimas": 1
+  },
+  {
+   "id": "9bb93e49-ef56-438d-8271-2ab9549df534",
+   "quando_como_veio": "2025-01-24T12:18:00+00:00",
+   "lat": -22.8613084,
+   "lon": -43.2721368,
+   "acao_policial": true,
+   "vitimas": 0
+  },
+  {
+   "id": "d7917611-c0d5-4e1d-bc97-8149c87781f1",
+   "quando_como_veio": "2025-01-24T15:00:00+00:00",
+   "lat": -22.86430589918394,
+   "lon": -43.27270263491822,
+   "acao_policial": true,
+   "vitimas": 0
+  },
+  {
+   "id": "44450088-72fa-4439-84f6-02ed68dbcaf7",
+   "quando_como_veio": "2025-01-24T15:00:00+00:00",
+   "lat": -22.83848012700377,
+   "lon": -43.28425916798402,
+   "acao_policial": true,
+   "vitimas": 1
+  },
+  {
+   "id": "d32ddb99-3a95-4169-91e2-4c4a926046ef",
+   "quando_como_veio": "2025-01-24T18:36:00+00:00",
+   "lat": -22.86325799545408,
+   "lon": -43.27298158465577,
+   "acao_policial": true,
+   "vitimas": 0
+  },
+  {
+   "id": "4817cbdd-7f16-421b-99ae-fc7ed7b40de2",
+   "quando_como_veio": "2025-01-24T20:00:00+00:00",
+   "lat": -22.9204249,
+   "lon": -43.1744643,
+   "acao_policial": true,
+   "vitimas": 2
+  },
+  {
+   "id": "81fd3d3f-c6f3-4642-b822-290f0acadb52",
+   "quando_como_veio": "2025-01-25T00:00:00+00:00",
+   "lat": -22.6546807,
+   "lon": -43.0381736,
+   "acao_policial": false,
+   "vitimas": 1
+  },
+  {
+   "id": "95dad905-9546-4cd2-bb45-4d66be1e2baa",
+   "quando_como_veio": "2025-01-25T06:59:00+00:00",
+   "lat": -22.912737429958153,
+   "lon": -43.256201810836785,
+   "acao_policial": false,
+   "vitimas": 0
+  },
+  {
+   "id": "ec2b889c-34b1-47f9-9d86-355eacaaad40",
+   "quando_como_veio": "2025-01-25T07:00:00+00:00",
+   "lat": -22.8078606,
+   "lon": -43.3822067,
+   "acao_policial": true,
+   "vitimas": 1
+  },
+  {
+   "id": "0fbf2f91-9000-4211-956d-3fca40232a2f",
+   "quando_como_veio": "2025-01-25T08:00:00+00:00",
+   "lat": -22.93296722,
+   "lon": -43.25643623,
+   "acao_policial": true,
+   "vitimas": 0
+  },
+  {
+   "id": "679b3dda-1630-454b-b8f1-37637aa834b9",
+   "quando_como_veio": "2025-01-25T15:00:00+00:00",
+   "lat": -22.86656442,
+   "lon": -43.06869533,
+   "acao_policial": true,
+   "vitimas": 0
+  },
+  {
+   "id": "fd615862-6f51-42ba-a65f-9e87dc4eb63d",
+   "quando_como_veio": "2025-01-25T16:30:00+00:00",
+   "lat": -22.802039,
+   "lon": -43.184899,
+   "acao_policial": false,
+   "vitimas": 0
+  },
+  {
+   "id": "1992fa24-2104-4135-84fc-1e603ef9e21f",
+   "quando_como_veio": "2025-01-25T17:46:00+00:00",
+   "lat": -22.86651325,
+   "lon": -43.32711774,
+   "acao_policial": false,
+   "vitimas": 0
+  }
+ ]
+}

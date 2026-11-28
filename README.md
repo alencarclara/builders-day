@@ -12,3 +12,6 @@ Bibliotecas e serviços de terceiros usados (o restante do código foi escrito n
 - [PyYAML](https://pypi.org/project/PyYAML/): leitura dos limites da regra-guarda (`regra.yaml`).
 - [tzdata](https://pypi.org/project/tzdata/): fuso horário de Brasília.
 - [pytest](https://pypi.org/project/pytest/): testes.
+- [Fogo Cruzado, API v2](https://api.fogocruzado.org.br/docs): registros de tiroteios, consultados com a conta do time. Os de 23 a 25/01/2025 estão em `data/validacao/`, baixados por `scripts/preparar_validacao.py`.
+- [OpenStreetMap / Nominatim](https://nominatim.openstreetmap.org): coordenadas das Clínicas da Família usadas na Validação (dados © colaboradores do OpenStreetMap, licença ODbL).
+- Gabarito da Validação: o que seis unidades fizeram em 24/01/2025, digitado à mão a partir de reportagem da CNN Brasil.

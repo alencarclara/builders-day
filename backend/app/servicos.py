@@ -157,7 +157,32 @@ def iniciar_fase_a(gatilho: Gatilho) -> str:
 def _fase_b_das_medias(execucao_id: str) -> None:
     for d in plataforma().decisoes_da_execucao(execucao_id):
         if d["status"] == "vigente" and d["nivel"] == "medio":
-            iniciar_fase_b(d["id"])
+            if not _dispensar_fase_b(execucao_id, d):
+                iniciar_fase_b(d["id"])
+
+
+def _dispensar_fase_b(execucao_id: str, d: dict) -> bool:
+    """Reavaliação que mantém o médio não refaz a fase B nem reescreve os avisos à equipe.
+
+    Só dispensa quando a fase B da decisão anterior (também em médio) chegou a `concluida`.
+    Como a próxima reavaliação só é marcada pela fase B, a dispensa agenda ela mesma, no
+    `reavaliar_em` da nova decisão, e grava um passo `fase_b_dispensada` na execução da fase A.
+    """
+    if d.get("nivel_anterior") != "medio":
+        return False
+    p = plataforma()
+    anterior = p.decisao_substituida_por(d["id"])
+    fase_b = p.fase_b_concluida_da_decisao(anterior) if anterior else None
+    if not fase_b:
+        return False
+    p.agendar_reavaliacao(d["unidade_id"], d["reavaliar_em"], execucao_id)
+    ordem = max((s["ordem"] for s in p.listar_passos(execucao_id)), default=0) + 1
+    p.salvar_passo(execucao_id, ordem, "fase_b_dispensada",
+                   {"decisao_id": d["id"], "decisao_anterior": anterior, "execucao_fase_b": fase_b},
+                   f"Nível mantido em médio: a fase B da decisão {anterior} já foi concluída "
+                   f"({fase_b}); nenhum aviso novo. Reavaliação agendada.", 0, None, False)
+    log.info("fase B dispensada para %s: nível mantido em médio (fase B %s concluída)", d["id"], fase_b)
+    return True
 
 
 def retomar(pendencia_id: str, resposta: str, gerente: str) -> str:

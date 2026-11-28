@@ -39,6 +39,21 @@ Os pacientes são fictícios. O telefone que toca é o de quem informa o própri
 | `GET /voz/audio/{id}.mp3` | Áudio de uma fala do agente (ElevenLabs); 404 se o id não existe ou já saiu do cache |
 | `POST /voz/{id}/inicio`, `/fala`, `/continua` | Webhooks do Twilio; respondem TwiML. Se o modelo passar de 8 s, o paciente ouve "só um instante" |
 
+## Ligação agendada (simulação do Twilio no celular)
+
+Sem conta do Twilio nenhum telefone toca. O gerente agenda a ligação para uma hora de hoje; quem testa abre `/l/{codigo}` no próprio celular e, na hora, a página toca (campainha por WebAudio e vibração), atende e conversa com o agente como na ligação simulada, com a voz do ElevenLabs quando configurada. A página avisa que é simulação. Nenhum número é pedido.
+
+| Rota | Uso |
+|---|---|
+| `POST /atendimentos/{id}/ligacao-agendada` `{hora: "HH:MM"}` | 201 `{id, codigo, hora, status: "agendada", pagina}`. 404 atendimento inexistente; 409 unidade fora de alto/crítico ou já há ligação agendada/tocando; 422 hora inválida ou mais de 1 min no passado. Não chama o modelo; limite próprio por IP |
+| `GET /unidades/{id}/agenda` | Cada item ganha `ligacao_agendada`: `null` ou `{codigo, hora, status, pagina}`, a mais recente |
+| `GET /l/{codigo}` | Página do celular: botão "Ativar para receber a ligação" (libera som e pede Wake Lock), contagem, tela de chamada, conversa |
+| `GET /l/{codigo}/estado` | `{status, hora, agora, unidade, paciente, servico, ligacao_id}` |
+| `POST /l/{codigo}/atender` | Só tocando (30 s de folga antes da hora). Confere de novo o nível, conta no limite de execuções, abre a ligação e devolve `{ligacao_id, fala, audio_url?}`. Depois a página usa `/ligacao/{id}/fala` e `/estado` |
+| `POST /l/{codigo}/cancelar` | Recusar ou cancelar; só agendada ou tocando |
+
+Status: `agendada` (antes da hora), `tocando` (da hora até 15 min depois), `perdida` (passou sem atender), `atendida`, `cancelada`. Só `agendada`, `atendida` e `cancelada` ficam gravados (tabela `ligacoes_agendadas`, hora em UTC); os outros saem do relógio da plataforma. O código tem 8 caracteres sem 0/O e 1/I.
+
 ## Twilio (conta de teste)
 
 Variáveis no Railway: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` (número com voz, `+1...`), `BASE_URL` (`https://www.lepv.online`) e, opcional, `TWILIO_VOZ`. Na conta de teste o Twilio só liga para números verificados no painel e abre a ligação com um aviso próprio em inglês.

@@ -270,7 +270,12 @@ GET  /saude                    → status das APIs externas (ao vivo / cache)
 GET  /unidades?todas=          → Clínicas da Família carregadas (sem coordenadas)
 GET  /execucoes/{id}           → status, passos, decisões e avisos de uma execução
 POST /avaliacao/rodar          {unidade_id, gerente?, observacao?} → {execucao_id}   # pedido do gerente
-GET  /unidades/{id}/agenda     → agenda do dia (fictícia) com a oferta de remarcação de cada paciente
+GET  /unidades/{id}/agenda     → agenda do dia (fictícia) com a oferta de remarcação de cada paciente e a ligacao_agendada
+POST /atendimentos/{id}/ligacao-agendada {hora: "HH:MM"} → {id, codigo, hora, status, pagina}   # simulação do Twilio
+GET  /l/{codigo}              → página do celular que toca na hora (HTML)
+GET  /l/{codigo}/estado       → {status, hora, agora, unidade, paciente, servico, ligacao_id}
+POST /l/{codigo}/atender      → {ligacao_id, fala, audio_url?}   # só tocando; conta no limite
+POST /l/{codigo}/cancelar     → {codigo, status: "cancelada"}
 ```
 
 Para começar, combinar com o front um **mock JSON** com exatamente esses formatos.

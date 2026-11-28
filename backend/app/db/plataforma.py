@@ -592,3 +592,53 @@ class PlataformaSQLite:
                     "WHERE ferramenta = 'fase_b_dispensada' AND json_extract(entrada, '$.decisao_id') = ? "
                     "ORDER BY id DESC LIMIT 1", (decisao_id,))
         return r[0]["eid"] if r else None
+
+    # ---------------------------------------------------------------- ligação agendada (simulação do Twilio)
+    _ALFABETO_CODIGO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # sem 0/O e 1/I: fácil de digitar no celular
+
+    @staticmethod
+    def _ligacao_agendada(r: sqlite3.Row) -> dict[str, Any]:
+        return {"id": r["id"], "codigo": r["codigo"], "atendimento_id": r["atendimento_id"],
+                "unidade_id": r["unidade_id"], "hora": datetime.fromisoformat(r["hora"]), "status": r["status"],
+                "ligacao_id": r["ligacao_id"], "criada_em": r["criada_em"]}
+
+    def criar_ligacao_agendada(self, atendimento_id: str, unidade_id: str, hora: datetime,
+                               ativa_desde: datetime) -> dict[str, Any] | None:
+        """Agenda a ligação. None se o atendimento já tem uma 'agendada' com hora depois de `ativa_desde`
+        (ainda vai tocar ou está tocando). Checagem e inserção sob a mesma trava."""
+        with self._trava:
+            if self._q("SELECT 1 FROM ligacoes_agendadas WHERE atendimento_id = ? AND status = 'agendada' "
+                       "AND hora > ?", (atendimento_id, _iso(ativa_desde))):
+                return None
+            lid = _novo_id("lag")
+            for _ in range(5):  # 32^8 códigos: colisão é improvável, mas não custa tentar de novo
+                codigo = "".join(secrets.choice(self._ALFABETO_CODIGO) for _ in range(8))
+                try:
+                    self._x("INSERT INTO ligacoes_agendadas (id, codigo, atendimento_id, unidade_id, hora, criada_em) "
+                            "VALUES (?, ?, ?, ?, ?, ?)",
+                            (lid, codigo, atendimento_id, unidade_id, _iso(hora), self._agora_iso()))
+                    break
+                except sqlite3.IntegrityError:
+                    continue
+            else:
+                raise RuntimeError("não foi possível gerar um código livre")
+            return self._ligacao_agendada(self._q("SELECT * FROM ligacoes_agendadas WHERE id = ?", (lid,))[0])
+
+    def ligacao_agendada(self, codigo: str) -> dict[str, Any] | None:
+        r = self._q("SELECT * FROM ligacoes_agendadas WHERE codigo = ?", (codigo,))
+        return self._ligacao_agendada(r[0]) if r else None
+
+    def ligacoes_agendadas_do_atendimento(self, atendimento_id: str) -> list[dict[str, Any]]:
+        return [self._ligacao_agendada(r) for r in
+                self._q("SELECT * FROM ligacoes_agendadas WHERE atendimento_id = ? ORDER BY rowid", (atendimento_id,))]
+
+    def mudar_ligacao_agendada(self, codigo: str, de: str, para: str, ligacao_id: str | None = None) -> bool:
+        """Troca o status só se ele ainda for `de` (dois toques em Atender não abrem duas ligações)."""
+        with self._trava:
+            cur = self._con.execute(
+                "UPDATE ligacoes_agendadas SET status = ?, ligacao_id = COALESCE(?, ligacao_id), atualizada_em = ? "
+                "WHERE codigo = ? AND status = ?", (para, ligacao_id, self._agora_iso(), codigo, de))
+            return cur.rowcount == 1
+
+    def ligar_execucao_agendada(self, codigo: str, ligacao_id: str) -> None:
+        self._x("UPDATE ligacoes_agendadas SET ligacao_id = ? WHERE codigo = ?", (ligacao_id, codigo))

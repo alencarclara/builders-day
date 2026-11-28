@@ -1,7 +1,7 @@
 """GET /saude: o que está no ar, o que está sem chave e em que relógio estamos.
 
 Por enquanto diz só se cada serviço tem credencial. Quando os clientes de
-`app/clientes/` existirem, cada um informa se a última chamada foi ao vivo ou cache.
+`app/clients/` existirem, cada um informa se a última chamada foi ao vivo ou cache.
 """
 from __future__ import annotations
 

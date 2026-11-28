@@ -4,12 +4,12 @@
 Bibliotecas e serviços de terceiros usados (o restante do código foi escrito no evento):
 
 
-- [OpenRouter](https://openrouter.ai): serviço por onde passam as chamadas de modelo dos agentes (Claude Opus 5.5).
+- [OpenRouter](https://openrouter.ai): por onde passam as chamadas das partes mais simples do agente (fase B e comentário do placar), em modelos de empresas chinesas: `z-ai/glm-5.3`, com `deepseek/deepseek-v4.1-flash` e `qwen/qwen3.8-flash` de reserva.
 - [FastAPI](https://pypi.org/project/fastapi/): framework das rotas da API.
 - [Uvicorn](https://pypi.org/project/uvicorn/): servidor que roda a aplicação.
 - [Docker](https://hub.docker.com/_/python): imagem oficial `python:3.12-slim`.
 - [httpx](https://pypi.org/project/httpx/): cliente HTTP usado para chamar o OpenRouter.
-- [anthropic](https://pypi.org/project/anthropic/): SDK oficial da API do Claude, mantido como caminho de reserva (`AGENTE_PROVEDOR=anthropic`).
+- [anthropic](https://pypi.org/project/anthropic/): SDK oficial da API do Claude. A fase A do agente, que pensa o nível de risco, roda no Claude Opus 5.5 por ela.
 - [PyYAML](https://pypi.org/project/PyYAML/): leitura dos limites da regra-guarda (`regra.yaml`).
 - [tzdata](https://pypi.org/project/tzdata/): fuso horário de Brasília.
 - [pytest](https://pypi.org/project/pytest/): testes.
@@ -27,3 +27,8 @@ Bibliotecas e serviços de terceiros usados (o restante do código foi escrito n
 - Gabarito de 24/01/2025 em `data/gabarito_2025-01-24.csv`: digitado à mão da matéria da CNN Brasil do dia; a equivalência com os níveis é inferência do time.
 - Agenda do dia em `data/agenda.csv`: **fictícia**, gerada por `scripts/gerar_agenda.py` com semente fixa (8 atendimentos por Clínica da Família, pacientes identificados só como "Paciente 12").
 - [GTFS planejado da SMTR](https://github.com/jucmaluco/builders-day-rio): `data/gtfs_schedule.zip`, do repositório do evento. Base de `app/clients/transito.py`, a rota de ônibus sem chave (linha direta, horário programado, `origem: historico`).
+- [OpenStreetMap / Nominatim](https://nominatim.openstreetmap.org): localiza o lugar citado num relato, perto da unidade (`app/clients/geocodificacao.py`). Dados © colaboradores do OpenStreetMap, licença ODbL. Sem chave; uma consulta por segundo, com cache.
+
+## Remarcação pelo paciente
+
+Quando uma unidade fecha, o agente oferece remarcação a quem ficou sem atendimento: grava na caixa de saída um aviso com um link de uso único (`/r/<código>`). Na página, o paciente escolhe um dos próximos horários livres, pede outra clínica próxima ou diz que não consegue. A escolha volta ao agente, que grava a nova data, encaminha o paciente ou aciona a equipe. Pacientes e agenda são fictícios. Próximos passos: agenda real da unidade, envio por SMS e e-mail, lembretes. Detalhes em `docs/REMARCACAO.md`.

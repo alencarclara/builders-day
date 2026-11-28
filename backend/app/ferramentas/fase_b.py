@@ -6,12 +6,17 @@ import re
 from datetime import datetime, timedelta
 from typing import Any
 
-from app.contratos import Atendimento, Plataforma, Unidade
-from app.ferramentas import DEFINICOES, ErroFerramenta, _ferramenta, _limitar
+from app.contratos import Atendimento, Horario, Plataforma, Unidade
+from app.ferramentas import DEFINICOES, ErroFerramenta, _ferramenta, _limitar, no_escopo
 from app.regra import guarda
 
 MAX_CANDIDATAS = 5      # unidades abertas checadas por consulta
 RAIO_BUSCA_M = 15_000
+VALIDADE_OFERTA_H = 48  # o link de remarcação vale por esse tempo
+LIMITE_SMS = 160
+RESERVA_LINK = 68       # espaço que o link ocupa no SMS
+MAX_TEXTO_OFERTA = LIMITE_SMS - RESERVA_LINK
+MARCADOR_LINK = "{link}"
 
 _PEDIR_HUMANO = next(d for d in DEFINICOES if d["name"] == "pedir_humano")
 _ATENDIMENTO = {"type": "string", "description": "id do atendimento, como veio em agenda_do_dia"}
@@ -37,10 +42,24 @@ DEFINICOES_B: list[dict[str, Any]] = [
         {"atendimento_id": _ATENDIMENTO},
     ),
     _ferramenta(
-        "remarcar_visitas",
-        "Remarca atendimentos da unidade para outra data. Use para o que não precisa acontecer hoje.",
-        {"atendimento_ids": {"type": "array", "items": {"type": "string"}},
-         "motivo": {"type": "string", "description": "motivo curto, sem citar bairro"}},
+        "horarios_livres",
+        "Próximos horários livres na agenda da unidade para o serviço de um atendimento (agenda "
+        "fictícia), do mais próximo ao mais distante. Consulte antes de oferecer remarcação.",
+        {"atendimento_id": _ATENDIMENTO,
+         "quantos": {"type": "integer", "description": "de 1 a 6"}},
+    ),
+    _ferramenta(
+        "oferecer_remarcacao",
+        "Oferece remarcação a um paciente: cria um link de uso único com os horários que você "
+        "escolheu e grava o aviso (SMS e e-mail) na caixa de saída. Na página do link o paciente "
+        "escolhe um dos horários, pede outra clínica próxima ou diz que não consegue; a resposta "
+        "volta para você. Use para o que não precisa acontecer hoje.",
+        {"atendimento_id": _ATENDIMENTO,
+         "horario_ids": {"type": "array", "items": {"type": "string"},
+                         "description": "de 1 a 4 ids devolvidos por horarios_livres, os mais próximos primeiro"},
+         "texto_aviso": {"type": "string",
+                         "description": f"SMS de até {MAX_TEXTO_OFERTA} caracteres, com o marcador {MARCADOR_LINK} "
+                                        "onde o link entra. Diga o que aconteceu em uma frase e peça para abrir o link."}},
     ),
     _ferramenta(
         "agendar_reavaliacao",
@@ -99,10 +118,15 @@ class FerramentasB:
         self.conferido: bool = bool(e.get("conferido", False))
         self.conferencias: int = int(e.get("conferencias", 0))
         self.pendencias_abertas: int = int(e.get("pendencias_abertas", 0))
+        self.horarios_vistos: set[str] = set(e.get("horarios_vistos", []))
+
+    exige_vigente = True     # a fase de resposta do paciente (resposta.py) não depende da decisão
+    excluir_propria = False  # na fase de resposta, 'outra clínica' nunca é a própria unidade
 
     def exportar_estado(self) -> dict[str, Any]:
         return {"reavaliar_em": self.reavaliar_em, "conferido": self.conferido,
-                "conferencias": self.conferencias, "pendencias_abertas": self.pendencias_abertas}
+                "conferencias": self.conferencias, "pendencias_abertas": self.pendencias_abertas,
+                "horarios_vistos": sorted(self.horarios_vistos)}
 
     def bloqueio_para_encerrar(self) -> str | None:
         if self.pendencias_abertas:
@@ -136,6 +160,8 @@ class FerramentasB:
 
     def _aberta(self, v: Unidade, servico: str) -> str | None:
         """Devolve None se a unidade pode receber o paciente; senão, o motivo."""
+        if not no_escopo(v):
+            return "não é da atenção primária (o programa não acompanha o nível dela)"
         if servico not in v.servicos:
             return f"não oferece {servico}"
         vig = self.p.decisao_vigente(v.id)
@@ -175,7 +201,8 @@ class FerramentasB:
         metodo = getattr(self, f"_t_{nome}", None)
         if metodo is None:
             raise ErroFerramenta(f"Ferramenta '{nome}' não existe nesta fase.")
-        if nome != "conferir_resultado" and nome not in ("agenda_do_dia", "unidades_abertas", "melhor_clinica_e_rota"):
+        if nome not in ("conferir_resultado", "agenda_do_dia", "unidades_abertas", "melhor_clinica_e_rota",
+                        "horarios_livres"):
             self.conferido = False  # qualquer mudança pede nova conferência
         saida, origem = metodo(**entrada)
         return json.dumps(saida, ensure_ascii=False), origem
@@ -204,7 +231,7 @@ class FerramentasB:
         origem_pt = (a.lat, a.lon) if a.lat is not None and a.lon is not None else (self.u.lat, self.u.lon)
         opcoes, com_rota, origens = [], False, set()
         for v in self._abertas(a.servico, perto=origem_pt, limite=MAX_CANDIDATAS + 1):
-            if v.id == self.u.id and self.nivel in ("alto", "critico"):
+            if v.id == self.u.id and (self.excluir_propria or self.nivel in ("alto", "critico")):
                 continue
             dist = round(guarda.distancia_m(origem_pt[0], origem_pt[1], v.lat, v.lon))
             try:
@@ -234,25 +261,82 @@ class FerramentasB:
         return ({"atendimento_id": a.id, "servico": a.servico, "opcoes": opcoes[:3],
                  "rota_disponivel": com_rota, "nota": nota}, origem_dado)
 
-    def _t_remarcar_visitas(self, atendimento_ids: list[str], motivo: str):
-        # Freio: só com decisão valendo, e de nível médio para cima.
+    def _horario(self, h: Horario) -> dict[str, Any]:
+        return {"id": h.id, "inicio": self._local(h.inicio)}
+
+    def _t_horarios_livres(self, atendimento_id: str, quantos: int):
+        a = self._atendimento(atendimento_id)
+        _limitar(quantos, 1, 6, "quantos")
+        livres = self.p.horarios_livres(self.u.id, a.servico, self.p.agora(), quantos)
+        self.horarios_vistos |= {h.id for h in livres}
+        return ({"atendimento_id": a.id, "servico": a.servico, "unidade": self.u.nome, "origem": "sintetico",
+                 "horarios": [self._horario(h) for h in livres],
+                 "nota": "Agenda fictícia. Lista vazia: não há horário livre nos próximos dias; "
+                         "encaminhe a outra unidade ou use pedir_humano."}, "sintetico")
+
+    def _validar_texto(self, texto: str) -> None:
+        if _CAMINHO_SEGURO.search(texto):
+            raise ErroFerramenta("O aviso não pode afirmar que o caminho é seguro ou sem risco. "
+                                 "Informe a unidade e como chegar, sem garantir segurança.")
+        if _NUMERO_LONGO.search(texto):
+            raise ErroFerramenta("O aviso não leva telefone, documento nem outro dado pessoal.")
+
+    def _pode_ofertar(self, a: Atendimento) -> None:
+        """Freio: só com decisão valendo, de nível médio para cima, e para quem o nível afeta."""
         if self.decisao.get("status") != "vigente":
             raise ErroFerramenta("A decisão desta unidade ainda não está valendo; nada pode ser remarcado.")
         if self.nivel == "baixo":
             raise ErroFerramenta("Em nível baixo a unidade funciona normalmente; não há o que remarcar.")
-        if not atendimento_ids:
-            raise ErroFerramenta("Informe ao menos um atendimento.")
-        afetados = {a.id for a in self._afetados()}
-        feitos = []
-        for aid in atendimento_ids:
-            a = self._atendimento(aid)
-            if a.id not in afetados:
-                raise ErroFerramenta(
-                    f"O atendimento '{aid}' ({a.tipo}) não é afetado pelo nível {self.nivel}: "
-                    "em nível médio a unidade atende e só as visitas domiciliares param.")
-            self.p.remarcar(a.id, self.execucao_id, motivo)
-            feitos.append(a.id)
-        return ({"remarcados": feitos}, None)
+        if a.id not in {x.id for x in self._afetados()}:
+            raise ErroFerramenta(
+                f"O atendimento '{a.id}' ({a.tipo}) não é afetado pelo nível {self.nivel}: "
+                "em nível médio a unidade atende e só as visitas domiciliares param.")
+
+    def _t_oferecer_remarcacao(self, atendimento_id: str, horario_ids: list[str], texto_aviso: str):
+        a = self._atendimento(atendimento_id)
+        self._pode_ofertar(a)
+        if not 1 <= len(horario_ids) <= 4 or len(set(horario_ids)) != len(horario_ids):
+            raise ErroFerramenta("Ofereça de 1 a 4 horários diferentes.")
+        # Freio: só horário que a agenda devolveu nesta execução.
+        fora = [h for h in horario_ids if h not in self.horarios_vistos]
+        if fora:
+            raise ErroFerramenta(f"Estes horários não vieram de horarios_livres nesta execução: {fora}. "
+                                 "Consulte horarios_livres e use os ids devolvidos.")
+        # Freio: uma oferta aberta por atendimento.
+        if any(o["status"] in ("aberta", "respondida") and o["id"] != self._oferta_em_troca()
+               for o in self.p.ofertas_do_atendimento(a.id)):
+            raise ErroFerramenta(f"O atendimento '{a.id}' já tem uma oferta de remarcação esperando resposta.")
+        texto = texto_aviso.strip()
+        if texto.count(MARCADOR_LINK) != 1:
+            raise ErroFerramenta(f"O texto precisa conter o marcador {MARCADOR_LINK} uma vez, onde o link entra.")
+        sem_link = texto.replace(MARCADOR_LINK, "").strip()
+        if len(sem_link) < 20:
+            raise ErroFerramenta("Texto curto demais: diga o que aconteceu e peça para abrir o link.")
+        if len(sem_link) > MAX_TEXTO_OFERTA:
+            raise ErroFerramenta(
+                f"O texto tem {len(sem_link)} caracteres sem o link; o limite é {MAX_TEXTO_OFERTA}, para o SMS "
+                f"caber em {LIMITE_SMS} com o link. Encurte (por exemplo, 'CF' em vez de 'Clínica da Família').")
+        self._validar_texto(texto)
+        oferta = self.p.criar_oferta(a.id, self.execucao_id, list(horario_ids),
+                                     self.p.agora() + timedelta(hours=VALIDADE_OFERTA_H),
+                                     decisao_id=self.decisao.get("id"))
+        aviso_id = self.p.salvar_aviso({
+            "execucao_id": self.execucao_id, "decisao_id": self.decisao.get("id"), "unidade_id": self.u.id,
+            "publico": "paciente", "atendimento_id": a.id, "unidade_destino_id": None,
+            "texto": texto.replace(MARCADOR_LINK, oferta["url"]),
+            "oferta_id": oferta["oferta_id"], "link": oferta["url"], "criado_em": self.p.agora(),
+        })
+        self._ao_ofertar(oferta["oferta_id"])
+        return ({"oferta_id": oferta["oferta_id"], "aviso_id": aviso_id, "situacao": "na caixa de saída",
+                 "validade_h": VALIDADE_OFERTA_H,
+                 "nota": "A resposta do paciente chega depois, numa nova execução. Não espere por ela."}, None)
+
+    def _oferta_em_troca(self) -> str | None:
+        """Na fase de resposta: a oferta respondida que uma nova oferta pode substituir."""
+        return None
+
+    def _ao_ofertar(self, oferta_id: str) -> None:
+        """Gancho para a fase de resposta."""
 
     def _t_agendar_reavaliacao(self, em_minutos: int):
         _limitar(em_minutos, 15, 720, "em_minutos")
@@ -262,17 +346,13 @@ class FerramentasB:
         return ({"reavaliar_em": self._local(quando)}, None)
 
     def _t_redigir_aviso(self, publico: str, atendimento_id: str, unidade_destino_id: str, texto: str):
-        if self.decisao.get("status") != "vigente":
+        if self.exige_vigente and self.decisao.get("status") != "vigente":
             raise ErroFerramenta("A decisão ainda não está valendo; nenhum aviso pode ser gravado.")
         if publico not in ("equipe", "coordenacao", "paciente"):
             raise ErroFerramenta("publico deve ser 'equipe', 'coordenacao' ou 'paciente'.")
         if len(texto.strip()) < 20:
             raise ErroFerramenta("Texto curto demais para um aviso.")
-        if _CAMINHO_SEGURO.search(texto):
-            raise ErroFerramenta("O aviso não pode afirmar que o caminho é seguro ou sem risco. "
-                                 "Informe a unidade e como chegar, sem garantir segurança.")
-        if _NUMERO_LONGO.search(texto):
-            raise ErroFerramenta("O aviso não leva telefone, documento nem outro dado pessoal.")
+        self._validar_texto(texto)
         if publico == "paciente":
             a = self._atendimento(atendimento_id)
             if unidade_destino_id:
@@ -325,10 +405,10 @@ class FerramentasB:
         agenda = {a.id: a for a in self._agenda()}
         for a in self._afetados():
             atual = agenda[a.id]
-            if atual.status == "remarcado" or a.id in avisados:
-                continue
+            if a.id in avisados or self.p.ofertas_do_atendimento(a.id):
+                continue  # encaminhado com aviso, ou com oferta de remarcação (desta execução ou de outra)
             falhas.append(f"Atendimento {a.id} ({a.servico}, {a.hora}, prioridade {a.prioridade}) "
-                          "está afetado e não foi remarcado nem avisado.")
+                          "está afetado e não recebeu oferta de remarcação nem aviso de encaminhamento.")
         for aid, av in avisados.items():
             destino_id = av.get("unidade_destino_id")
             if destino_id and aid in agenda:

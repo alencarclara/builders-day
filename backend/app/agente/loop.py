@@ -3,6 +3,7 @@
 Entradas oferecidas à plataforma (contratos.py):
     executar(gatilho, plataforma) -> execucao_id            fase A: avaliar
     executar_fase_b(decisao_id, plataforma) -> execucao_id  fase B: cuidar de quem dependia da unidade
+    executar_resposta(oferta_id, plataforma) -> execucao_id  o paciente respondeu a uma oferta de remarcação
     retomar(pendencia_id, resposta, plataforma) -> execucao_id
 """
 from __future__ import annotations
@@ -16,9 +17,10 @@ from typing import Any
 
 from app.agente import modelo
 from app.agente.modelo import Chamador, ErroModelo
-from app.contratos import Gatilho, Plataforma
+from app.contratos import ESCOLHA_NAO_CONSIGO, ESCOLHA_OUTRA_CLINICA, PREFIXO_HORARIO, Gatilho, Plataforma
 from app.ferramentas import DEFINICOES, ErroFerramenta, Ferramentas
 from app.ferramentas.fase_b import DEFINICOES_B, FerramentasB
+from app.ferramentas.resposta import DEFINICOES_R, FerramentasR, escolha_valida
 from app.regra import guarda
 
 log = logging.getLogger("agente")
@@ -34,11 +36,14 @@ class Fase:
     prompt_versao: str
     definicoes: list[dict[str, Any]]
     max_iteracoes: int
+    tarefa: str = "fase_a"  # escolhe modelo, reservas e esforço em modelo.TAREFAS
 
 
 FASE_A = Fase("A", (_PROMPTS / "fase_a.md").read_text(encoding="utf-8"), "fase_a-v6", DEFINICOES, 15)
-FASE_B = Fase("B", (_PROMPTS / "fase_b.md").read_text(encoding="utf-8"), "fase_b-v2", DEFINICOES_B, 25)
-_FASES = {"A": FASE_A, "B": FASE_B}
+FASE_B = Fase("B", (_PROMPTS / "fase_b.md").read_text(encoding="utf-8"), "fase_b-v3", DEFINICOES_B, 30, "fase_b")
+FASE_R = Fase("R", (_PROMPTS / "resposta.md").read_text(encoding="utf-8"), "resposta-v1", DEFINICOES_R, 10,
+              "resposta")
+_FASES = {"A": FASE_A, "B": FASE_B, "R": FASE_R}
 PROMPT_VERSAO = FASE_A.prompt_versao
 
 
@@ -48,13 +53,17 @@ class _PlataformaCarimbada:
     def __init__(self, p: Plataforma, fase: Fase):
         self._p = p
         self._fase = fase
+        self.modelo_que_respondeu = ""  # o loop atualiza a cada chamada (pode ser uma reserva)
 
     def __getattr__(self, nome: str) -> Any:
         return getattr(self._p, nome)
 
     def salvar_decisao(self, decisao: dict[str, Any]) -> str:
-        return self._p.salvar_decisao({**decisao, "modelo": modelo.modelo_configurado(),
-                                       "provedor": modelo.provedor(),
+        return self._p.salvar_decisao({**decisao,
+                                       "modelo": self.modelo_que_respondeu
+                                       or modelo.modelo_configurado(self._fase.tarefa),
+                                       "modelo_configurado": modelo.modelo_configurado(self._fase.tarefa),
+                                       "provedor": modelo.provedor(self._fase.tarefa),
                                        "prompt_versao": self._fase.prompt_versao})
 
 
@@ -102,11 +111,19 @@ def _mensagem_fase_b(decisao: dict[str, Any], p: Plataforma) -> str:
 
 
 def _revisao_manual(execucao_id: str, unidade_id: str, fase: Fase, p: Plataforma, motivo: str,
-                    metricas: dict[str, Any] | None = None) -> None:
-    """O agente falhou. Na fase A a unidade fica com o nível da regra; em ambas, alguém precisa olhar."""
+                    metricas: dict[str, Any] | None = None,
+                    ja_decididas: list[str] | None = None) -> None:
+    """O agente falhou. Na fase A a unidade fica com o nível da regra; em ambas, alguém precisa olhar.
+
+    Se a unidade já recebeu decisão nesta execução (o modelo falhou depois de registrar), a decisão
+    registrada continua sendo a única: uma segunda, em revisão manual, deixaria o painel com dois
+    estados para a mesma unidade.
+    """
     log.warning("execucao %s (fase %s) em revisao manual: %s", execucao_id, fase.nome, motivo)
     u = p.obter_unidade(unidade_id)
-    if fase.nome == "A" and u is not None:
+    if u is not None and u.id in (ja_decididas or []):
+        motivo = f"{motivo}. A decisão já registrada para a unidade nesta execução foi mantida"
+    elif fase.nome == "A" and u is not None:
         res, origem = Ferramentas(p, execucao_id)._regra(u)
         p.salvar_decisao({
             "execucao_id": execucao_id, "unidade_id": u.id, "nivel_agente": None,
@@ -143,12 +160,16 @@ def _rodar(execucao_id: str, unidade_id: str, fase: Fase, mensagens: list[dict[s
         try:
             resp = chamar(fase.prompt, mensagens, fase.definicoes)
         except ErroModelo as e:
-            _revisao_manual(execucao_id, unidade_id, fase, p, str(e), metricas())
+            _revisao_manual(execucao_id, unidade_id, fase, p, str(e), metricas(), getattr(ferr, "unidades_decididas", None))
             return execucao_id
         m["chamadas_modelo"] += 1
+        if getattr(resp, "modelo", "") and hasattr(p, "modelo_que_respondeu"):
+            p.modelo_que_respondeu = resp.modelo
+            m["modelo"] = resp.modelo
         uso = getattr(resp, "uso", None) or {}
         m["tokens_entrada"] += uso.get("tokens_entrada", 0)
         m["tokens_saida"] += uso.get("tokens_saida", 0)
+        m["tokens_cache"] = m.get("tokens_cache", 0) + (uso.get("tokens_cache") or 0)
         m["custo_usd"] = round(m["custo_usd"] + (uso.get("custo_usd") or 0.0), 6)
 
         conteudo = resp.content
@@ -156,7 +177,7 @@ def _rodar(execucao_id: str, unidade_id: str, fase: Fase, mensagens: list[dict[s
 
         if resp.stop_reason in ("refusal", "max_tokens"):
             _revisao_manual(execucao_id, unidade_id, fase, p, f"o modelo parou com '{resp.stop_reason}'",
-                            metricas())
+                            metricas(), getattr(ferr, "unidades_decididas", None))
             return execucao_id
 
         usos = [b for b in conteudo if b.get("type") == "tool_use"]
@@ -169,7 +190,7 @@ def _rodar(execucao_id: str, unidade_id: str, fase: Fase, mensagens: list[dict[s
                 continue
             if bloqueio:
                 _revisao_manual(execucao_id, unidade_id, fase, p, "o agente encerrou com trabalho faltando",
-                                metricas())
+                                metricas(), getattr(ferr, "unidades_decididas", None))
                 return execucao_id
             resumo = "\n".join(b["text"] for b in conteudo if b.get("type") == "text").strip()
             salvar()
@@ -187,6 +208,9 @@ def _rodar(execucao_id: str, unidade_id: str, fase: Fase, mensagens: list[dict[s
                 pid = p.criar_pendencia(execucao_id, entrada["unidade_id"], entrada["motivo"],
                                         entrada["pergunta"], uso["id"])
                 ferr.pendencias_abertas += 1
+                gancho = getattr(ferr, "ao_pedir_humano", None)
+                if gancho:
+                    gancho()
                 pausa = {"pendencia_id": pid, "tool_use_id": uso["id"]}
                 p.salvar_passo(execucao_id, ordem, nome, entrada,
                                f"pendência {pid} aberta; aguardando o gerente", 0, None, False)
@@ -218,7 +242,7 @@ def _rodar(execucao_id: str, unidade_id: str, fase: Fase, mensagens: list[dict[s
         salvar()
 
     _revisao_manual(execucao_id, unidade_id, fase, p, f"o agente passou de {fase.max_iteracoes} rodadas",
-                    metricas())
+                    metricas(), getattr(ferr, "unidades_decididas", None))
     return execucao_id
 
 
@@ -234,7 +258,7 @@ def executar(gatilho: Gatilho, plataforma: Plataforma, chamar: Chamador | None =
     mensagens = [{"role": "user", "content": _mensagem_fase_a(gatilho, p)}]
     return _rodar(execucao_id, gatilho.unidade_id, FASE_A, mensagens,
                   Ferramentas(p, execucao_id, unidade_gatilho=gatilho.unidade_id),
-                  p, chamar or modelo.chamador_padrao(), ordem=0, cobrancas=0)
+                  p, chamar or modelo.chamador_padrao(FASE_A.tarefa), ordem=0, cobrancas=0)
 
 
 def executar_fase_b(decisao_id: str, plataforma: Plataforma, chamar: Chamador | None = None,
@@ -251,8 +275,54 @@ def executar_fase_b(decisao_id: str, plataforma: Plataforma, chamar: Chamador | 
         Gatilho("fase_b", decisao["unidade_id"], decisao_id=decisao_id))
     mensagens = [{"role": "user", "content": _mensagem_fase_b(decisao, p)}]
     return _rodar(execucao_id, decisao["unidade_id"], FASE_B, mensagens,
-                  FerramentasB(p, execucao_id, decisao), p, chamar or modelo.chamador_padrao(),
+                  FerramentasB(p, execucao_id, decisao), p, chamar or modelo.chamador_padrao(FASE_B.tarefa),
                   ordem=0, cobrancas=0, extra={"decisao_id": decisao_id})
+
+
+def _mensagem_resposta(oferta: dict[str, Any], p: Plataforma) -> str:
+    u = p.obter_unidade(oferta["unidade_id"])
+    a = next((x for x in p.ler_agenda(oferta["unidade_id"]) if x.id == oferta["atendimento_id"]), None)
+    escolha = oferta["escolha"]
+    if escolha == ESCOLHA_OUTRA_CLINICA:
+        resposta = "pediu para ser atendido em outra clínica próxima."
+    elif escolha == ESCOLHA_NAO_CONSIGO:
+        resposta = "disse que não consegue em nenhum dos horários oferecidos."
+    else:
+        h = next(x for x in oferta["horarios"] if x.id == escolha[len(PREFIXO_HORARIO):])
+        resposta = (f"escolheu o horário de {h.inicio.astimezone(guarda.FUSO).strftime('%d/%m às %H:%M')} "
+                    f"(id {h.id}).")
+    linhas = [
+        f"Agora: {_local(p)} (horário de Brasília).",
+        f"Unidade: {u.nome} (id {u.id})." if u else f"Unidade: id {oferta['unidade_id']}.",
+        (f"Atendimento: id {a.id}, {a.paciente}, {a.servico} ({a.tipo}), estava marcado para as {a.hora}, "
+         f"prioridade {a.prioridade}.") if a else f"Atendimento: id {oferta['atendimento_id']}.",
+        f"Oferta de remarcação {oferta['id']}: o paciente {resposta}",
+        "Resolva o caso dele e deixe o aviso pronto.",
+    ]
+    return "\n".join(linhas)
+
+
+def executar_resposta(oferta_id: str, plataforma: Plataforma, chamar: Chamador | None = None,
+                      execucao_id: str | None = None) -> str:
+    """O paciente respondeu a uma oferta de remarcação pelo link (docs/REMARCACAO.md).
+
+    Freio: só roda com a oferta `respondida` e com a escolha dentro da lista fechada. Texto livre
+    do paciente nunca chega ao modelo.
+    """
+    p = _PlataformaCarimbada(plataforma, FASE_R)
+    oferta = p.obter_oferta(oferta_id)
+    if oferta is None:
+        raise ValueError(f"oferta '{oferta_id}' não existe")
+    if oferta.get("status") != "respondida":
+        raise ValueError(f"a oferta '{oferta_id}' está '{oferta.get('status')}', não respondida")
+    if not escolha_valida(oferta):
+        raise ValueError(f"a escolha da oferta '{oferta_id}' não é uma das opções oferecidas")
+    execucao_id = execucao_id or p.criar_execucao(
+        Gatilho("resposta_paciente", oferta["unidade_id"], oferta_id=oferta_id))
+    mensagens = [{"role": "user", "content": _mensagem_resposta(oferta, p)}]
+    return _rodar(execucao_id, oferta["unidade_id"], FASE_R, mensagens,
+                  FerramentasR(p, execucao_id, oferta), p, chamar or modelo.chamador_padrao(FASE_R.tarefa),
+                  ordem=0, cobrancas=0, extra={"oferta_id": oferta_id})
 
 
 def expirar_pendencia(pendencia_id: str, plataforma: Plataforma) -> str:
@@ -272,7 +342,8 @@ def expirar_pendencia(pendencia_id: str, plataforma: Plataforma) -> str:
     plataforma.salvar_conversa(execucao_id, {**conversa, "pendencia_id": None, "expirada": pendencia_id})
     _revisao_manual(execucao_id, pend.get("unidade_id") or conversa["unidade_id"], fase,
                     _PlataformaCarimbada(plataforma, fase),
-                    "o gerente não respondeu à pergunta do agente no prazo", conversa.get("metricas"))
+                    "o gerente não respondeu à pergunta do agente no prazo", conversa.get("metricas"),
+                    (conversa.get("estado") or {}).get("unidades_decididas"))
     return execucao_id
 
 
@@ -297,6 +368,9 @@ def retomar(pendencia_id: str, resposta: str, plataforma: Plataforma,
         decisao = p.obter_decisao(conversa["decisao_id"])
         ferr: Any = FerramentasB(p, execucao_id, decisao, conversa["estado"])
         extra["decisao_id"] = conversa["decisao_id"]
+    elif fase.nome == "R":
+        ferr = FerramentasR(p, execucao_id, p.obter_oferta(conversa["oferta_id"]), conversa["estado"])
+        extra["oferta_id"] = conversa["oferta_id"]
     else:
         ferr = Ferramentas(p, execucao_id, conversa["estado"])
     ferr.pendencias_abertas = max(0, ferr.pendencias_abertas - 1)
@@ -304,5 +378,5 @@ def retomar(pendencia_id: str, resposta: str, plataforma: Plataforma,
     p.finalizar_execucao(execucao_id, "rodando", "retomada depois da resposta do gerente",
                          conversa.get("metricas"))
     return _rodar(execucao_id, conversa["unidade_id"], fase, mensagens, ferr, p,
-                  chamar or modelo.chamador_padrao(), ordem=conversa["ordem"],
+                  chamar or modelo.chamador_padrao(fase.tarefa), ordem=conversa["ordem"],
                   cobrancas=conversa["cobrancas"], extra=extra)

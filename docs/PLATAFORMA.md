@@ -132,7 +132,7 @@ O que nunca se corta: `/saude`, cache do Fogo Cruzado, rótulo `origem`, aprova�
 
 ## Roteamento: o que o agente espera de `rota()` e `localizar()` (Milena, 13h30)
 
-Os dois métodos de `PlataformaSQLite` devolvem `None` hoje. O agente funciona assim (cai para linha reta e pergunta ao gerente), mas a fase B fica sem linha de ônibus no aviso ao paciente.
+**Atualização das 14h00: os dois estão ligados** (branch `plataforma/rota-localizar`, feita pela Milena). `rota()` chama `clients/transito.rota` com o relógio da plataforma, e o GTFS é carregado em segundo plano na subida. `localizar()` usa `clients/geocodificacao.py` (Nominatim, sem chave; `GEOCODIFICACAO=0` desliga). Os dois entram pelo construtor de `PlataformaSQLite` (`rotas=`, `geocodificador=`) e devolvem `None` em qualquer falha. Conferido com dados reais: da CF Zilda Arns à CF Rodrigo Roig sai a linha 908 em cerca de 10 minutos. O texto abaixo é o que valia antes: os dois métodos devolviam `None`. O agente funciona assim (cai para linha reta e pergunta ao gerente), mas a fase B fica sem linha de ônibus no aviso ao paciente.
 
 ### `rota(origem, destino)`
 
@@ -170,3 +170,11 @@ Achados do portão com chamadas reais (`backend/tests/casos_reais.py`, caso `cli
 - **`GET /avisos` pode marcar isso:** um campo como `situacao` (`aguardando_conferencia`, `pronto`, `substituido`, `enviado`, `nao_enviado`) deixa a tela honesta sobre o que saiu de fato.
 - **Prazo da pendência:** `loop.expirar_pendencia(pendencia_id, plataforma)` encerra a espera e leva a execução para revisão manual; na fase A, a unidade fica com o nível da regra. A plataforma escolhe o prazo (sugestão: 15 minutos no ao vivo) e chama a função, por exemplo no mesmo laço que dispara as reavaliações. Depois dela, `retomar` com aquela pendência levanta `ValueError`.
 - **Revisão final da fase A:** antes de encerrar, o código confere se alguma unidade do escopo a até 1,5 km da unidade do gatilho tem sinal de risco pela regra e ficou sem decisão; se houver, devolve a lista ao agente uma vez. Para a plataforma não muda nada, mas a execução pode levar uma rodada a mais.
+
+## Custo dos modelos no deploy (Milena, 14h25)
+
+- **O Railway precisa de duas chaves de modelo:** `ANTHROPIC_API_KEY` (fase A, que pensa o nível) e `OPENROUTER_API_KEY` (fase B, resposta do paciente e comentário do placar, em modelos chineses). Com uma só, o agente funciona, mas tudo roda no provedor que tiver chave.
+- **A chave do OpenRouter tem limite de US$ 5 por dia, e o deploy gasta dela.** Às 14h20 estava em US$ 1,52. Antes da troca de modelos, cada execução pelo OpenRouter custava de US$ 0,12 a US$ 0,19 (Opus); agora uma fase B custa menos de um centavo.
+- **Teto no código:** `AGENTE_TETO_OPENROUTER_USD` (padrão 2,5, metade do limite; 0 desliga). O agente confere o gasto real da chave no OpenRouter no máximo uma vez por minuto. Passou do teto, o OpenRouter deixa de ser chamado: a tarefa segue na Anthropic, se houver chave, ou a execução vai para revisão manual.
+- **O agendador gasta sozinho.** Toda fase B marca uma reavaliação; a reavaliação roda a fase A; se o nível continuar em médio ou mais, vem outra fase B e outra reavaliação. Enquanto houver unidade acima de baixo no banco do deploy, o ciclo se repete sem ninguém olhar. Para a demo isso é o comportamento desejado. Fora dela, `AGENDADOR=0` desliga, e `LIMITE_EXECUCOES_HORA` limita.
+- **Variáveis antigas que o código não lê mais:** `AGENTE_MODELO` e `AGENTE_MODELOS_RESERVA` (globais). Valem agora as por tarefa: `AGENTE_PROVEDOR_<TAREFA>`, `AGENTE_MODELO_<TAREFA>`, `AGENTE_RESERVA_<TAREFA>`, `AGENTE_EFFORT_<TAREFA>`, com `FASE_A`, `FASE_B`, `RESPOSTA` e `COMENTARIO`. `AGENTE_PROVEDOR` (global) ainda força um provedor para todas as tarefas; se estiver como `openrouter` no Railway, a fase A roda em `qwen/qwen4-max` em vez do Claude.

@@ -201,9 +201,9 @@ def comentar_erros(regra: dict[str, Any] | None = None, chamar: Chamador | None 
         "erros": erros, "acertos_entre_as_citadas": acertos_citadas,
         "controles_certos_com_tiroteio_mais_perto": controles_perto,
     }, ensure_ascii=False)
-    resp = (chamar or modelo.chamador_padrao())(_PROMPT_COMENTARIO, [{"role": "user", "content": conteudo}], [])
+    resp = (chamar or modelo.chamador_padrao("comentario"))(_PROMPT_COMENTARIO, [{"role": "user", "content": conteudo}], [])
     texto = "\n".join(b["text"] for b in resp.content if b.get("type") == "text").strip()
     return {"comentario": texto, "sobre": "regra-guarda", "versao_regra": regra["versao_regra"],
             "erros_analisados": len(erros), "origem": "historico", "aplicado": False,
-            "modelo": resp.modelo or modelo.modelo_configurado(),
+            "modelo": resp.modelo or modelo.modelo_configurado("comentario"),
             "gerado_em": datetime.now(timezone.utc).isoformat(timespec="seconds")}

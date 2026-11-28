@@ -4,7 +4,8 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from app.contratos import Atendimento, DecisaoVigente, Gatilho, Relato, Tiroteio, Unidade
+from app.agenda_ficticia import gerar_horarios
+from app.contratos import Atendimento, DecisaoVigente, Gatilho, Horario, Relato, Tiroteio, Unidade
 from app.regra.guarda import distancia_m
 
 # 24/01/2025 06:40 em Brasília
@@ -33,6 +34,9 @@ class PlataformaMemoria:
         self.rotas_disponiveis = True
         self.lugares: dict[str, dict[str, Any]] = {}
         self.origem = "sintetico"
+        self.horarios: dict[str, Horario] = {}
+        self.reservas: dict[str, str] = {}  # horario_id -> atendimento_id
+        self.ofertas: dict[str, dict[str, Any]] = {}
 
     # ---- fase A
     def agora(self): return self._agora
@@ -120,6 +124,48 @@ class PlataformaMemoria:
     def agendar_reavaliacao(self, unidade_id, quando, execucao_id):
         self.reavaliacoes.append(dict(unidade_id=unidade_id, quando=quando, execucao_id=execucao_id))
 
+    # ---- remarcação pelo paciente
+    def horarios_livres(self, unidade_id, servico, desde, quantos):
+        if not any(h.unidade_id == unidade_id for h in self.horarios.values()):
+            self.horarios.update({h.id: h for h in gerar_horarios(unidade_id, self._agora)})
+        livres = [h for h in self.horarios.values() if h.unidade_id == unidade_id and h.id not in self.reservas
+                  and h.inicio > desde and h.servico in ("", servico)]
+        return sorted(livres, key=lambda h: h.inicio)[:quantos]
+
+    def criar_oferta(self, atendimento_id, execucao_id, horario_ids, expira_em, decisao_id=None):
+        n = len(self.ofertas) + 1
+        unidade_id = next(a.unidade_id for a in self.agenda if a.id == atendimento_id)
+        self.ofertas[f"of-{n}"] = dict(id=f"of-{n}", token=f"tok-{n}", atendimento_id=atendimento_id,
+                                       unidade_id=unidade_id, execucao_id=execucao_id, decisao_id=decisao_id,
+                                       horario_ids=list(horario_ids), status="aberta", escolha=None,
+                                       resultado=None, expira_em=expira_em)
+        return {"oferta_id": f"of-{n}", "token": f"tok-{n}", "url": f"/r/tok-{n}"}
+
+    def _oferta(self, o):
+        return {**{k: v for k, v in o.items() if k != "token"},
+                "horarios": [self.horarios[h] for h in o["horario_ids"] if h in self.horarios]}
+
+    def obter_oferta(self, oferta_id):
+        o = self.ofertas.get(oferta_id)
+        return self._oferta(o) if o else None
+
+    def ofertas_do_atendimento(self, atendimento_id):
+        return [self._oferta(o) for o in self.ofertas.values() if o["atendimento_id"] == atendimento_id]
+
+    def reservar_horario(self, horario_id, atendimento_id, execucao_id):
+        if horario_id in self.reservas or horario_id not in self.horarios:
+            return False
+        self.reservas[horario_id] = atendimento_id
+        self.remarcar(atendimento_id, execucao_id, f"novo horário {horario_id}")
+        return True
+
+    def concluir_oferta(self, oferta_id, resultado):
+        self.ofertas[oferta_id].update(status="concluida", resultado=resultado)
+
+    def responder_oferta(self, oferta_id, escolha):
+        """O que a página do paciente faz na plataforma real."""
+        self.ofertas[oferta_id].update(status="respondida", escolha=escolha)
+
     # ---- o que o gerente faria pela tela
     def aprovar(self, decisao_id, nivel=None):
         for d in self.decisoes:
@@ -167,3 +213,20 @@ def decisao_vigente(p: PlataformaMemoria, unidade_id: str, nivel: str, minutos: 
     })
     p.aprovar(did, nivel)
     return did
+
+
+SMS = "CF A: seu atendimento de hoje foi suspenso por segurança. Escolha o novo horário: {link}"
+
+
+def horarios_de(unidade_id: str = "cf-a", n: int = 2) -> list[str]:
+    """Ids dos primeiros horários livres fictícios da unidade (os mesmos nas duas plataformas)."""
+    return [h.id for h in gerar_horarios(unidade_id, AGORA)[:n]]
+
+
+def ofertar(*atendimento_ids: str) -> list[tuple[str, dict]]:
+    """Chamadas de ferramenta que oferecem remarcação a cada atendimento (para usar dentro de `usa`)."""
+    chamadas: list[tuple[str, dict]] = []
+    for aid in atendimento_ids:
+        chamadas.append(("horarios_livres", dict(atendimento_id=aid, quantos=3)))
+        chamadas.append(("oferecer_remarcacao", dict(atendimento_id=aid, horario_ids=horarios_de(), texto_aviso=SMS)))
+    return chamadas

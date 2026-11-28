@@ -33,14 +33,15 @@ O critério vale 20 pontos e pede: tarefa de ponta a ponta, cada decisão rastre
 - **Freios vivem no backend, dentro das ferramentas:**
   - nível alto ou crítico, e reabertura a partir deles, ficam `pendente_aprovacao`;
   - divergência da regra-guarda sem justificativa devolve erro ao agente;
-  - `remarcar_visitas` só é aceita com decisão média vigente;
+  - `oferecer_remarcacao` só é aceita com decisão vigente de nível médio para cima, para atendimento que o nível afeta, com horários vistos em `horarios_livres` na mesma execução, e uma oferta aberta por atendimento;
+  - a resposta do paciente chega ao agente como valor de lista fechada (horário oferecido, outra clínica, não consigo), nunca como texto livre;
   - a execução só encerra depois de `conferir_resultado` sem falhas;
   - o loop tem teto de iterações; ao estourar, a unidade vai para revisão manual com o nível da regra.
 - **Todo passo é gravado** em `passos_agente` antes de a resposta voltar ao modelo: ferramenta, entrada, saída resumida, duração, `origem`.
 - **Toda decisão guarda de onde veio:** ids dos tiroteios e relatos usados, `regra_id`, versão da regra, modelo, versão do prompt, quem aprovou e quando.
 - **Erro de ferramenta é mensagem para o agente:** devolva `is_error` com um texto que diga o que corrigir.
 - **Prompts são arquivos** em `backend/app/agente/prompts/`, versionados no git. Datas e dados variáveis entram pela mensagem do usuário, depois do prompt fixo.
-- **Modelo dos agentes:** a orquestração dos agentes chama o modelo pelo **OpenRouter** (`OPENROUTER_API_KEY`), identificador em `AGENTE_MODELO` (Claude Opus 5.5). `tool_choice` em `auto`, motivo de parada lido antes do conteúdo. Os resultados das ferramentas de uma mesma rodada voltam todos antes da próxima chamada ao modelo.
+- **Modelo dos agentes:** a fase A, que pensa o nível de risco, roda na API da Anthropic (`ANTHROPIC_API_KEY`, `claude-opus-5-5`). A fase B e o comentário do placar rodam em modelos de empresas chinesas pelo OpenRouter (`OPENROUTER_API_KEY`). A escolha por tarefa, as reservas e a troca de provedor em caso de falha ficam em `backend/app/agente/modelo.py` e podem ser trocadas por variável de ambiente. `tool_choice` em `auto`, motivo de parada lido antes do conteúdo, e os resultados das ferramentas de uma mesma rodada voltam todos antes da próxima chamada ao modelo.
 - **Roteamento:** rotas e tempos de viagem vêm da API do **Google Maps** (`GOOGLE_MAPS_API_KEY`), pelo módulo `clientes/maps`.
 
 ## 4. Backend

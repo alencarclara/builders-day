@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 
 from app import servicos
 from app.main import app
+from tests.fakes import ofertar
 from tests.test_contrato import sqlite_do_cenario
 from tests.test_fase_b import COORD, EQUIPE
 from tests.test_loop import CHECAR, DEC, LER, ClienteFalso, fim, usa
@@ -20,7 +21,7 @@ def fase_a(decisao=DEC, nivel="alto"):
 
 FASE_B = [
     usa(("agenda_do_dia", {}), ("agendar_reavaliacao", dict(em_minutos=60))),
-    usa(("remarcar_visitas", dict(atendimento_ids=["a4", "a5"], motivo="por segurança")),
+    usa(*ofertar("a4", "a5"),
         ("redigir_aviso", dict(publico="equipe", atendimento_id="", unidade_destino_id="", texto=EQUIPE)),
         ("redigir_aviso", dict(publico="coordenacao", atendimento_id="", unidade_destino_id="", texto=COORD))),
     usa(("conferir_resultado", {})),
@@ -75,10 +76,11 @@ def test_aprovar_dispara_a_fase_b(modelo):
     r = cliente.post(f"/decisoes/{did}/aprovar", json={"gerente": "Gerente A"})
     assert r.status_code == 200 and r.json()["nivel"] == "medio"
     b = cliente.get(f"/execucoes/{r.json()['execucao_fase_b']}").json()
-    assert b["status"] == "concluida" and len(b["avisos"]) == 2
+    assert b["status"] == "concluida" and len(b["avisos"]) == 4  # equipe, coordenação e duas ofertas
 
     d = cliente.get(f"/decisoes/{did}").json()
-    assert d["status"] == "vigente" and len(d["avisos"]) == 2
+    assert d["status"] == "vigente" and len(d["avisos"]) == 4
+    assert [o["status"] for o in d["ofertas"]] == ["aberta", "aberta"] and "/r/" in d["ofertas"][0]["link"]
     assert d["historico"][0]["gerente"] == "Gerente A"
     assert cliente.get("/painel").json()["unidades"][0]["nivel"] == "medio"
     # aprovar de novo não vale
@@ -194,7 +196,8 @@ def test_caixa_de_saida(modelo):
     modelo.roteiro = list(FASE_B)
     cliente.post(f"/decisoes/{did}/aprovar", json={"gerente": "Gerente A"})
     caixa = cliente.get("/avisos").json()
-    assert {a["publico"] for a in caixa} == {"equipe", "coordenacao"}
+    assert {a["publico"] for a in caixa} == {"equipe", "coordenacao", "paciente"}
+    assert all("/r/" in a["link"] for a in caixa if a["publico"] == "paciente")  # o link da oferta aparece na caixa
     assert all(a["origem"] == "simulado" and a["unidade_nome"] for a in caixa)
 
 

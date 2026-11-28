@@ -6,7 +6,7 @@ from app.agente import loop
 from app.agente.modelo import Resposta
 from app.ferramentas import ErroFerramenta
 from app.ferramentas.fase_b import DEFINICOES_B, FerramentasB
-from tests.fakes import cenario, decisao_vigente
+from tests.fakes import SMS, cenario, decisao_vigente, horarios_de, ofertar
 from tests.test_loop import ClienteFalso, fim, usa
 
 EQUIPE = "Bom dia. Por avaliação de risco, a abertura de hoje está adiada. Nova avaliação às 07:40."
@@ -59,12 +59,59 @@ def test_melhor_clinica_com_rota_e_reserva_em_linha_reta():
     assert not r["rota_disponivel"] and "linha reta" in r["opcoes"][0]["origem_rota"]
 
 
-def test_remarcar_em_medio_so_aceita_visita():
+def oferecer(f, atendimento_id, texto=SMS, horarios=None):
+    chamar(f, "horarios_livres", atendimento_id=atendimento_id, quantos=3)
+    return chamar(f, "oferecer_remarcacao", atendimento_id=atendimento_id,
+                  horario_ids=horarios or horarios_de(), texto_aviso=texto)
+
+
+def test_oferta_em_medio_so_aceita_visita_e_grava_aviso_com_link():
     p, f = nova("medio")
+    chamar(f, "horarios_livres", atendimento_id="a1", quantos=3)
     with pytest.raises(ErroFerramenta, match="não é afetado"):
-        f.executar("remarcar_visitas", dict(atendimento_ids=["a1"], motivo="por segurança"))
-    assert chamar(f, "remarcar_visitas", atendimento_ids=["a4", "a5"], motivo="por segurança")["remarcados"] == ["a4", "a5"]
-    assert {a.id: a.status for a in p.agenda}["a4"] == "remarcado"
+        f.executar("oferecer_remarcacao", dict(atendimento_id="a1", horario_ids=horarios_de(), texto_aviso=SMS))
+    r = oferecer(f, "a4")
+    oferta = p.ofertas[r["oferta_id"]]
+    assert oferta["status"] == "aberta" and oferta["horario_ids"] == horarios_de() and oferta["decisao_id"]
+    aviso_ = p.avisos[-1]
+    assert aviso_["publico"] == "paciente" and aviso_["atendimento_id"] == "a4" and aviso_["oferta_id"] == r["oferta_id"]
+    assert "{link}" not in aviso_["texto"] and aviso_["link"] in aviso_["texto"] and len(aviso_["texto"]) <= 160
+    assert {a.id: a.status for a in p.agenda}["a4"] == "agendado"  # só muda quando o paciente escolhe
+
+
+def test_freios_da_oferta():
+    p, f = nova("alto")
+    chamar(f, "horarios_livres", atendimento_id="a3", quantos=3)
+    def tenta(**mudancas):
+        return f.executar("oferecer_remarcacao", {**dict(atendimento_id="a3", horario_ids=horarios_de(),
+                                                        texto_aviso=SMS), **mudancas})
+    with pytest.raises(ErroFerramenta, match="não vieram de horarios_livres"):
+        tenta(horario_ids=["cf-a-20990101-0800"])  # horário inventado
+    with pytest.raises(ErroFerramenta, match="marcador"):
+        tenta(texto_aviso="CF A: seu atendimento de hoje foi suspenso por segurança. Aguarde contato.")
+    with pytest.raises(ErroFerramenta, match="limite"):
+        tenta(texto_aviso="Clínica da Família A (fictícia): o seu atendimento de hoje foi suspenso por avaliação "
+                          "de risco. Para escolher um novo horário, abra: {link}")
+    with pytest.raises(ErroFerramenta, match="seguro"):
+        tenta(texto_aviso="CF A: atendimento suspenso. O caminho é seguro amanhã. Remarque: {link}")
+    with pytest.raises(ErroFerramenta, match="1 a 4"):
+        tenta(horario_ids=[])
+    assert not p.ofertas  # nenhuma tentativa recusada deixou oferta para trás
+    tenta()
+    with pytest.raises(ErroFerramenta, match="já tem uma oferta"):
+        tenta()  # uma oferta aberta por atendimento
+
+
+def test_oferta_nao_vale_com_decisao_pendente_nem_em_nivel_baixo():
+    p, f = nova("baixo")
+    chamar(f, "horarios_livres", atendimento_id="a4", quantos=2)
+    with pytest.raises(ErroFerramenta, match="nível baixo"):
+        f.executar("oferecer_remarcacao", dict(atendimento_id="a4", horario_ids=horarios_de(), texto_aviso=SMS))
+    p, f = nova("alto")
+    f.decisao["status"] = "pendente_aprovacao"
+    chamar(f, "horarios_livres", atendimento_id="a4", quantos=2)
+    with pytest.raises(ErroFerramenta, match="não está valendo"):
+        f.executar("oferecer_remarcacao", dict(atendimento_id="a4", horario_ids=horarios_de(), texto_aviso=SMS))
 
 
 def test_aviso_a_equipe_exige_reavaliacao_agendada_e_o_horario_no_texto():
@@ -102,11 +149,12 @@ def test_conferencia_lista_o_que_falta_e_so_passa_com_tudo_feito():
     aviso(f, "coordenacao", COORD)
     aviso(f, "paciente", "Olá. Seu pré-natal de hoje será na Clínica da Família C. Se preferir remarcar, responda REMARCAR.", "a1", "cf-c")
     aviso(f, "paciente", "Olá. Seu curativo de hoje será na Clínica da Família C. Se preferir remarcar, responda REMARCAR.", "a2", "cf-c")
-    chamar(f, "remarcar_visitas", atendimento_ids=["a3", "a4"], motivo="por segurança")
+    oferecer(f, "a3")
+    oferecer(f, "a4")
     r = chamar(f, "conferir_resultado")
-    assert not r["ok"] and len(r["falhas"]) == 1 and "a5" in r["falhas"][0]
+    assert not r["ok"] and len(r["falhas"]) == 1 and "a5" in r["falhas"][0] and "oferta" in r["falhas"][0]
 
-    chamar(f, "remarcar_visitas", atendimento_ids=["a5"], motivo="por segurança")
+    oferecer(f, "a5")
     assert chamar(f, "conferir_resultado")["ok"] and f.bloqueio_para_encerrar() is None
 
 
@@ -132,14 +180,14 @@ def test_loop_recusa_encerrar_sem_conferencia_e_o_agente_corrige():
     did = decisao_vigente(p, "cf-a", "medio")
     c = ClienteFalso([
         usa(("agenda_do_dia", {}), ("agendar_reavaliacao", dict(em_minutos=60))),
-        usa(("remarcar_visitas", dict(atendimento_ids=["a4"], motivo="por segurança")),
+        usa(*ofertar("a4"),
             ("redigir_aviso", dict(publico="equipe", atendimento_id="", unidade_destino_id="", texto=EQUIPE))),
         fim("Tudo feito."),                      # tenta encerrar sem conferir
         usa(("conferir_resultado", {})),         # falta a5 e o aviso à coordenação
-        usa(("remarcar_visitas", dict(atendimento_ids=["a5"], motivo="por segurança")),
+        usa(*ofertar("a5"),
             ("redigir_aviso", dict(publico="coordenacao", atendimento_id="", unidade_destino_id="", texto=COORD))),
         usa(("conferir_resultado", {})),
-        fim("Duas visitas remarcadas, avisos na caixa de saída, reavaliação às 07:40."),
+        fim("Duas ofertas de remarcação, avisos na caixa de saída, reavaliação às 07:40."),
     ])
     eid = loop.executar_fase_b(did, p, c)
     assert p.execucoes[eid]["status"] == "concluida"
@@ -147,7 +195,7 @@ def test_loop_recusa_encerrar_sem_conferencia_e_o_agente_corrige():
     assert "conferir_resultado" in c.chamadas[3]["messages"][-1]["content"]
     conferencias = [json.loads(s["saida"]) for s in p.passos if s["ferramenta"] == "conferir_resultado"]
     assert [x["ok"] for x in conferencias] == [False, True] and len(conferencias[0]["falhas"]) == 2
-    assert len(p.avisos) == 2 and len(p.reavaliacoes) == 1
+    assert len(p.avisos) == 4 and len(p.ofertas) == 2 and len(p.reavaliacoes) == 1
 
 
 def test_encerrar_sempre_sem_conferir_vai_para_revisao_manual_sem_criar_decisao():
@@ -167,7 +215,7 @@ def test_com_cadastro_grande_so_as_mais_proximas_sao_checadas_e_roteadas():
     p, f = nova("alto")
     base = p.unidades["cf-a"]
     for i in range(200):  # 200 unidades abertas, de 2 km a 12 km, todas com pré-natal
-        p.unidades[f"x{i}"] = Unidade(f"x{i}", f"Clínica X{i}", norte(base.lat, 2000 + 50 * i), base.lon + 0.03,
+        p.unidades[f"x{i}"] = Unidade(f"x{i}", f"CF X{i}", norte(base.lat, 2000 + 50 * i), base.lon + 0.03,
                                       ["pre-natal"])
     pedidos_de_rota, consultas_de_tiroteio = [], []
     rota_original, busca_original = p.rota, p.buscar_tiroteios
@@ -196,3 +244,14 @@ def test_nota_da_rota_segue_a_origem_do_dado():
     p.rota = rota_original
     r = chamar(f, "melhor_clinica_e_rota", atendimento_id="a1")
     assert "linha reta" in r["nota"] and "segurança" in r["nota"]
+
+
+def test_unidade_fora_da_atencao_primaria_nao_recebe_encaminhamento():
+    from app.contratos import Unidade
+    from tests.fakes import norte
+    p, f = nova("alto")
+    p.unidades["upa"] = Unidade("upa", "SMS UPA 24H EXEMPLO AP 31", norte(-22.85, 2000), -43.25, ["pre-natal", "curativo"])
+    assert "upa" not in [u["id"] for u in chamar(f, "unidades_abertas", servico="pre-natal")["unidades"]]
+    assert "upa" not in [o["unidade_id"] for o in chamar(f, "melhor_clinica_e_rota", atendimento_id="a1")["opcoes"]]
+    with pytest.raises(ErroFerramenta, match="atenção primária"):
+        aviso(f, "paciente", "Olá. Seu pré-natal de hoje será na UPA Exemplo. Para remarcar, responda.", "a1", "upa")

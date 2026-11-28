@@ -8,6 +8,8 @@ from __future__ import annotations
 import json
 import logging
 import math
+import os
+import secrets
 import sqlite3
 import threading
 import uuid
@@ -17,7 +19,8 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Protocol
 
 from app import clock
-from app.contratos import (Atendimento, DecisaoVigente, Gatilho, Origem, Relato, StatusExecucao,
+from app.agenda_ficticia import gerar_horarios
+from app.contratos import (Atendimento, DecisaoVigente, Gatilho, Horario, Origem, Relato, StatusExecucao,
                            Tiroteio, Unidade)
 from app.regra.guarda import distancia_m
 
@@ -63,7 +66,9 @@ def _dump(valor: Any) -> str:
 class PlataformaSQLite:
     def __init__(self, caminho: str | Path = ":memory:", *,
                  agora: Callable[[], datetime] = clock.agora,
-                 fogo_cruzado: FonteTiroteios | None = None):
+                 fogo_cruzado: FonteTiroteios | None = None,
+                 rotas: Callable[..., dict[str, Any] | None] | None = None,
+                 geocodificador: Callable[..., dict[str, Any] | None] | None = None):
         if caminho != ":memory:":
             Path(caminho).parent.mkdir(parents=True, exist_ok=True)
         self._con = sqlite3.connect(str(caminho), check_same_thread=False, isolation_level=None)
@@ -71,6 +76,8 @@ class PlataformaSQLite:
         self._trava = threading.RLock()
         self._agora = agora
         self._fonte = fogo_cruzado
+        self._rotas = rotas                    # rota(origem, destino, quando) -> dict | None
+        self._geocodificador = geocodificador  # localizar(texto, perto) -> dict | None
         self._sincronizado: tuple[datetime, datetime] | None = None  # (desde, quando)
         self.ultima_consulta_fc: dict[str, str] | None = None  # para o /saude
         with self._trava:
@@ -337,7 +344,14 @@ class PlataformaSQLite:
                                  (execucao_id, depois_de))]
 
     def localizar(self, texto: str, perto: tuple[float, float]) -> dict[str, Any] | None:
-        return None  # chega com clients/maps.py; None faz o agente pedir ajuda ao gerente
+        """Lugar citado num relato. None (sem serviço, erro ou não achou) faz o agente perguntar ao gerente."""
+        if self._geocodificador is None:
+            return None
+        try:
+            return self._geocodificador(texto, perto)
+        except Exception as e:
+            log.warning("localizar falhou (%s)", type(e).__name__)
+            return None
 
     # ---------------------------------------------------------------- fase B
     def ler_agenda(self, unidade_id: str) -> list[Atendimento]:
@@ -352,7 +366,14 @@ class PlataformaSQLite:
                     (atendimento_id, execucao_id, motivo, self._agora_iso()))
 
     def rota(self, origem: tuple[float, float], destino: tuple[float, float]) -> dict[str, Any] | None:
-        return None  # chega com clients/maps.py; None faz o agente usar a linha reta
+        """Rota de transporte público. None (sem serviço, erro ou sem linha) faz o agente usar a linha reta."""
+        if self._rotas is None:
+            return None
+        try:
+            return self._rotas(origem, destino, self._agora())
+        except Exception as e:
+            log.warning("rota falhou (%s)", type(e).__name__)
+            return None
 
     def salvar_aviso(self, aviso: dict[str, Any]) -> str:
         aid = _novo_id("av")
@@ -407,6 +428,111 @@ class PlataformaSQLite:
         """Para o agendador: reavaliações cuja hora já chegou."""
         return [dict(r) for r in self._q("SELECT * FROM reavaliacoes WHERE status = 'agendada' AND quando <= ? "
                                           "ORDER BY quando", (self._agora_iso(),))]
+
+    # ---------------------------------------------------------------- remarcação pelo paciente
+    def horarios_livres(self, unidade_id: str, servico: str, desde: datetime, quantos: int) -> list[Horario]:
+        """Próximos horários livres. A agenda é fictícia e nasce na primeira consulta de cada unidade."""
+        with self._trava:
+            if not self._q("SELECT 1 FROM horarios WHERE unidade_id = ? AND inicio > ? LIMIT 1",
+                           (unidade_id, _iso(desde))):
+                self._muitos("INSERT OR IGNORE INTO horarios (id, unidade_id, servico, inicio) VALUES (?, ?, ?, ?)",
+                             [(h.id, h.unidade_id, h.servico, _iso(h.inicio))
+                              for h in gerar_horarios(unidade_id, self._agora())])
+            linhas = self._q("SELECT * FROM horarios WHERE unidade_id = ? AND atendimento_id IS NULL AND inicio > ? "
+                             "AND servico IN ('', ?) ORDER BY inicio LIMIT ?",
+                             (unidade_id, _iso(desde), servico, quantos))
+        return [self._horario(r) for r in linhas]
+
+    @staticmethod
+    def _horario(r: sqlite3.Row) -> Horario:
+        return Horario(r["id"], r["unidade_id"], datetime.fromisoformat(r["inicio"]), r["servico"])
+
+    @staticmethod
+    def url_da_oferta(token: str) -> str:
+        """Link público da oferta. BASE_URL ou o domínio do Railway; sem nenhum, caminho relativo."""
+        base = os.environ.get("BASE_URL") or os.environ.get("RAILWAY_PUBLIC_DOMAIN") or ""
+        if base and not base.startswith("http"):
+            base = "https://" + base
+        return f"{base.rstrip('/')}/r/{token}"
+
+    def obter_atendimento(self, atendimento_id: str) -> Atendimento | None:
+        r = self._q("SELECT * FROM agenda WHERE id = ?", (atendimento_id,))
+        if not r:
+            return None
+        r = r[0]
+        return Atendimento(r["id"], r["unidade_id"], r["paciente"], r["tipo"], r["servico"], r["hora"],
+                           r["prioridade"], r["microarea"], r["lat"], r["lon"], r["status"])
+
+    def criar_oferta(self, atendimento_id: str, execucao_id: str, horario_ids: list[str],
+                     expira_em: datetime, decisao_id: str | None = None) -> dict[str, Any]:
+        a = self.obter_atendimento(atendimento_id)
+        if a is None:
+            raise KeyError(atendimento_id)
+        oid, token = _novo_id("of"), secrets.token_urlsafe(12)  # 96 bits, uso único, com validade
+        self._x("INSERT INTO ofertas (id, token, atendimento_id, unidade_id, execucao_id, decisao_id, horario_ids, "
+                "criada_em, expira_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (oid, token, atendimento_id, a.unidade_id, execucao_id, decisao_id, _dump(list(horario_ids)),
+                 self._agora_iso(), _iso(expira_em)))
+        return {"oferta_id": oid, "token": token, "url": self.url_da_oferta(token)}
+
+    def _oferta(self, r: sqlite3.Row, com_token: bool = False) -> dict[str, Any]:
+        ids = json.loads(r["horario_ids"])
+        horarios = {h["id"]: self._horario(h) for h in
+                    self._q(f"SELECT * FROM horarios WHERE id IN ({','.join('?' * len(ids))})", ids)} if ids else {}
+        expira = datetime.fromisoformat(r["expira_em"])
+        status = r["status"]
+        if status == "aberta" and expira <= self._agora():
+            status = "expirada"
+        o = {"id": r["id"], "atendimento_id": r["atendimento_id"], "unidade_id": r["unidade_id"],
+             "execucao_id": r["execucao_id"], "decisao_id": r["decisao_id"],
+             "horarios": [horarios[i] for i in ids if i in horarios], "status": status, "escolha": r["escolha"],
+             "resultado": json.loads(r["resultado"]) if r["resultado"] else None, "expira_em": expira,
+             "criada_em": r["criada_em"], "respondida_em": r["respondida_em"], "concluida_em": r["concluida_em"],
+             "origem": "sintetico"}
+        if com_token:
+            o["token"] = r["token"]
+        return o
+
+    def obter_oferta(self, oferta_id: str) -> dict[str, Any] | None:
+        r = self._q("SELECT * FROM ofertas WHERE id = ?", (oferta_id,))
+        return self._oferta(r[0]) if r else None
+
+    def ofertas_do_atendimento(self, atendimento_id: str) -> list[dict[str, Any]]:
+        return [self._oferta(r) for r in self._q("SELECT * FROM ofertas WHERE atendimento_id = ? ORDER BY rowid",
+                                                 (atendimento_id,))]
+
+    def ofertas_da_decisao(self, decisao_id: str) -> list[dict[str, Any]]:
+        return [self._oferta(r, com_token=True)
+                for r in self._q("SELECT * FROM ofertas WHERE decisao_id = ? ORDER BY rowid", (decisao_id,))]
+
+    def oferta_por_token(self, token: str) -> dict[str, Any] | None:
+        r = self._q("SELECT * FROM ofertas WHERE token = ?", (token,))
+        return self._oferta(r[0]) if r else None
+
+    def responder_oferta(self, token: str, escolha: str) -> str | None:
+        """Grava a escolha do paciente. Uso único: só vale com a oferta aberta e dentro da validade."""
+        with self._trava:
+            agora = self._agora_iso()
+            cur = self._con.execute(
+                "UPDATE ofertas SET status = 'respondida', escolha = ?, respondida_em = ? "
+                "WHERE token = ? AND status = 'aberta' AND expira_em > ?", (escolha, agora, token, agora))
+            if cur.rowcount != 1:
+                return None
+            return self._q("SELECT id FROM ofertas WHERE token = ?", (token,))[0]["id"]
+
+    def reservar_horario(self, horario_id: str, atendimento_id: str, execucao_id: str) -> bool:
+        with self._trava:
+            cur = self._con.execute(
+                "UPDATE horarios SET atendimento_id = ?, reservado_em = ? WHERE id = ? AND atendimento_id IS NULL",
+                (atendimento_id, self._agora_iso(), horario_id))
+            if cur.rowcount != 1:
+                return False
+            self.remarcar(atendimento_id, execucao_id, f"paciente escolheu o horário {horario_id}")
+            return True
+
+    def concluir_oferta(self, oferta_id: str, resultado: dict[str, Any]) -> None:
+        self._x("UPDATE ofertas SET status = 'concluida', resultado = ?, concluida_em = ? WHERE id = ?",
+                (_dump(resultado), self._agora_iso(), oferta_id))
 
     # ---------------------------------------------------------------- pausa e retomada
     def criar_pendencia(self, execucao_id: str, unidade_id: str, motivo: str, pergunta: str,

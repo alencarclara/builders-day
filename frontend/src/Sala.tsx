@@ -251,9 +251,6 @@ export function Sala() {
         >
           {exec?.status === 'rodando' ? 'Agente investigando' : selecionada ? 'Avaliar esta unidade' : 'Novo relato'}
         </button>
-        <a className="sl-link" href={api.decisoesCsv()} target="_blank" rel="noreferrer">
-          decisoes.csv
-        </a>
         <button className="sl-tema" onClick={alternar} aria-label="Alternar tema">
           {tema === 'escuro' ? 'claro' : 'escuro'}
         </button>

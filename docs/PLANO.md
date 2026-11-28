@@ -200,7 +200,7 @@ Consequência para nós: **a ordem das ferramentas não pode ser fixa no código
 | Nível | Dispara quando |
 |---|---|
 | Crítico | tiroteio com ação policial a < 300 m nas últimas 2 h, **ou** vítima a < 500 m |
-| Alto | tiroteio a < 500 m nas 3 h antes da abertura |
+| Alto | tiroteio a < 900 m nas 3 h antes da abertura (era 500 m na v0; ajustado pelo backtest de 24/01/2025) |
 | Médio | tiroteio a < 1 km nas últimas 6 h, **ou** relato da equipe sem confirmação |
 | Baixo | nenhuma das anteriores |
 

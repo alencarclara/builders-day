@@ -3,23 +3,23 @@
  "dia": "2025-01-24",
  "origem": "historico",
  "hora_de_referencia": "2025-01-24T07:00-03:00",
- "executado_em": "2026-11-28T15:58:05+00:00",
+ "executado_em": "2026-11-28T16:07:00+00:00",
  "modelo": "claude-opus-5-5",
  "provedor": "anthropic",
  "prompt_versao": "fase_a-v3",
- "versao_regra": "v0-2026-11-28",
- "execucoes": 6,
+ "versao_regra": "v1-2026-11-28",
+ "execucoes": 8,
  "citadas_acerto_exato": 4,
  "citadas_ate_um_nivel": 6,
  "citadas_total": 6,
- "controle_em_baixo": 4,
+ "controle_em_baixo": 3,
  "controle_total": 8,
- "erros_para_baixo": 2,
+ "erros_para_baixo": 1,
  "sem_resposta": 0,
  "regra_nas_mesmas_unidades": {
-  "citadas_acerto_exato": 2,
+  "citadas_acerto_exato": 4,
   "controle_em_baixo": 7,
-  "erros_para_baixo": 4
+  "erros_para_baixo": 1
  },
  "fonte_gabarito": "CNN Brasil, 24/01/2025 (digitado à mão; nível = inferência do time)",
  "limite": "Um dia e seis unidades, tirados da imprensa. Prova o mecanismo, não a taxa de acerto.",
@@ -30,14 +30,14 @@
    "controle": false,
    "acao_observada": "adiou a abertura",
    "nivel_esperado": "alto",
-   "nivel_regra": "medio",
-   "regra_id": "G3a",
-   "nivel_agente": "medio",
-   "acertou": false,
-   "erro_niveis": -1,
+   "nivel_regra": "alto",
+   "regra_id": "G2",
+   "nivel_agente": "alto",
+   "acertou": true,
+   "erro_niveis": 0,
    "divergiu_da_regra": false,
    "motivo_da_divergencia": "",
-   "justificativa": "Há uma operação policial em andamento na região desde 04:30. Foram dois tiroteios a cerca de 840 m da unidade, às 04:39 e às 05:25, com ação policial e sem vítimas. Mais longe, a operação continua: houve registro às 06:00, a 2,3 km, com 14 vítimas, e outro às 06:26, a 2 km. Não há tiros perto da unidade desde 05:25, mas os registros do Fogo Cruzado chegam com atraso. Não há relatos da equipe nas últimas 24h; a consulta voltou vazia, provavelmente porque a equipe ainda não chegou. Confio nos registros do Fogo Cruzado, que são checados por analista, mas eles podem não mostrar o que acontece agora. A regra-guarda G3a concorda com médio.",
+   "justificativa": "Operação policial em curso na região desde 04:30, com 7 registros do Fogo Cruzado até 06:26. Dois tiroteios a ~840 m da unidade (04:39 e 05:25, com ação policial e sem vítimas) e um a 1.212 m (05:00). Às 06:00 houve um registro com 14 vítimas, mais longe (>2 km desta unidade). Confio bastante nos registros (checados por analista), mas eles chegam com atraso: a ausência de registro perto daqui desde 05:25 não garante calma. Não há relatos da equipe nas últimas 12 h (consulta vazia). A regra G2 também indica alto.",
    "tiroteio_mais_perto_m": 841
   },
   {
@@ -46,14 +46,14 @@
    "controle": false,
    "acao_observada": "adiou a abertura",
    "nivel_esperado": "alto",
-   "nivel_regra": "medio",
-   "regra_id": "G3a",
+   "nivel_regra": "alto",
+   "regra_id": "G2",
    "nivel_agente": "alto",
    "acertou": true,
    "erro_niveis": 0,
-   "divergiu_da_regra": true,
-   "motivo_da_divergencia": "A regra G3a indica médio porque só considera tiroteios a menos de 1 km. Proponho alto por três motivos. Primeiro, os tiros se repetem no mesmo ponto a 988 m há duas horas (04:30, 05:24, 06:26), com o último há 34 min, ou seja, a operação está ativa. Segundo, a operação já deixou 14 vítimas a 1,34 km. Terceiro, a abertura coincide com o horário em que a equipe e os pacientes se deslocam.",
-   "justificativa": "Esta é a unidade mais exposta à operação policial em curso. Houve tiros repetidos no mesmo ponto, a 988 m da unidade, às 04:30, às 05:24 e às 06:26; o último foi há 34 min. Houve também um tiroteio a 583 m às 04:39. Às 06:00, um tiroteio a 1,34 km deixou 14 vítimas. A operação não dá sinal de ter acabado, e os registros chegam com atraso. Não há relatos da equipe nas últimas 12h; a consulta voltou vazia, provavelmente porque a equipe ainda não chegou.",
+   "divergiu_da_regra": false,
+   "motivo_da_divergencia": "",
+   "justificativa": "É a unidade mais exposta. Tiroteios repetidos no mesmo ponto, a 988 m (04:30, 05:24 e 06:26, este último 34 min antes da abertura), um a 583 m às 04:39 e outro a 1.340 m às 06:00, este com 14 vítimas. Todos com ação policial. A operação parece ativa e com registros chegando em sequência. Os registros chegam com atraso. Não há relatos da equipe nas últimas 12 h (consulta vazia). A regra G2 também indica alto.",
    "tiroteio_mais_perto_m": 583
   },
   {
@@ -68,8 +68,8 @@
    "acertou": false,
    "erro_niveis": -1,
    "divergiu_da_regra": true,
-   "motivo_da_divergencia": "A regra G4 indica baixo porque nada ocorreu a menos de 1000 m. Proponho medio porque a operação está ativa a 1,2 km, com 14 vítimas, e o último registro é de 34 min atrás. As visitas domiciliares podem passar perto da área do confronto.",
-   "justificativa": "Há uma operação policial ativa a 1,2–1,4 km. Foram 3 registros a 1434 m (04:30, 05:24, 06:26) e 1 a 1223 m às 06:00 com 14 vítimas, além de 1 a 2575 m às 04:39. O último foi há 34 min. Nada a menos de 1 km nas últimas 24 h, e nenhum relato da equipe em 48 h (consultas vazias). A unidade pode atender, mas o trabalho de campo fica exposto. Os registros do Fogo Cruzado são confiáveis, porém chegam com atraso.",
+   "motivo_da_divergencia": "A regra G4 indica baixo porque nenhum limite fixo de distância disparou. Proponho médio, um nível acima, porque a operação está ativa agora (último registro há 34 min, com repetição a cada ~1h), houve um evento com 14 vítimas a 1,2 km e os registros chegam com atraso. As visitas domiciliares podem cruzar a área da operação. Isso suspende só as atividades externas e a unidade abre normalmente.",
+   "justificativa": "Operação policial ativa desde 04:30. Cinco registros Fogo Cruzado entre 1.223 e 2.575 m. O mais próximo, a 1.223 m às 06:00, teve 14 vítimas. O mais recente foi às 06:26, a 1.434 m, e os disparos se repetem a cada ~1h. Nada a menos de 1 km em 24h, e a consulta de 1 km voltou vazia. Não há relatos da equipe em 48h (consulta vazia). A unidade pode atender, mas o trabalho externo fica exposto enquanto a operação continua.",
    "tiroteio_mais_perto_m": 1223
   },
   {
@@ -78,14 +78,14 @@
    "controle": false,
    "acao_observada": "adiou a abertura",
    "nivel_esperado": "alto",
-   "nivel_regra": "medio",
-   "regra_id": "G3a",
+   "nivel_regra": "alto",
+   "regra_id": "G2",
    "nivel_agente": "alto",
    "acertou": true,
    "erro_niveis": 0,
-   "divergiu_da_regra": true,
-   "motivo_da_divergencia": "A regra G3a indica medio (tiroteio a menos de 1000 m em 6 h). Proponho alto porque não é um evento isolado: são 4 confrontos seguidos no mesmo ponto, com o último há 34 min, um deles com 14 vítimas, e a operação segue ativa. Abrir a unidade agora expõe quem está chegando a menos de 1 km.",
-   "justificativa": "Operação policial em andamento desde 04:30. Houve 4 registros do Fogo Cruzado em 2 h: três a 775 m (04:30, 05:24, 06:26) e um a 951 m às 06:00 com 14 vítimas. O último foi há 34 min, sem sinal de que a operação tenha acabado. Confio bastante nesses registros, porque passam por analista, mas eles chegam com atraso: a situação atual pode ser igual ou pior. Não há relatos da equipe nas últimas 12 h (consulta vazia). A unidade abre agora, com equipe e pacientes chegando a menos de 1 km do confronto.",
+   "divergiu_da_regra": false,
+   "motivo_da_divergencia": "",
+   "justificativa": "Operação policial em curso desde 04:30. Três registros Fogo Cruzado a 775 m (04:30, 05:24, 06:26) e um a 951 m às 06:00 com 14 vítimas. Intervalo de ~1h entre disparos: o último foi há 34 min, então não dá para dizer que cessou. Os registros do Fogo Cruzado são checados por analista, por isso a confiança é alta, mas eles chegam com atraso. Não há relatos da equipe nas últimas 12h (consulta vazia). A regra-guarda G2 concorda com alto.",
    "tiroteio_mais_perto_m": 775
   },
   {
@@ -101,7 +101,7 @@
    "erro_niveis": 0,
    "divergiu_da_regra": false,
    "motivo_da_divergencia": "",
-   "justificativa": "Há um único tiroteio perto da unidade: a 985 m, às 04:39, com ação policial e sem vítimas. A operação segue ativa na região, mas os registros posteriores estão a mais de 1,5 km. Escolhi médio por cautela enquanto a operação continua. A exposição é menor que a das unidades vizinhas. Não há relatos da equipe nas últimas 12h; a consulta voltou vazia. A regra-guarda G3a indica médio.",
+   "justificativa": "O tiroteio mais próximo foi a 985 m, às 04:39 (ação policial, sem vítimas). Os demais registros da operação ficam entre 1,5 e 1,9 km, o último às 06:26. A operação segue ativa na região, e os registros chegam com atraso, por isso as atividades externas ficam suspensas. Não há relatos da equipe nas últimas 12 h (consulta vazia). A regra G3a concorda com médio.",
    "tiroteio_mais_perto_m": 985
   },
   {
@@ -110,14 +110,14 @@
    "controle": false,
    "acao_observada": "suspendeu as visitas domiciliares",
    "nivel_esperado": "medio",
-   "nivel_regra": "medio",
-   "regra_id": "G3a",
-   "nivel_agente": "medio",
-   "acertou": true,
-   "erro_niveis": 0,
+   "nivel_regra": "alto",
+   "regra_id": "G2",
+   "nivel_agente": "alto",
+   "acertou": false,
+   "erro_niveis": 1,
    "divergiu_da_regra": false,
    "motivo_da_divergencia": "",
-   "justificativa": "Houve um tiroteio com ação policial a 574 m da unidade às 05:25 e outro a 986 m às 05:00, ambos sem vítimas. Os dois fazem parte de uma operação ainda ativa na região, com o último registro às 06:26. Não há registro perto da unidade desde 05:25, e os registros chegam com atraso. Não há relatos da equipe nas últimas 12h; a consulta voltou vazia. A regra-guarda G3a concorda com médio.",
+   "justificativa": "Tiroteio a 574 m da unidade às 05:25, com ação policial e sem vítimas; outro a 986 m às 05:00. A operação policial segue ativa na região (registro às 06:26 e um registro com 14 vítimas às 06:00, mais distantes). Os registros chegam com atraso. Não há relatos da equipe nas últimas 12 h (consulta vazia). A regra G2 também indica alto.",
    "tiroteio_mais_perto_m": 574
   },
   {
@@ -126,14 +126,14 @@
    "controle": true,
    "acao_observada": "",
    "nivel_esperado": "baixo",
-   "nivel_regra": "medio",
-   "regra_id": "G3a",
-   "nivel_agente": "medio",
+   "nivel_regra": "alto",
+   "regra_id": "G2",
+   "nivel_agente": "alto",
    "acertou": false,
-   "erro_niveis": 1,
+   "erro_niveis": 2,
    "divergiu_da_regra": false,
    "motivo_da_divergencia": "",
-   "justificativa": "Houve dois tiroteios com ação policial perto da unidade, sem vítimas: um a 663 m às 05:00 e outro a 739 m às 05:25. Desde então não há registro perto da unidade, mas a operação segue ativa na região. Não há relatos da equipe nas últimas 12h; a consulta voltou vazia. A regra-guarda G3a concorda com médio.",
+   "justificativa": "Ação policial com tiros na madrugada, aproximando-se da unidade: 04:39 a 1.855 m, 05:00 a 663 m, 05:25 a 739 m (Fogo Cruzado, sem vítimas). Último registro há 1h35, mas os registros chegam com atraso, então não dá para afirmar que a ação acabou. Confio bem nos registros (checados por analista); a ausência de registros depois das 05:25 tem peso baixo. Nenhum relato da equipe nas últimas 24h (consulta vazia), provavelmente porque a equipe ainda está chegando. Proponho adiar a abertura por 1h, reavaliando cedo. Unidades vizinhas (CF Sergio Nicolau Amin, 576 m; CF Barbara Starfield, 901 m) não têm tiroteios a até 1 km nem relatos, então não considerei que foram afetadas.",
    "tiroteio_mais_perto_m": 663
   },
   {
@@ -149,7 +149,7 @@
    "erro_niveis": 0,
    "divergiu_da_regra": false,
    "motivo_da_divergencia": "",
-   "justificativa": "Dois tiroteios do Fogo Cruzado a 1220 m (05:00) e 1306 m (05:25), ambos com ação policial e sem vítimas. Houve outro a 2431 m às 04:39. Nada registrado depois de 05:25. Confio nesses registros porque são checados por analista, mas podem chegar com atraso. Nenhum relato da equipe nas últimas 24 h (consulta voltou vazia). A distância e cerca de 1h30 sem novos registros sustentam o funcionamento normal, com cautela nas visitas. A regra-guarda concorda (G4: nenhuma regra disparou).",
+   "justificativa": "Nenhum tiroteio a menos de 1 km nas últimas 24 h, nem a menos de 3 km nas últimas 48 h fora desta madrugada. Entre 04:39 e 05:25 houve ação policial sem vítimas a 1.220 m e 1.306 m, e o último registro foi há 1h35. Nenhum relato da equipe em 48 h. Confio bem nos registros do Fogo Cruzado, mas eles chegam com atraso, então reavalio em 60 min. A regra-guarda (G4) concorda.",
    "tiroteio_mais_perto_m": 1220
   },
   {
@@ -164,8 +164,8 @@
    "acertou": false,
    "erro_niveis": 1,
    "divergiu_da_regra": true,
-   "motivo_da_divergencia": "A regra G4 indica baixo porque nada ocorreu a menos de 1000 m. Proponho medio porque a operação está ativa, com tiroteios repetidos a 1,4 km nas últimas 2,5 h e o último há 34 min. Suspender as visitas protege a equipe de campo sem fechar a unidade.",
-   "justificativa": "Há uma operação policial ativa a cerca de 1,4 km, com 3 registros a 1397 m (04:30, 05:24, 06:26), todos sem vítimas. O último foi há 34 min. Não há relatos da equipe em 12 h (consulta vazia). O risco está nos deslocamentos e no trabalho de campo, não no funcionamento interno da unidade.",
+   "motivo_da_divergencia": "A regra G4 indica baixo porque nenhum limite fixo disparou (tiros a mais de 1,3 km). Proponho médio porque a operação está ativa e se repete a cada ~1h, houve 14 vítimas às 06:00 e os registros chegam com atraso. Fica suspenso só o trabalho externo e a unidade abre.",
+   "justificativa": "Operação policial ativa desde 04:30. Quatro registros Fogo Cruzado entre 1.397 e 1.501 m (04:30, 05:24, 06:00 com 14 vítimas, 06:26). Os disparos se repetem a cada ~1h e o último foi há 34 min. Não há relatos da equipe em 12h (consulta vazia). Por causa da distância, a unidade pode atender, mas o trabalho externo fica exposto.",
    "tiroteio_mais_perto_m": 1397
   },
   {
@@ -181,7 +181,7 @@
    "erro_niveis": 0,
    "divergiu_da_regra": false,
    "motivo_da_divergencia": "",
-   "justificativa": "O tiroteio mais próximo foi a 1,4 km da unidade, às 05:25, com ação policial e sem vítimas. Não há outros registros num raio de 1,5 km nas últimas 12h. Não há relatos da equipe nas últimas 12h; a consulta voltou vazia. A regra-guarda (G4) concorda com baixo.",
+   "justificativa": "Só há um registro em 1,5 km nas últimas 12 h: ação policial sem vítimas a 1.418 m, às 05:25. Nenhum relato da equipe em 12 h. Vale a ressalva do atraso dos registros, por isso reavalio em 60 min. A regra-guarda (G4) concorda.",
    "tiroteio_mais_perto_m": 1418
   },
   {
@@ -196,8 +196,8 @@
    "acertou": false,
    "erro_niveis": 1,
    "divergiu_da_regra": true,
-   "motivo_da_divergencia": "Regra G4 indica baixo porque nenhum evento caiu dentro dos limites fixos. Subo para médio porque há operação policial ativa (último registro 06:26, 34 min atrás), com 14 vítimas às 06:00 e um registro a 1,4 km. Os registros chegam com atraso e as visitas domiciliares podem entrar na área afetada. É uma medida preventiva leve, e a unidade continua atendendo.",
-   "justificativa": "Operação policial em curso desde 04:30: 7 tiroteios do Fogo Cruzado entre 1.427 m e 2.055 m, o último às 06:26 e um às 06:00 com 14 vítimas. Nada registrado a menos de 1 km em 24 h. Sem relatos da equipe em 48 h. Confio nos registros, que são checados por analista, mas eles chegam com atraso, então a operação pode estar mais perto ou mais intensa agora. Raio de ação de visitas domiciliares pode cruzar a área. Unidade atende; externas suspensas.",
+   "motivo_da_divergencia": "Acima da regra (baixo, G4: nenhuma regra disparou). A regra só olha limites fixos de distância. Aqui há uma operação ativa e contínua há 2,5 h, a 1,4–2 km, com um evento de 14 vítimas, e os registros chegam com atraso. A suspensão das visitas é preventiva e não afeta o atendimento na unidade.",
+   "justificativa": "Uma operação policial está em curso na região desde 04:30, com 7 registros do Fogo Cruzado até 06:26. O mais próximo da unidade fica a 1,4 km (05:00). Os demais ficam entre 1,8 e 2,1 km, entre eles um com 14 vítimas às 06:00. Nada foi registrado a menos de 1 km em 24 h e não há relatos da equipe em 48 h (consultas vazias). A unidade pode abrir, mas deslocar a equipe pelo território enquanto a operação está ativa e próxima é arriscado. Confio nos registros, que são checados por analista, mas eles chegam com atraso, e a operação pode se deslocar.",
    "tiroteio_mais_perto_m": 1427
   },
   {
@@ -212,8 +212,8 @@
    "acertou": false,
    "erro_niveis": 1,
    "divergiu_da_regra": true,
-   "motivo_da_divergencia": "A regra indica baixo porque não houve tiroteio a menos de 1 km. Proponho médio, acima da regra. A operação policial está ativa e se repete há 2h30. Há um registro com 14 vítimas a 1,9 km, e os registros chegam com atraso. Visitas domiciliares levam a equipe a ruas mais perto da operação, e três unidades vizinhas estão em médio ou alto.",
-   "justificativa": "Há uma operação policial em andamento desde 04:30, com 7 registros do Fogo Cruzado entre 1,6 e 3 km. Ela continua: o último registro foi às 06:26, a 1,6 km. Às 06:00 houve um registro com 14 vítimas, a 1,9 km. Não há registro a menos de 1 km em 12h, e não há relatos da equipe em 48h (consulta vazia). Confio nos registros, que são checados, mas eles chegam com atraso: a situação pode estar mais perto agora. A unidade atende, e o trabalho externo fica suspenso por cautela.",
+   "motivo_da_divergencia": "A regra indica baixo porque nenhum tiroteio caiu dentro dos limites fixos. Proponho médio, acima da regra: há operação policial ativa a 1,6 km, com 14 vítimas e um registro há 34 min. Os registros oficiais chegam com atraso. As visitas domiciliares levam a equipe para o território, na direção dos confrontos.",
+   "justificativa": "Operação policial em andamento na região desde 04:30, com 7 tiroteios registrados pelo Fogo Cruzado até 06:26, a 1,6–3,0 km da unidade. Um deles (06:00, 1,9 km) com 14 vítimas. Último registro há 34 min, a 1,6 km, então a operação não dá sinais de cessar. Nada a menos de 1 km em 24h (consulta vazia). Sem relatos da equipe em 48h. Confio bem nos registros do Fogo Cruzado (checados por analista), mas eles chegam com atraso: a situação real pode estar mais perto ou mais intensa. As unidades vizinhas Felippe Cardoso e Klebel estão a menos de 1 km dos confrontos e receberam proposta de alto.",
    "tiroteio_mais_perto_m": 1606
   },
   {
@@ -229,7 +229,7 @@
    "erro_niveis": 0,
    "divergiu_da_regra": false,
    "motivo_da_divergencia": "",
-   "justificativa": "Não há tiroteios em 1 km nas últimas 24 h, e a consulta voltou vazia. Ampliando para 3 km e 48 h, aparecem 2 registros de hoje, ambos com ação policial e sem vítimas: às 05:00 (a 1.933 m) e às 05:25 (a 2.254 m). Não há relatos da equipe em 48 h, e a consulta voltou vazia. Os registros do Fogo Cruzado são confiáveis, mas chegam com atraso, então a operação pode continuar sem registro novo. Mesmo assim, a distância de cerca de 2 km sustenta o funcionamento normal. A regra-guarda (G4) também indica baixo.",
+   "justificativa": "Sem tiroteio registrado num raio de 1 km nas últimas 24 h. Ampliando para 3 km e 48 h, há 2 registros do Fogo Cruzado, ambos com ação policial e sem vítimas: 05:00 a 1.933 m e 05:25 a 2.254 m. Não há registro novo depois das 05:25. A equipe não fez nenhum relato em 48 h. Nenhuma unidade vizinha tem tiroteio a menos de 1 km. Confio bastante no Fogo Cruzado, mas os registros chegam com atraso, e a equipe não relatou nada. Por isso reavalio em 60 min, cedo o bastante para pegar um registro atrasado caso a operação ainda esteja em curso.",
    "tiroteio_mais_perto_m": 1933
   },
   {
@@ -240,12 +240,12 @@
    "nivel_esperado": "baixo",
    "nivel_regra": "baixo",
    "regra_id": "G4",
-   "nivel_agente": "baixo",
-   "acertou": true,
-   "erro_niveis": 0,
-   "divergiu_da_regra": false,
-   "motivo_da_divergencia": "",
-   "justificativa": "A mesma operação policial (7 tiroteios desde 04:30, último às 06:26, um com 14 vítimas) está a 1.945–2.669 m da unidade, mais longe que da CF Bibi Vogel. Não há nenhum registro perto nem relato da equipe em 24 h. A regra-guarda concorda com baixo. Como a operação segue ativa e os registros chegam com atraso, a reavaliação é curta.",
+   "nivel_agente": "medio",
+   "acertou": false,
+   "erro_niveis": 1,
+   "divergiu_da_regra": true,
+   "motivo_da_divergencia": "A regra G4 indica baixo porque nenhum limite fixo de distância disparou. Proponho médio, um nível acima: há operação policial ativa, com 7 tiroteios em 2 h, 14 vítimas num deles, e o último há só 34 min. Como os registros chegam com atraso, a ausência de eventos mais recentes não indica que a operação cessou. Equipes em visita domiciliar ficam mais expostas que dentro da unidade.",
+   "justificativa": "Operação policial em curso desde 04:30, com 7 tiroteios registrados pelo Fogo Cruzado a 1,9–2,7 km. O mais próximo foi a 1.945 m às 05:00; um a 2.528 m às 06:00 teve 14 vítimas; o último foi a 2.633 m às 06:26. Confio nos registros porque são checados por analista, mas eles chegam com atraso: a operação pode estar ativa agora. Nenhum tiroteio a menos de 1 km em 24 h. A unidade não tem relatos da equipe em 48 h (consulta vazia). A distância não justifica fechar. A operação ativa e grave desaconselha atividades externas.",
    "tiroteio_mais_perto_m": 1945
   }
  ]

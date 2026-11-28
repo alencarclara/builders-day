@@ -65,6 +65,6 @@ def test_relato_de_outra_unidade_nao_conta():
 def test_dado_ruidoso_duplicado_futuro_sem_coordenada():
     futuro = Tiroteio("f", AGORA + timedelta(minutes=5), norte(LAT, 100), LON, True)
     sem_coord = Tiroteio("s", AGORA, None, None, True)
-    dup = [tiro("t", 900, 30), tiro("t", 900, 30)]
+    dup = [tiro("t", 950, 30), tiro("t", 950, 30)]
     r = avaliar(U, [futuro, sem_coord, *dup], [], AGORA)
     assert r.nivel == "medio" and len(r.evidencias) == 1

@@ -53,21 +53,36 @@ def preparar(p, email="jurado@exemplo.org", celular="+5521999990000", status="vi
     return aid
 
 
-def test_email_sai_e_sms_do_trial_fica_nao_enviado_com_motivo(ambiente, monkeypatch):
-    correio = Correio(sms_codigo=21608)
+def test_email_sai_e_sms_do_trial_fica_nao_enviado_sem_chamar_a_twilio(ambiente, monkeypatch):
+    correio = Correio()
     monkeypatch.setattr(canal.httpx, "post", correio)
     aid = preparar(ambiente)
     r = servicos.enviar_aviso(aid, ambiente)
     assert r == [{"canal": "email", "status": "enviado", "motivo": ""},
                  {"canal": "sms", "status": "nao_enviado", "motivo": canal.MOTIVO_TRIAL}]
-    url, kw = correio.pedidos[0]
-    assert "resend" in url and kw["json"]["to"] == ["jurado@exemplo.org"] and "TESTE" in kw["json"]["text"]
+    assert [u for u, _ in correio.pedidos] == ["https://api.resend.com/emails"]  # a Twilio não é chamada
+    kw = correio.pedidos[0][1]
+    assert kw["json"]["to"] == ["jurado@exemplo.org"] and "TESTE" in kw["json"]["text"]
     assert kw["json"]["subject"].startswith("[Teste · Copiloto] Aviso ao paciente")
-    sms = correio.pedidos[1][1]["data"]
-    assert sms["To"] == "+5521999990000" and "seguranca" in sms["Body"]  # sem acento no SMS
     [aviso] = [a for a in cliente.get("/avisos").json() if a["id"] == aid]
     assert {e["canal"]: e["destino"] for e in aviso["envios"]} == {"email": "j***@exemplo.org",
                                                                    "sms": "+5521****0000"}
+
+
+def test_com_upgrade_o_sms_sai_sem_acento(ambiente, monkeypatch):
+    monkeypatch.setenv("TWILIO_TRIAL", "0")
+    correio = Correio()
+    monkeypatch.setattr(canal.httpx, "post", correio)
+    r = servicos.enviar_aviso(preparar(ambiente), ambiente)
+    assert r[1] == {"canal": "sms", "status": "enviado", "motivo": ""}
+    sms = correio.pedidos[1][1]["data"]
+    assert sms["To"] == "+5521999990000" and "seguranca" in sms["Body"]  # sem acento no SMS
+
+
+def test_recusa_do_trial_pela_twilio_vira_motivo_legivel(ambiente, monkeypatch):
+    monkeypatch.setenv("TWILIO_TRIAL", "0")  # alguém desligou o aviso sem fazer upgrade
+    monkeypatch.setattr(canal.httpx, "post", Correio(sms_codigo=572006))
+    assert servicos.enviar_aviso(preparar(ambiente), ambiente)[1]["motivo"] == canal.MOTIVO_TRIAL
 
 
 def test_nada_sai_com_decisao_esperando_o_gerente(ambiente, monkeypatch):
@@ -79,6 +94,7 @@ def test_nada_sai_com_decisao_esperando_o_gerente(ambiente, monkeypatch):
 
 
 def test_limite_por_contato(ambiente, monkeypatch):
+    monkeypatch.setenv("TWILIO_TRIAL", "0")
     monkeypatch.setattr(canal.httpx, "post", Correio())
     monkeypatch.setattr(servicos, "LIMITE_SMS_HORA", 1)
     servicos.enviar_aviso(preparar(ambiente), ambiente)
@@ -112,6 +128,8 @@ def test_sem_chaves_vira_nao_enviado(ambiente, monkeypatch):
 
 
 def test_twilio_fora_do_ar_nao_derruba(ambiente, monkeypatch):
+    monkeypatch.setenv("TWILIO_TRIAL", "0")
+
     def caiu(url, **kw):
         raise httpx.ConnectTimeout("lento")
     monkeypatch.setattr(canal.httpx, "post", caiu)
@@ -139,7 +157,8 @@ def test_contato_invalido_e_recusado_antes_de_criar_execucao(ambiente):
 
 def test_canais_para_a_tela(ambiente):
     c = cliente.get("/avisos/canais").json()
-    assert c["email"]["ativo"] and c["sms"]["trial"] and "apenas o e-mail será enviado" in c["sms"]["texto"]
+    assert c["email"]["ativo"] and c["sms"]["trial"] and not c["sms"]["ativo"]
+    assert "apenas o e-mail será enviado" in c["sms"]["texto"]
 
 
 def test_salvar_aviso_dispara_o_envio():

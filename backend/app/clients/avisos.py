@@ -23,11 +23,14 @@ log = logging.getLogger(__name__)
 TEMPO_LIMITE_S = 10.0
 TENTATIVAS = 2
 
-# A Twilio está na conta gratuita (trial): SMS só para números verificados pela equipe.
-AVISO_TRIAL = ("Estamos usando a conta gratuita (trial) do serviço de SMS: o SMS só chega a celulares "
-               "cadastrados pela equipe. Se você está avaliando o projeto, apenas o e-mail será enviado; "
-               "todos os avisos também aparecem na caixa de saída, com o link clicável.")
-MOTIVO_TRIAL = "conta gratuita (trial) do SMS: só envia para celulares cadastrados pela equipe"
+# A Twilio está na conta gratuita (trial). Conferido em 28/11, na API: no trial o SMS só aceita os
+# modelos prontos da Twilio (erro 572006: "Trial accounts can only use predefined SMS templates"), com
+# texto fixo em inglês ("Reminder: Appt Tue Oct 29..."), e só para celulares verificados (erro 572002).
+# Nosso aviso e o link de remarcação não cabem nisso; no trial o SMS não é enviado e a tela avisa.
+AVISO_TRIAL = ("Estamos usando a conta gratuita (trial) do serviço de SMS, que não permite enviar o texto "
+               "dos nossos avisos. Por isso, apenas o e-mail será enviado. Todos os avisos também aparecem "
+               "na caixa de saída da tela, com o link clicável.")
+MOTIVO_TRIAL = "conta gratuita (trial) do SMS: só permite mensagens prontas da Twilio; o aviso foi por e-mail"
 
 
 @dataclass
@@ -54,7 +57,7 @@ def canais() -> dict[str, dict]:
         "email": {"ativo": email_configurado(),
                   "texto": "O e-mail chega a qualquer endereço." if email_configurado()
                   else "Envio de e-mail desligado agora: os avisos ficam na caixa de saída."},
-        "sms": {"ativo": sms_configurado(), "trial": sms_em_trial(),
+        "sms": {"ativo": sms_configurado() and not sms_em_trial(), "trial": sms_em_trial(),
                 "texto": AVISO_TRIAL if sms_em_trial()
                 else ("O SMS chega a qualquer celular." if sms_configurado()
                       else "Envio de SMS desligado agora: os avisos ficam na caixa de saída.")},
@@ -127,6 +130,8 @@ def enviar_email(para: str, assunto: str, texto: str) -> Resultado:
 def enviar_sms(para: str, texto: str) -> Resultado:
     if not sms_configurado():
         return Resultado(False, "envio de SMS desligado (sem chave da Twilio)")
+    if sms_em_trial():  # não chama a API: o trial recusaria o texto (572006) e gastaria a cota à toa
+        return Resultado(False, MOTIVO_TRIAL)
     sid = os.environ["TWILIO_ACCOUNT_SID"]
     try:
         r = _post(f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json",
@@ -139,7 +144,7 @@ def enviar_sms(para: str, texto: str) -> Resultado:
             codigo = r.json().get("code")
         except ValueError:
             codigo = None
-        if codigo == 21608:  # trial: número não verificado
+        if codigo in (21608, 572002, 572006):  # trial: número não verificado ou texto próprio
             return Resultado(False, MOTIVO_TRIAL)
         if codigo == 21408:  # país não liberado em Geo permissions
             return Resultado(False, "SMS para o Brasil não liberado na conta (Geo permissions)")

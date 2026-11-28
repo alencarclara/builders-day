@@ -29,6 +29,6 @@ Quando uma unidade fecha, o agente oferece remarcação a quem ficou sem atendim
 Ao enviar um relato, informe o seu e-mail (e, se quiser, o celular) no campo "Receber os avisos deste teste". Os avisos que o agente redigir para aquele teste chegam a esse contato, marcados como TESTE. Os pacientes são fictícios e nunca recebem nada.
 
 - **E-mail:** chega a qualquer endereço.
-- **SMS:** estamos na conta gratuita (trial) da Twilio, que só envia para celulares cadastrados pela equipe. **Se você está avaliando o projeto, apenas o e-mail será enviado.** O aviso por SMS aparece na caixa de saída como "não enviado (conta trial)", sem erro.
+- **SMS:** estamos na conta gratuita (trial) da Twilio, que só permite enviar mensagens prontas dela (texto fixo em inglês), sem o nosso aviso nem o link. **Por isso, apenas o e-mail será enviado.** O SMS aparece na caixa de saída como "não enviado (conta trial)", sem erro. Com o upgrade da conta (`TWILIO_TRIAL=0`), o SMS passa a levar o aviso ao paciente com o link.
 - Todos os avisos, inclusive o link de remarcação do paciente, ficam na caixa de saída da tela, com o link clicável.
 - Nada é enviado antes de o gerente aprovar uma decisão de nível alto ou crítico, e há limite de envios por contato e por hora.

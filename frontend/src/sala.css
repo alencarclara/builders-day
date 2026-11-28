@@ -6,7 +6,7 @@
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template-columns: 1fr 440px;
+  grid-template-columns: minmax(0, 1fr) var(--sl-painel, 440px);
   grid-template-rows: 64px 1fr;
   background: var(--mc-fundo);
   color: var(--mc-tinta);
@@ -269,11 +269,46 @@
 
 /* painel */
 .sl-painel {
+  position: relative;
+  min-width: 0;
   border-left: 1px solid var(--mc-linha);
   display: grid;
   grid-template-rows: auto 1fr;
   min-height: 0;
   background: var(--mc-fundo);
+}
+/* alça na borda esquerda do painel: arrastar muda a largura */
+.sl-alca {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -5px;
+  width: 10px;
+  z-index: 5;
+  cursor: col-resize;
+  touch-action: none;
+}
+.sl-alca::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 2px;
+  background: transparent;
+  transition: background 0.12s;
+}
+.sl-alca:hover::after,
+.sl-alca:focus-visible::after,
+.sl.arrastando .sl-alca::after {
+  background: var(--mc-acento);
+}
+.sl-alca:focus-visible {
+  outline: none;
+}
+.sl.arrastando {
+  cursor: col-resize;
+  user-select: none;
 }
 .sl-abas {
   display: flex;
@@ -712,6 +747,9 @@
   }
   .sl-painel {
     border-left: 0;
+  }
+  .sl-alca {
+    display: none;
   }
 }
 .sl-cartao > footer {

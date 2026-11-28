@@ -12,3 +12,6 @@ Bibliotecas e serviços de terceiros usados (o restante do código foi escrito n
 - [PyYAML](https://pypi.org/project/PyYAML/): leitura dos limites da regra-guarda (`regra.yaml`).
 - [tzdata](https://pypi.org/project/tzdata/): fuso horário de Brasília.
 - [pytest](https://pypi.org/project/pytest/): testes.
+- [CNES, dados abertos do Ministério da Saúde](https://apidadosabertos.saude.gov.br/cnes/estabelecimentos): unidades públicas de saúde do Rio em `data/unidades.csv` (cópia em `data/fontes/`, gerada por `scripts/preparar_dados.py`). Horário de abertura e serviços por tipo são suposições do time.
+- [Fogo Cruzado, API v2](https://api.fogocruzado.org.br/docs): os 18 tiroteios de 24/01/2025 em `data/tiroteios_2025-01-24.json`, convertidos para UTC.
+- Gabarito de 24/01/2025 em `data/gabarito_2025-01-24.csv`: digitado à mão da matéria da CNN Brasil do dia; a equivalência com os níveis é inferência do time.

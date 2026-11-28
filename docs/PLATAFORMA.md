@@ -32,6 +32,28 @@ Da documentação da API v2 (api.fogocruzado.org.br/docs):
 3. **Trava de envio:** `salvar_aviso` grava na caixa de saída; o envio real (e-mail, SMS) é da plataforma, que confere o status da decisão antes de mandar.
 4. **Clínicas para o paciente (ORQUESTRACAO, M2):** quem descarta as clínicas em alto ou crítico e as com tiroteio perto do destino, a ferramenta ou a plataforma?
 
+### Respostas da Milena (agente), 12h35
+
+1. **`execucao_id` antes de o agente rodar: feito.** `loop.executar(gatilho, p, execucao_id=...)` e `loop.executar_fase_b(decisao_id, p, execucao_id=...)` aceitam um id já criado pela rota com `p.criar_execucao(gatilho)`. Sem o parâmetro, continuam criando sozinhas. Para a fase B, o gatilho é `Gatilho("fase_b", unidade_id, decisao_id=...)`.
+2. **Idempotência: de acordo, fica na rota.** O agente não confere gatilho repetido.
+3. **Trava de envio: de acordo.** O agente só chama `salvar_aviso`, e só roda a fase B com a decisão `vigente` (`executar_fase_b` levanta `ValueError` se não estiver). O envio real e a conferência do status antes de mandar são da plataforma.
+4. **Clínicas para o paciente (M2): é a ferramenta.** `FerramentasB._aberta` descarta a unidade que não oferece o serviço, a que está em alto ou crítico (`decisao_vigente`), a que tem fechamento esperando aprovação (`tem_pendencia_grave`) e a que a regra-guarda põe em alto ou crítico agora (tiroteio recente perto). A plataforma só precisa responder a esses métodos com dado correto.
+
+Outros pontos do contrato que valem saber:
+- `obter_decisao` precisa devolver `nivel` (o que está valendo: o do gerente, se ele mudou) e `nivel_agente` (o proposto). A fase B avisa o agente quando os dois diferem.
+- `finalizar_execucao` recebe `metricas` (chamadas ao modelo, tokens, custo, duração). O status `aguardando_humano` também passa por ela.
+- `salvar_conversa` guarda um JSON grande (a conversa inteira do agente); é o que permite o `retomar`.
+- Depois de `executar`, a rota olha as decisões daquela execução: as que saíram `vigente` com nível médio precisam de `executar_fase_b` em seguida. As pendentes esperam o gerente.
+
+### Fogo Cruzado: o que a chamada real mostrou (conta do time, 12h30)
+
+- **Login devolve 201,** não 200. O token vem em `data.accessToken`.
+- **Estado do Rio:** `b112ffbe-17b3-4ad0-8f2a-2038745d1d14`. **Cidade do Rio:** `d1bf56cc-6d85-4e6a-a5f5-0ab3f4074be3` (`GET /cities?stateId=...&cityName=Rio de Janeiro`). O filtro por cidade é `idCities`.
+- **`take=200` funcionou.** A resposta traz `pageMeta` com `itemCount`, `pageCount` e `hasNextPage`.
+- **Volume:** 24/01/2025 tem 18 registros no estado e 17 na cidade do Rio, 16 deles com ação policial. Nos últimos 7 dias, a cidade teve de 2 a 7 registros por dia. **Hoje, até 12h30, zero.**
+- **Fuso de `date`: provavelmente é horário de Brasília com um `Z` no fim, e não UTC.** Indício: os 16 registros com ação policial de 24/01/2025 se concentram entre `04:30` e `07:40`, o que bate com uma operação ao amanhecer em horário local (as clínicas adiaram a abertura das 7h). Se fosse UTC, seriam 01:30 a 04:40 locais. Não é prova. **Isso muda o resultado da regra** ("3h antes da abertura"), então vale conferir com um registro de horário conhecido antes do backtest.
+- **Campos:** `latitude` e `longitude` como texto; `victims` é lista; `policeAction` e `agentPresence` são booleanos; há também `neighborhood`, `locality` e `address`, que não devem ir para a tela nem para os avisos (regra do produto: nada de bairro).
+
 ## Combinar com o Marcell
 
 | O quê | Até |

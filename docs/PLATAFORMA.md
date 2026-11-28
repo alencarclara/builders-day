@@ -89,9 +89,9 @@ Outros pontos do contrato que valem saber:
 ### Até 13h00: protótipo
 - [x] `db/`: esquema e `PlataformaSQLite`, uma conexão compartilhada com trava
 - [x] Teste de contrato contra `PlataformaMemoria`, e o agente (fases A e B, pausa e retomada) rodando sobre o SQLite
-- [ ] Carga de `data/` na subida (arquivos de exemplo até os dados reais chegarem)
+- [x] Carga de `data/` na subida (arquivos de exemplo até os dados reais chegarem)
 - [x] `clients/fogo_cruzado.py`: login com `FOGO_CRUZADO_EMAIL` e `FOGO_CRUZADO_PASSWORD`, renovação do token, tempo limite, nova tentativa, cache
-- [ ] Rotas: `POST /relatos`, `GET /painel`, `GET /decisoes/{id}`, `POST /decisoes/{id}/aprovar|mudar|descartar`
+- [x] Rotas: `POST /relatos`, `GET /painel`, `GET /decisoes/{id}`, `POST /decisoes/{id}/aprovar|mudar|descartar`
 - [ ] Junção com o agente e teste no deploy
 
 ### Até 14h30: rastro e pendências
@@ -102,9 +102,9 @@ Outros pontos do contrato que valem saber:
 
 ### Até 15h30: P0 completo
 - [ ] Reserva do Fogo Cruzado: API fora → cache com `origem: cache`; `/saude` mostra isso
-- [ ] Métodos da fase B no `PlataformaSQLite` (agenda, unidades abertas, remarcar, avisos)
+- [x] Métodos da fase B no `PlataformaSQLite` (agenda, unidades abertas, remarcar, avisos)
 - [ ] `clients/avisos.py`: caixa de saída com a trava de envio e a reserva "não enviado"
-- [ ] Testes dos clientes com respostas falsas (fora do ar, tempo limite, dado sujo)
+- [x] Testes dos clientes com respostas falsas (fora do ar, tempo limite, dado sujo)
 
 ### Até 16h30: P1
 - [ ] E-mail pelo Resend

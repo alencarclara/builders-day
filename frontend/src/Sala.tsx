@@ -368,6 +368,11 @@ export function Sala() {
             if (s?.tipo === 'unidade') {
               setSelecionada(s.id)
               setAba('decisoes')
+              // clicar numa clínica do mapa também troca o filtro "Gerente de"
+              if (clinicas.some((c) => c.id === s.id)) {
+                setClinica(s.id)
+                gravarGerente(s.id)
+              }
             }
           }}
           camera={camera}

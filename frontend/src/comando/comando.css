@@ -1660,56 +1660,8 @@
   }
 }
 
-/* selo da capa na linguagem do título: caixa alta condensada, cantos retos, vinho no que importa */
-.dc-abre-selo {
-  left: 32px;
-  right: auto;
-  transform: none;
-  gap: 16px;
-  padding: 12px 18px;
-  border-radius: 0;
-  background: rgba(10, 14, 22, 0.74);
-  backdrop-filter: blur(10px);
-  border-left: 4px solid #8e1b2c;
-  box-shadow: none;
-  color: #ffffff;
-  font-family: var(--impacto);
-  font-stretch: 75%;
-  font-weight: 700;
-  font-size: 17px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-.dc-abre-selo i {
-  width: 1px;
-  height: 20px;
-  border-radius: 0;
-  background: rgba(255, 255, 255, 0.28);
-}
-.dc-abre-selo .hora {
-  font-family: var(--impacto);
-  font-stretch: 75%;
-  font-weight: 800;
-  font-size: 26px;
-  letter-spacing: 0.01em;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
+/* selo da capa: a pílula clara de antes; só os tiroteios ganham o vinho do título */
 .dc-abre-selo .tiros {
-  color: #ffffff;
-  background: #8e1b2c;
-  padding: 3px 8px;
-  font-weight: 800;
-}
-@media (max-width: 720px) {
-  .dc-abre-selo {
-    left: 16px;
-    right: 16px;
-    border-radius: 0;
-    gap: 10px;
-    font-size: 14px;
-  }
-  .dc-abre-selo .hora {
-    font-size: 22px;
-  }
+  color: #8e1b2c;
+  font-weight: 600;
 }

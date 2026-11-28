@@ -67,6 +67,32 @@ function atencaoPrimaria(nome: string): boolean {
 export function Sala() {
   const [largura, setLargura] = useState(lerLargura)
   const [arrastando, setArrastando] = useState(false)
+  // o mapa encolhe para um quadrado no canto superior esquerdo e o painel ocupa o resto
+  const [mapaPequeno, setMapaPequeno] = useState(() => {
+    try {
+      return localStorage.getItem('sl-mapa-pequeno') === '1'
+    } catch {
+      return false
+    }
+  })
+  // a câmera só recentra depois que o mapa termina de mudar de tamanho
+  const [mapaAssentado, setMapaAssentado] = useState(mapaPequeno)
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setMapaAssentado(mapaPequeno)
+    }, 400)
+    return () => clearTimeout(t)
+  }, [mapaPequeno])
+  const alternarMapa = () => {
+    setMapaPequeno((v) => {
+      try {
+        localStorage.setItem('sl-mapa-pequeno', v ? '0' : '1')
+      } catch {
+        /* sem armazenamento */
+      }
+      return !v
+    })
+  }
   const guardarLargura = (px: number) => {
     const l = limitarLargura(px)
     setLargura(l)
@@ -255,11 +281,13 @@ export function Sala() {
   const camera = useMemo(() => {
     const u = selecionada ? porId.get(selecionada) : undefined
     const alvo: [number, number] = u && temCoordenada(u) ? [u.lon, u.lat] : centro
-    return { center: alvo, zoom: u ? 14.6 : unidades.some(temCoordenada) ? 13.2 : 10.4, padding: { left: 0, top: 0, right: 0, bottom: 0 } }
-  }, [selecionada, porId, centro, unidades])
+    const zoom = u ? 14.6 : unidades.some(temCoordenada) ? 13.2 : 10.4
+    // no quadrado pequeno o mapa recentra e abre um pouco, para caber a vizinhança
+    return { center: alvo, zoom: mapaAssentado ? zoom - 1 : zoom, padding: { left: 0, top: 0, right: 0, bottom: 0 } }
+  }, [selecionada, porId, centro, unidades, mapaAssentado])
 
   return (
-    <div className={arrastando ? 'sl arrastando' : 'sl'} data-tema={tema} style={{ ['--sl-painel' as string]: `${largura}px` }}>
+    <div className={`sl${arrastando ? ' arrastando' : ''}${mapaPequeno ? ' mapa-pequeno' : ''}`} data-tema={tema} style={{ ['--sl-painel' as string]: `${largura}px` }}>
       <header className="sl-topo">
         <button className="sl-marca" onClick={() => ir('manifesto')}>
           LEPV Rio
@@ -311,6 +339,14 @@ export function Sala() {
       </header>
 
       <section className="sl-palco">
+        <button
+          className="sl-encolher"
+          onClick={alternarMapa}
+          aria-pressed={mapaPequeno}
+          title={mapaPequeno ? 'Ampliar o mapa' : 'Encolher o mapa para o canto'}
+        >
+          {mapaPequeno ? '⤢ Ampliar mapa' : '⤡ Encolher mapa'}
+        </button>
         <MapaComando
           tema={tema}
           unidades={unidadesMapa}
@@ -328,6 +364,7 @@ export function Sala() {
             }
           }}
           camera={camera}
+          tamanho={mapaAssentado}
         />
 
         <div className="sl-kpis">

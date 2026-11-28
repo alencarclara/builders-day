@@ -355,7 +355,7 @@ async function chamar<T>(metodo: 'GET' | 'POST', path: string, body?: unknown): 
         : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) },
     )
   } catch {
-    throw new RotaAusente(path)
+    throw new Error(`Sem conexão com o servidor em ${path}`)
   }
   if (r.status === 404 || r.status === 405 || r.status === 501) throw new RotaAusente(path)
   const tipo = r.headers.get('content-type') ?? ''
@@ -370,7 +370,8 @@ async function comMock<T>(rota: string, metodo: 'GET' | 'POST', path: string, bo
   try {
     return await chamar<T>(metodo, path, body)
   } catch (e) {
-    if (!(e instanceof RotaAusente)) throw e
+    // Uma ação (POST) que falhou nunca vira sucesso de mentira: o erro sobe para a tela.
+    if (!(e instanceof RotaAusente) || metodo === 'POST') throw e
     marcarMock(rota)
     return viaMock()
   }
@@ -396,7 +397,7 @@ interface PainelLinha {
  * que traz só uma linha por unidade. No segundo, busca cada decisão aberta ou vigente em /decisoes/{id}.
  */
 async function normalizarPainel(bruto: unknown): Promise<Painel> {
-  const b = bruto as Partial<Painel> & { unidades?: unknown[]; relogio?: string }
+  const b = bruto as Partial<Painel> & { unidades?: unknown[]; relogio?: string; pendencias?: number }
   if (Array.isArray(b.decisoes)) return b as Painel
   const linhas = (b.unidades ?? []) as PainelLinha[]
   const unidades: PainelUnidade[] = linhas.map((u) => ({

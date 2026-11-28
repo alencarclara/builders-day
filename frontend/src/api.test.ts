@@ -36,10 +36,11 @@ describe('camada da API', () => {
     expect(Array.isArray(lista)).toBe(true)
   })
 
-  it('POST de rota ausente (405 do StaticFiles) também cai no mock', async () => {
+  it('ação (POST) que falha nunca vira sucesso de mentira no mock', async () => {
     vi.stubGlobal('fetch', responder(405, { detail: 'Method Not Allowed' }))
-    const r = await api.relato('9075143', 'ouvimos tiros na rua da unidade agora')
-    expect(r.execucao_id).toMatch(/^mock-/)
+    await expect(api.relato('9075143', 'ouvimos tiros na rua da unidade agora')).rejects.toThrow()
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('rede fora')))
+    await expect(api.aprovar('d1', 'Ana')).rejects.toThrow(/Sem conexão/)
   })
 
   it('erro de verdade do backend não vira mock', async () => {

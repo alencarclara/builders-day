@@ -391,7 +391,7 @@ export function Sala() {
 
           {aba === 'relato' && (
             <Relato
-              unidades={unidades}
+              unidades={[...porId.values()]}
               inicial={selecionada}
               ocupado={exec?.status === 'rodando'}
               onEnviar={(uid, texto) => {

@@ -233,6 +233,11 @@ def encaminhar(origem: str, dia: str = DIA_VALIDACAO, hora: str = "07:00", servi
                 "origem": "historico",
                 "motivo": "a coordenada desta unidade no CNES cai fora do município; o cadastro precisa ser corrigido"}
     brutos, origem_tiros = _tiroteios_do_dia(quando.date())
+    if origem_tiros == "indisponivel":  # sem saber dos tiroteios, nenhum destino é seguro de indicar
+        return {"origem_unidade": base_origem, "destino_unidade": None, "candidatas": [], "descartadas": [],
+                "origem": "simulado",
+                "motivo": "os tiroteios de agora não puderam ser lidos (Fogo Cruzado fora do ar); "
+                          "sem eles não dá para indicar uma unidade aberta"}
     tiros = [_como_tiroteio(t) for t in brutos]
 
     perto = sorted(

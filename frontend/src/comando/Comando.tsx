@@ -198,8 +198,11 @@ export function Comando() {
     const t = setTimeout(() => {
       dados
         .risco(hhmm(passo10))
-        .then((r) => setRisco(Object.fromEntries(r.unidades.map((x) => [x.unidade_id, x]))))
-        .catch(() => {})
+        .then((r) => {
+          setRisco(Object.fromEntries(r.unidades.map((x) => [x.unidade_id, x])))
+          setErro(null)
+        })
+        .catch((e: Error) => setErro(`Não consegui ler o nível das unidades (${e.message}). O mapa mostra o último nível lido.`))
     }, 80)
     return () => clearTimeout(t)
   }, [passo10])

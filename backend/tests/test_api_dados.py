@@ -148,3 +148,13 @@ def test_encaminhar_cobre_toda_a_atencao_primaria():
             assert _no_municipio(c["destino_unidade"])
         else:
             assert c["destino_unidade"] is None and "cadastro" in c["motivo"]
+
+
+def test_encaminhar_sem_dado_de_tiroteio_nao_indica_destino(monkeypatch):
+    """Fogo Cruzado fora do ar não pode virar 'zero tiroteios': sem o dado, não há destino seguro."""
+    from app.api import dados
+
+    monkeypatch.setattr(dados, "_tiroteios_do_dia", lambda dia: ([], "indisponivel"))
+    u = _clinicas_citadas()[0]
+    c = cliente.get("/api/encaminhar", params={"origem": u["id"], "hora": "07:00"}).json()
+    assert c["destino_unidade"] is None and "Fogo Cruzado" in c["motivo"]

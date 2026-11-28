@@ -18,7 +18,10 @@ Bibliotecas e serviços de terceiros usados (o restante do código foi escrito n
 - [TypeScript](https://www.typescriptlang.org): tipos do front e do acordo de campos com a API (`frontend/src/api.ts`).
 - [MapLibre GL JS](https://maplibre.org): mapa das unidades coloridas pelo nível vigente.
 - [OpenFreeMap](https://openfreemap.org) (estilo positron, dados do OpenStreetMap): mapa-base, sem chave.
-- [IBM Plex](https://fonts.google.com/?query=IBM+Plex) pelo Google Fonts: tipografia do front.
+- [IBM Plex](https://fonts.google.com/?query=IBM+Plex), [Inter Tight](https://fonts.google.com/specimen/Inter+Tight), [Newsreader](https://fonts.google.com/specimen/Newsreader) e [JetBrains Mono](https://fonts.google.com/specimen/JetBrains+Mono) pelo Google Fonts: tipografia do front.
+- [OpenFreeMap](https://openfreemap.org) (tiles vetoriais OpenMapTiles, dados © OpenStreetMap): base do mapa do comando, do discovery e da sala, com estilo próprio do time.
+- Limites de bairros do [Instituto Pereira Passos / Prefeitura do Rio](https://pgeo3.rio.rj.gov.br/arcgis/rest/services/Cartografia/Limites_administrativos/MapServer/4): `frontend/public/bairros.geojson`, só a geometria (sem nome de bairro), para o desenho do mapa.
+- Fotos do discovery em `frontend/public/fotos/`, com licença livre e crédito na tela (`frontend/src/comando/fotos.ts`): Sebástian Freire / Flickr (CC BY-SA 2.0), Agência Brasil / Wikimedia Commons (domínio público), Paulo H. Carvalho / Agência Brasília (CC BY 2.0) e Passarinho / Prefeitura de Olinda (CC BY 2.0).
 - [Vitest](https://vitest.dev): testes do front (`npm test`).
 - [oxlint](https://oxc.rs): lint do front (`npm run lint`).
 - [CNES](https://cnes.datasus.gov.br): nome e coordenadas das unidades usadas no modo de exemplo do front (`frontend/src/mock.ts`).

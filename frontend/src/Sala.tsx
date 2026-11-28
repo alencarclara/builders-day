@@ -66,6 +66,24 @@ function atencaoPrimaria(nome: string): boolean {
 export function Sala() {
   const [largura, setLargura] = useState(lerLargura)
   const [arrastando, setArrastando] = useState(false)
+  // PROTÓTIPO: o mapa encolhe para um quadrado no canto superior esquerdo e o painel ocupa o resto
+  const [mapaPequeno, setMapaPequeno] = useState(() => {
+    try {
+      return localStorage.getItem('sl-mapa-pequeno') === '1'
+    } catch {
+      return false
+    }
+  })
+  const alternarMapa = () => {
+    setMapaPequeno((v) => {
+      try {
+        localStorage.setItem('sl-mapa-pequeno', v ? '0' : '1')
+      } catch {
+        /* sem armazenamento */
+      }
+      return !v
+    })
+  }
   const guardarLargura = (px: number) => {
     const l = limitarLargura(px)
     setLargura(l)
@@ -258,7 +276,7 @@ export function Sala() {
   }, [selecionada, porId, centro, unidades])
 
   return (
-    <div className={arrastando ? 'sl arrastando' : 'sl'} data-tema={tema} style={{ ['--sl-painel' as string]: `${largura}px` }}>
+    <div className={`sl${arrastando ? ' arrastando' : ''}${mapaPequeno ? ' mapa-pequeno' : ''}`} data-tema={tema} style={{ ['--sl-painel' as string]: `${largura}px` }}>
       <header className="sl-topo">
         <button className="sl-marca" onClick={() => ir('manifesto')}>
           LEPV Rio
@@ -311,6 +329,14 @@ export function Sala() {
       </header>
 
       <section className="sl-palco">
+        <button
+          className="sl-encolher"
+          onClick={alternarMapa}
+          aria-pressed={mapaPequeno}
+          title={mapaPequeno ? 'Ampliar o mapa' : 'Encolher o mapa para o canto'}
+        >
+          {mapaPequeno ? '⤢ Ampliar mapa' : '⤡ Encolher mapa'}
+        </button>
         <MapaComando
           tema={tema}
           unidades={unidadesMapa}

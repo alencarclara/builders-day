@@ -1,6 +1,6 @@
-# Regra-guarda v0. PROPOSTA DO TIME, para a SMS calibrar.
+# Regra-guarda v1. PROPOSTA DO TIME, para a SMS calibrar. Ajustada uma vez com o backtest de 24/01/2025 (um dia, seis unidades).
 # Oficiais da Secretaria são apenas os quatro níveis; distâncias e janelas abaixo são nossas.
-versao: "v0-2026-11-28"
+versao: "v1-2026-11-28"
 
 critico:
   raio_policial_m: 300   # tiroteio com ação policial a menos de...
@@ -9,7 +9,7 @@ critico:
   janela_vitima_h: 3     # (o PDF não fixa a janela da vítima; adotamos 3h)
 
 alto:
-  raio_m: 500
+  raio_m: 900              # v0 era 500 m; o backtest de 24/01/2025 mostrou tiroteios entre 570 e 840 m de unidades que adiaram a abertura
   janela_h: 3            # antes da abertura; depois dela, últimas 3h
 
 medio:

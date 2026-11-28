@@ -156,3 +156,43 @@ def test_encerrar_sempre_sem_conferir_vai_para_revisao_manual_sem_criar_decisao(
     c = ClienteFalso([fim("pronto")] * (loop.MAX_COBRANCAS + 1))
     eid = loop.executar_fase_b(did, p, c)
     assert p.execucoes[eid]["status"] == "revisao_manual" and len(p.decisoes) == 1
+
+
+def test_com_cadastro_grande_so_as_mais_proximas_sao_checadas_e_roteadas():
+    """Com centenas de unidades reais em volta, a ferramenta não pode pedir rota para todas."""
+    from app.contratos import Unidade
+    from app.ferramentas.fase_b import MAX_CANDIDATAS
+    from tests.fakes import norte
+
+    p, f = nova("alto")
+    base = p.unidades["cf-a"]
+    for i in range(200):  # 200 unidades abertas, de 2 km a 12 km, todas com pré-natal
+        p.unidades[f"x{i}"] = Unidade(f"x{i}", f"Clínica X{i}", norte(base.lat, 2000 + 50 * i), base.lon + 0.03,
+                                      ["pre-natal"])
+    pedidos_de_rota, consultas_de_tiroteio = [], []
+    rota_original, busca_original = p.rota, p.buscar_tiroteios
+    p.rota = lambda o, d: (pedidos_de_rota.append(d), rota_original(o, d))[1]
+    p.buscar_tiroteios = lambda *a: (consultas_de_tiroteio.append(a), busca_original(*a))[1]
+
+    r = chamar(f, "melhor_clinica_e_rota", atendimento_id="a1")
+    assert len(r["opcoes"]) == 3 and len(pedidos_de_rota) <= MAX_CANDIDATAS + 1
+    assert len(consultas_de_tiroteio) <= MAX_CANDIDATAS + 3  # as fechadas mais próximas também são checadas
+    distancias = [o["distancia_m"] for o in r["opcoes"]]
+    assert max(distancias) < 4000  # ficaram as mais próximas, não as primeiras do cadastro
+
+    assert len(chamar(f, "unidades_abertas", servico="pre-natal")["unidades"]) == MAX_CANDIDATAS
+
+
+def test_nota_da_rota_segue_a_origem_do_dado():
+    p, f = nova("alto")
+    r = chamar(f, "melhor_clinica_e_rota", atendimento_id="a1")
+    assert "horário programado" in r["nota"] and isinstance(r["opcoes"][0]["duracao_min"], int)
+
+    rota_original = p.rota
+    p.rota = lambda o, d: {**rota_original(o, d), "origem": "ao_vivo"}
+    assert "A rota é a de agora" in chamar(f, "melhor_clinica_e_rota", atendimento_id="a1")["nota"]
+
+    p.rotas_disponiveis = False
+    p.rota = rota_original
+    r = chamar(f, "melhor_clinica_e_rota", atendimento_id="a1")
+    assert "linha reta" in r["nota"] and "segurança" in r["nota"]

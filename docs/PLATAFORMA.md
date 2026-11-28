@@ -128,3 +128,35 @@ Outros pontos do contrato que valem saber:
 4. Agendador (reavaliação só manual, por `POST /avaliacao/rodar`)
 
 O que nunca se corta: `/saude`, cache do Fogo Cruzado, rótulo `origem`, aprovação em alto ou crítico, registro dos passos.
+
+
+## Roteamento: o que o agente espera de `rota()` e `localizar()` (Milena, 13h30)
+
+Os dois métodos de `PlataformaSQLite` devolvem `None` hoje. O agente funciona assim (cai para linha reta e pergunta ao gerente), mas a fase B fica sem linha de ônibus no aviso ao paciente.
+
+### `rota(origem, destino)`
+
+- **Entrada:** dois pontos `(lat, lon)`. **Saída:** dicionário ou `None` quando não há rota.
+- **Campos que o agente usa:** `duracao_min` (número; ordena as clínicas), `resumo` (texto curto com linha e ponto) e `origem` (`historico` para o GTFS, `ao_vivo` para o Google).
+- **Já existe:** `clients/transito.rota(origem, destino, quando)` devolve esse formato com `origem: historico`. A ligação é chamar essa função dentro de `PlataformaSQLite.rota()`, passando o relógio da plataforma (`self._agora()`), para valer também com o relógio simulado.
+- **Quem chama:** a ferramenta `melhor_clinica_e_rota`, no máximo 6 vezes por atendimento (as unidades abertas mais próximas). Antes desta mudança eram todas as unidades em 15 km.
+- **Cuidados:**
+  - a primeira chamada lê o GTFS e leva cerca de 20 s: carregar na subida do servidor (`transito.carregar()`), fora da execução do agente;
+  - só há linhas diretas, então muitos pares devolvem `None`; está certo, o agente ordena por linha reta;
+  - devolver `None` em vez de levantar exceção (a ferramenta captura, mas o passo fica registrado como falha);
+  - o `resumo` é copiado para o aviso ao paciente: sem bairro e sem nada sobre segurança do trajeto. Linha e nome de ponto podem. O resumo atual do GTFS atende;
+  - a origem hoje é a própria unidade fechada, porque a agenda fictícia não tem coordenada de paciente. Se a agenda ganhar `lat` e `lon`, a rota passa a sair de lá sem mudar nada.
+- **Se a chave do Google chegar:** Google primeiro, GTFS de reserva, `None` por último; mesmo formato com `origem: ao_vivo`; cache por par de pontos e limite de chamadas por execução.
+
+### `localizar(texto, perto)`
+
+- **Entrada:** a descrição do lugar citada no relato e o ponto da unidade. **Saída:** `lat`, `lon`, `descricao`, e `ambiguo: True` quando houver mais de um lugar plausível; `None` quando não achar.
+- Busca restrita a cerca de 2 km de `perto`.
+- Sem chave do Google, o Nominatim do OpenStreetMap resolve: uma consulta por segundo, cache no banco, e uma linha em "O que veio pronto".
+- O texto vem de um relato público: mandar ao geocodificador só a descrição do lugar.
+
+### Como saber que funcionou
+
+- Referência de comportamento: `PlataformaMemoria` em `backend/tests/fakes.py`.
+- Teste com dado real: rota entre duas unidades de `data/unidades.csv` devolve linha e duração, ou `None` sem erro.
+- No ciclo: depois de aprovar um nível alto, o aviso ao paciente em `GET /avisos` cita a linha.

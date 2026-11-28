@@ -193,7 +193,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if a.baixar_cnes:
         brutas = baixar_cnes()
-        CNES_COPIA.write_text(json.dumps(brutas, ensure_ascii=False, indent=1), encoding="utf-8")
+        CNES_COPIA.write_text(json.dumps(brutas, ensure_ascii=False, indent=1),
+                              encoding="utf-8", newline="\n")
     else:
         brutas = json.loads(CNES_COPIA.read_text(encoding="utf-8"))
     unidades = linhas_unidades(brutas)
@@ -203,7 +204,7 @@ def main(argv: list[str] | None = None) -> int:
     tiroteios = [tiroteio_utc(t) for t in json.loads(FOGO_COPIA.read_text(encoding="utf-8"))]
     tiroteios.sort(key=lambda t: t["quando"])
     (a.saida / "tiroteios_2025-01-24.json").write_text(
-        json.dumps(tiroteios, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        json.dumps(tiroteios, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(f"tiroteios_2025-01-24.json: {len(tiroteios)} tiroteios (UTC)")
 
     por_id = {u["id"]: u for u in unidades}

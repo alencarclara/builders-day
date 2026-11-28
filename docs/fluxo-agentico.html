@@ -18,6 +18,7 @@
   --b: #0e6a52; --b-bg: #dff2ea;
   --v: #0b6c86; --v-bg: #ddf0f5;
   --guard: #7a2f2f; --guard-bg: #f7e6e4;
+  --p: #8a2b55; --p-bg: #fbeaf0;
   --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
   --body: "Inter", "Segoe UI", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
@@ -25,11 +26,11 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #121815; --canvas: #0d1210; --dot: #232c27; --card: #1a221e; --fg: #e8eee9; --muted: #a3b0a8; --line: #33403a; --edge: #93a39a;
   --trig: #a9bcd6; --trig-bg: #1d2633; --a: #b3aaf5; --a-bg: #221f3d; --h: #f0bd62; --h-bg: #33270f;
-  --b: #6fd3b3; --b-bg: #10302a; --v: #7fd0e6; --v-bg: #0f2c35; --guard: #f0a39c; --guard-bg: #351c1a; color-scheme: dark } }
+  --b: #6fd3b3; --b-bg: #10302a; --v: #7fd0e6; --v-bg: #0f2c35; --guard: #f0a39c; --guard-bg: #351c1a; --p: #f0a3c4; --p-bg: #3a1626; color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #121815; --canvas: #0d1210; --dot: #232c27; --card: #1a221e; --fg: #e8eee9; --muted: #a3b0a8; --line: #33403a; --edge: #93a39a;
   --trig: #a9bcd6; --trig-bg: #1d2633; --a: #b3aaf5; --a-bg: #221f3d; --h: #f0bd62; --h-bg: #33270f;
-  --b: #6fd3b3; --b-bg: #10302a; --v: #7fd0e6; --v-bg: #0f2c35; --guard: #f0a39c; --guard-bg: #351c1a; color-scheme: dark }
+  --b: #6fd3b3; --b-bg: #10302a; --v: #7fd0e6; --v-bg: #0f2c35; --guard: #f0a39c; --guard-bg: #351c1a; --p: #f0a3c4; --p-bg: #3a1626; color-scheme: dark }
 
 html, body { height: 100%; }
 body { background: var(--bg); color: var(--fg); font-family: var(--body); display: flex; flex-direction: column;
@@ -56,7 +57,7 @@ h1 { font-family: var(--display); font-size: 1.15rem; font-weight: 600; margin: 
 .lane > h2 { font-family: var(--display); font-size: 15px; font-weight: 600; margin: 0 0 -22px; color: var(--c); }
 .lane > p { margin: 0 0 -18px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
 .lane.t { --c: var(--trig); --cb: var(--trig-bg); } .lane.a { --c: var(--a); --cb: var(--a-bg); }
-.lane.h { --c: var(--h); --cb: var(--h-bg); } .lane.b { --c: var(--b); --cb: var(--b-bg); } .lane.v { --c: var(--v); --cb: var(--v-bg); }
+.lane.h { --c: var(--h); --cb: var(--h-bg); } .lane.b { --c: var(--b); --cb: var(--b-bg); } .lane.v { --c: var(--v); --cb: var(--v-bg); } .lane.p { --c: var(--p); --cb: var(--p-bg); }
 .node { background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: 4px 4px 10px 10px; padding: 12px 14px 13px; position: relative; z-index: 1; }
 .node h3 { font-family: var(--display); font-size: 15px; font-weight: 600; margin: 0 0 6px; }
 .node p { margin: 0 0 6px; font-size: 13px; line-height: 1.5; color: var(--fg); }
@@ -90,6 +91,7 @@ code { font: 500 11.5px var(--mono); color: var(--c); background: var(--cb); pad
     <span><i style="background:var(--h)"></i>gerente decide</span>
     <span><i style="background:var(--b)"></i>agente protege</span>
     <span><i style="background:var(--v)"></i>fecha o ciclo</span>
+    <span><i style="background:var(--p)"></i>paciente responde</span>
   </div>
   <div class="tools">
     <button id="zout" aria-label="Diminuir">−</button>
@@ -136,9 +138,9 @@ code { font: 500 11.5px var(--mono); color: var(--c); background: var(--cb); pad
         <h2>Fase B · proteger</h2>
         <p>Com o nível valendo, o agente cuida de quem dependia da unidade.</p>
         <div class="node" id="b1"><h3>5. Ler a agenda</h3><p><code>agenda_do_dia</code> lista visitas e atendimentos marcados, com serviço e prioridade.</p><ul><li>Dados fictícios: "Paciente 12", sem nome real.</li></ul><p class="src"><b>De onde vem:</b> banco de dados do sistema (agenda fictícia).</p><p class="dec"><b>Decide:</b> quem atender primeiro.</p></div>
-        <div class="node" id="b2"><h3>6. Cuidar de cada paciente</h3><p>Começa por gestante, curativo e vacina com prazo.</p><ul><li><code>remarcar_visitas</code> para as visitas domiciliares.</li><li><code>unidades_abertas</code> lista quem atende o serviço e não está fechada.</li><li><code>melhor_clinica_e_rota</code> calcula o caminho de transporte público pelo Google Maps.</li></ul><p class="src"><b>De onde vem:</b> decisões do próprio sistema (quem está aberta) e API do Google Maps (rota e tempo).</p><p class="dec"><b>Decide:</b> para qual clínica vai cada paciente e quais visitas remarcar.</p></div>
-        <div class="node" id="b3"><h3>7. Redigir os avisos</h3><p><code>redigir_aviso</code> escreve para equipe, pacientes e coordenação.</p><ul><li>Tudo vai para a caixa de saída do painel.</li><li>E-mail e SMS saem só para quem informou o próprio contato.</li><li>O aviso nunca diz que um caminho é seguro.</li></ul><p class="src"><b>De onde vem:</b> caixa de saída do sistema; envio por Resend (e-mail) e Twilio (SMS).</p><p class="dec"><b>Decide:</b> o que dizer a cada público.</p></div>
-        <div class="node" id="b4"><h3>8. Conferir o resultado</h3><p><code>conferir_resultado</code> é obrigatória antes de encerrar.</p><ul><li>Todo paciente afetado tem aviso ou remarcação?</li><li>A clínica indicada está aberta e oferece o serviço?</li><li>Os horários dos avisos batem com a decisão?</li><li>Se algo falhar, o agente corrige e confere de novo.</li></ul><p class="src"><b>De onde vem:</b> código do time, que confere avisos, clínicas e horários.</p><p class="dec"><b>Decide:</b> o que corrigir antes de encerrar.</p></div>
+        <div class="node" id="b2"><h3>6. Cuidar de cada paciente</h3><p>Começa por gestante, curativo e vacina com prazo.</p><ul><li><code>horarios_livres</code> e <code>oferecer_remarcacao</code>: para o que pode esperar, monta uma oferta com os próximos horários livres e um link de código único.</li><li><code>unidades_abertas</code> lista quem atende o serviço e não está fechada.</li><li><code>melhor_clinica_e_rota</code> calcula o caminho de transporte público pelo Google Maps.</li></ul><p class="src"><b>De onde vem:</b> decisões do próprio sistema (quem está aberta) e API do Google Maps (rota e tempo).</p><p class="dec"><b>Decide:</b> quem é encaminhado hoje, quem recebe oferta de remarcação e quais horários oferecer.</p></div>
+        <div class="node" id="b3"><h3>7. Redigir os avisos</h3><p><code>redigir_aviso</code> escreve para equipe, pacientes e coordenação.</p><ul><li>Tudo vai para a caixa de saída do painel.</li><li>O aviso de remarcação tem uma frase e o link; as opções ficam na página.</li><li>E-mail e SMS saem só para quem informou o próprio contato.</li><li>O aviso nunca diz que um caminho é seguro.</li></ul><p class="src"><b>De onde vem:</b> caixa de saída do sistema; envio por Resend (e-mail) e Twilio (SMS).</p><p class="dec"><b>Decide:</b> o que dizer a cada público.</p></div>
+        <div class="node" id="b4"><h3>8. Conferir o resultado</h3><p><code>conferir_resultado</code> é obrigatória antes de encerrar.</p><ul><li>Todo paciente afetado tem encaminhamento com aviso ou oferta de remarcação?</li><li>A clínica indicada está aberta e oferece o serviço?</li><li>Os horários dos avisos batem com a decisão?</li><li>Se algo falhar, o agente corrige e confere de novo.</li></ul><p class="src"><b>De onde vem:</b> código do time, que confere avisos, clínicas e horários.</p><p class="dec"><b>Decide:</b> o que corrigir antes de encerrar.</p></div>
       </section>
 
       <section class="lane v">
@@ -146,6 +148,13 @@ code { font: 500 11.5px var(--mono); color: var(--c); background: var(--cb); pad
         <p>O agente não espera ser chamado de novo: ele marca a própria volta.</p>
         <div class="node" id="v1"><h3>9. Agendar a reavaliação</h3><p><code>agendar_reavaliacao</code> marca quando olhar de novo, entre 15 minutos e 12 horas.</p><ul><li>Prazo curto se a situação está piorando.</li><li>Prazo longo se está cessando.</li></ul><p class="src"><b>De onde vem:</b> agendador do sistema.</p><p class="dec"><b>Decide:</b> quando olhar de novo.</p></div>
         <div class="node" id="v2"><h3>10. Reavaliar</h3><p>Na hora marcada, o ciclo recomeça pela fase A.</p><ul><li>Piorou: propõe subir o nível.</li><li>Acalmou: propõe reabrir, e o gerente confirma se a unidade estava em alto ou crítico.</li></ul><p class="src"><b>De onde vem:</b> as mesmas da fase A.</p><p class="dec"><b>Decide:</b> propor subir o nível, manter ou reabrir.</p></div>
+      </section>
+      <section class="lane p">
+        <h2>Paciente · remarcação</h2>
+        <p>Em implementação na branch <code>agente/remarcacao</code>. O desenho completo está em docs/REMARCACAO.md.</p>
+        <div class="node" id="p1"><span class="tag">em implementação</span><h3>Recebe o aviso e abre o link</h3><p>O aviso diz em uma frase o que aconteceu e leva a uma página feita para celular, sem login.</p><ul><li>O link tem um código único por paciente, vale 48 horas e funciona uma vez.</li><li>A página mostra só o rótulo da agenda ("Paciente 12"), o serviço e a unidade.</li></ul><p class="src"><b>De onde vem:</b> oferta gravada no banco pelo passo 6.</p></div>
+        <div class="node" id="p2"><span class="tag">em implementação</span><h3>Escolhe uma opção</h3><p>Os próximos horários livres aparecem como botões, do mais próximo ao mais distante.</p><ul><li>Um dos horários oferecidos.</li><li>"Quero ser atendido em outra clínica próxima."</li><li>"Não consigo em nenhum desses."</li></ul><p class="dec"><b>Chega ao agente:</b> como opção de uma lista fechada, nunca como texto livre.</p></div>
+        <div class="node" id="r1" style="--c:var(--b);--cb:var(--b-bg)"><span class="tag">em implementação</span><h3>11. Agente trata a resposta</h3><p>A escolha é um gatilho novo e abre uma execução curta.</p><ul><li><b>Horário:</b> <code>confirmar_remarcacao</code> grava a nova data. Se o horário foi ocupado, faz nova oferta.</li><li><b>Outra clínica:</b> <code>melhor_clinica_e_rota</code> escolhe a unidade aberta e <code>redigir_aviso</code> confirma.</li><li><b>Não consigo:</b> <code>pedir_humano</code> passa o caso para a equipe da unidade.</li></ul><p class="src"><b>De onde vem:</b> agenda e ofertas no banco do sistema; Google Maps para a rota.</p><p class="dec"><b>Decide:</b> como resolver o caso de cada paciente até o fim.</p></div>
       </section>
     </div>
 
@@ -197,12 +206,12 @@ code { font: 500 11.5px var(--mono); color: var(--c); background: var(--cb); pad
     Array.prototype.slice.call(svg.querySelectorAll('path:not([style])')).forEach(function (p) { if (p.parentNode === svg) svg.removeChild(p); });
     Array.prototype.slice.call(world.querySelectorAll('.elabel')).forEach(function (l) { l.remove(); });
     svg.setAttribute('width', world.scrollWidth); svg.setAttribute('height', world.scrollHeight);
-    var b = {}; ['g1','g2','g3','g4','a1','a2','a3','a4','h1','h2','b1','b2','b3','b4','v1','v2','lanes'].forEach(function (i) { b[i] = box(i); });
+    var b = {}; ['g1','g2','g3','g4','a1','a2','a3','a4','h1','h2','b1','b2','b3','b4','v1','v2','p1','p2','r1','lanes'].forEach(function (i) { b[i] = box(i); });
     var y1 = b.lanes.b + 28, y2 = b.lanes.b + 56;
 
     ['g1','g2','g3','g4'].forEach(function (g, i) { path(curve(b[g].r + 2, b[g].cy, b.a1.l - 4, b.a1.t + 26 + i * 16)); });
     down(b.a1, b.a2); down(b.a2, b.a3); down(b.a3, b.a4);
-    down(b.b1, b.b2); down(b.b2, b.b3); down(b.b3, b.b4); down(b.v1, b.v2);
+    down(b.b1, b.b2); down(b.b2, b.b3); down(b.b3, b.b4); down(b.v1, b.v2); down(b.p1, b.p2); down(b.p2, b.r1);
 
     path(curve(b.a1.r + 4, b.a1.cy, b.h1.l - 4, b.h1.cy), true, true);
     label('se faltar informação', (b.a1.r + b.h1.l) / 2, (b.a1.cy + b.h1.cy) / 2);
@@ -219,6 +228,10 @@ code { font: 500 11.5px var(--mono); color: var(--c); background: var(--cb); pad
 
     var xv = b.v1.l - 55;
     path(poly([[b.b4.r + 2, b.b4.cy], [xv, b.b4.cy], [xv, b.v1.cy], [b.v1.l - 4, b.v1.cy]]));
+
+    var yp = Math.min(b.b3.b - 12, Math.max(b.b3.cy, b.v2.b + 34)), xp = b.p1.l - 46;
+    path(poly([[b.b3.r + 2, yp], [xp, yp], [xp, b.p1.cy], [b.p1.l - 4, b.p1.cy]]));
+    label('aviso com link', (b.v2.l + b.v2.r) / 2, yp);
 
     var xl = b.g3.l - 30;
     path(poly([[b.v2.cx, b.v2.b + 2], [b.v2.cx, y2], [xl, y2], [xl, b.g3.cy], [b.g3.l - 4, b.g3.cy]]), true);

@@ -7,6 +7,16 @@ Projeto do Builders Day Rio (Trilha Aberta), entrega em 28/11/2026 às 17h30. Um
 1. Leia [docs/REGRAS.md](docs/REGRAS.md) inteiro. Ele traz os portões do hackathon que desclassificam, os freios do agente e as práticas do backend. Toda mudança de código, dado, prompt ou dependência segue essas regras.
 2. Consulte [docs/PLANO.md](docs/PLANO.md) quando precisar de: decisões já tomadas (seção 0), ferramentas do agente (2.2), contrato da API (2.5), prioridades e horários (4), checklist de entrega (5).
 
+## Git: branch primeiro, merge na `main` depois
+
+Todo trabalho sobe numa branch e só então entra na `main`. Assim duas pessoas editando ao mesmo tempo resolvem o conflito na própria branch, e a `main` continua publicável no Railway.
+
+1. Parta da `main` atualizada: `git switch main`, `git pull`, `git switch -c <frente>/<assunto>`. As frentes são `agente`, `plataforma`, `front`, `dados` e `docs`; por exemplo, `agente/fase-b`.
+2. Faça commits pequenos na branch e envie com `git push -u origin <branch>`.
+3. Antes de integrar, traga a `main` para a branch (`git fetch origin`, `git merge origin/main`), resolva os conflitos ali e rode os testes.
+4. Integre: `git switch main`, `git pull`, `git merge --no-ff <branch>`, `git push`. Depois confira `/saude` no Railway.
+5. Mantenha a branch curta: integre a cada entrega que funciona, várias vezes por dia. Uma branch parada por horas é onde os conflitos nascem.
+
 ## Comandos
 
 - Subir: `docker compose up --build`

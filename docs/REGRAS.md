@@ -80,7 +80,7 @@ docs/
 
 - Desenvolva em Docker: `docker compose up --build` sobe, `docker compose run --rm api pytest` testa.
 - Siga a ordem do PLANO: protótipo, P0, P1, P2. Algo fora do bloco atual só entra depois de combinar com o time.
-- Commits pequenos direto na `main`, mensagem em português dizendo o que mudou. Antes do push: testes passando e `git pull --rebase`.
+- Todo trabalho sobe numa branch (`<frente>/<assunto>`) e depois é integrado à `main` com merge; o passo a passo está no `AGENTS.md`. Commits pequenos, mensagem em português dizendo o que mudou. Antes de integrar: `main` trazida para a branch, conflitos resolvidos ali e testes passando.
 - Cada pessoa trabalha na sua pasta (`backend/`, `frontend/`, `scripts/`, `docs/`).
 - Ao concluir um item, marque-o nos checklists do PLANO.
 

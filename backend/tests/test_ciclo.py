@@ -213,3 +213,39 @@ def test_decisao_registra_o_modelo_que_respondeu_de_fato():
     d = p.decisoes[0]
     assert d["modelo"] == "anthropic/claude-sonnet-5.5" and d["modelo_configurado"]
     assert p.execucoes[eid]["metricas"]["modelo"] == "anthropic/claude-sonnet-5.5"
+
+
+def test_falha_do_modelo_depois_de_decidir_nao_cria_segunda_decisao():
+    """Relato da Clara no deploy: o OpenRouter devolveu 402 depois de a decisão já estar registrada, e a
+    revisão manual criou outra decisão para a mesma unidade."""
+    from app.agente.modelo import ErroModelo
+    p = cenario()
+    del p.unidades["cf-b"]
+    medio = {**DEC, "nivel": "medio", "acoes": ["suspender visitas"], "ids_tiroteios": [], "ids_relatos": ["r1"],
+             "divergencia_da_regra": ""}
+    p.tiroteios = []  # só o relato da própria unidade: a regra dá médio e a decisão vale na hora
+    respostas = [usa(LER, ("checar_regra", dict(unidade_id="cf-a", nivel_proposto="medio"))),
+                 usa(("registrar_decisao", medio))]
+
+    def chamar(sistema, mensagens, definicoes):
+        if respostas:
+            return respostas.pop(0)
+        raise ErroModelo("erro 402 do OpenRouter: would exceed your available credits")
+
+    eid = loop.executar(GATILHO, p, chamar)
+    assert [(d["unidade_id"], d["status"]) for d in p.decisoes] == [("cf-a", "vigente")]  # uma só
+    assert p.vigentes["cf-a"].nivel == "medio"
+    ex = p.execucoes[eid]
+    assert ex["status"] == "revisao_manual" and "402" in ex["resumo"] and "mantida" in ex["resumo"]
+
+
+def test_falha_do_modelo_antes_de_decidir_continua_gravando_o_nivel_da_regra():
+    from app.agente.modelo import ErroModelo
+    p = cenario()
+
+    def chamar(sistema, mensagens, definicoes):
+        raise ErroModelo("erro 402 do OpenRouter")
+
+    eid = loop.executar(GATILHO, p, chamar)
+    assert [(d["unidade_id"], d["status"]) for d in p.decisoes] == [("cf-a", "revisao_manual")]
+    assert p.execucoes[eid]["status"] == "revisao_manual"
